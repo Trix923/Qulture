@@ -78,9 +78,7 @@ Free plan limits: 100,000 requests per day for the server (a full game uses abou
 ## Credits
 
 Movie and TV series data and images from [TMDB](https://www.themoviedb.org) (this product uses the TMDB API but is not
-endorsed or certified by TMDB). Games from
-[TheGamesDB](https://thegamesdb.net), popularity from [RAWG](https://rawg.io), developers and French titles from
-[Wikidata](https://www.wikidata.org). Anime from [MyAnimeList](https://myanimelist.net).
+endorsed or certified by TMDB). Video game data and covers from [IGDB](https://www.igdb.com). Anime from [MyAnimeList](https://myanimelist.net).
 All images belong to their owners.
 
 Code under the MIT license (see `LICENSE`).

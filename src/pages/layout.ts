@@ -152,7 +152,7 @@ ${contenu}
   </main>
 
   <!-- Pied de page : une seule ligne. Les crédits des données (obligatoires : conditions d'utilisation
-       de TMDB, IMDb, TheGamesDB, RAWG, Wikidata et AniList) sont repliés et s'ouvrent avec le lien "Crédits". -->
+       de TMDB, IGDB, MyAnimeList et Wikidata) sont repliés et s'ouvrent avec le lien "Crédits". -->
   <footer class="pied border-top py-3 mt-5">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary">
       <span class="d-inline-flex align-items-center gap-2">
