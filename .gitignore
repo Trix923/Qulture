@@ -17,3 +17,6 @@ data/modele-traduction/
 # Éditeurs / systèmes
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
