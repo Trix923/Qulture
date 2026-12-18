@@ -14,6 +14,8 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { parse } from "csv-parse/sync";
 import { decodeHTML } from "entities";
@@ -27,7 +29,8 @@ export const TAILLE_LOT = 32;
 // Popularity levels (see src/niveaux.ts): rank thresholds inside a category
 const RANGS = [100, 250, 1000];
 
-const racine = new URL("..", import.meta.url).pathname;
+// Project folder, with a separator at the end (fileURLToPath: right on Windows too, "C:\\..." and not "/C:/...")
+const racine = fileURLToPath(new URL("..", import.meta.url));
 const hash = createHash("sha256");
 
 interface Ligne {
@@ -150,10 +153,13 @@ for (let debut = 0; debut < oeuvres.length; debut += TAILLE_LOT) {
 
 // Version of the static files (CSS, JS, images, sounds)
 const empreinte_assets = createHash("sha256");
-for (const fichier of readdirSync(racine + "public/assets", { recursive: true, withFileTypes: true })) {
-  if (!fichier.isFile()) continue;
-  const chemin = fichier.parentPath + "/" + fichier.name;
-  empreinte_assets.update(chemin.slice(racine.length)).update(readFileSync(chemin));
+const fichiers_assets = readdirSync(racine + "public/assets", { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile())
+  .map((f) => join(f.parentPath, f.name))
+  .sort();
+for (const chemin of fichiers_assets) {
+  // Path with "/" whatever the system, so the version is the same on Windows and Linux
+  empreinte_assets.update(relative(racine, chemin).split(sep).join("/")).update(readFileSync(chemin));
 }
 writeFileSync(racine + "src/generated/assets.json", JSON.stringify({ version: empreinte_assets.digest("hex").slice(0, 10) }));
 
