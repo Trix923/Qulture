@@ -5,7 +5,7 @@ import index from "./generated/index.json";
 export const INDEX = index as unknown as IndexDonnees;
 
 // Catégories du jeu, dans l'ordre d'affichage (INDEX.categorie donne l'indice dans cette liste)
-export const CATEGORIES: Categorie[] = ["film", "serie", "jeu", "anime"];
+export const CATEGORIES: Categorie[] = ["film", "jeu", "anime"];
 
-// Catégories qui ont des œuvres dans les données (les séries n'apparaissent qu'une fois data/series.csv.gz créé)
+// Catégories qui ont des œuvres dans les données
 export const CATEGORIES_PRESENTES = CATEGORIES.filter((_, i) => INDEX.categorie.includes(i));

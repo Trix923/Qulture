@@ -2,8 +2,8 @@
 import type { Traduire } from "../i18n";
 import type { DetailOeuvre, Langue } from "../types";
 
-export const nom_categorie = (t: Traduire, o: DetailOeuvre) => t("categorie." + o.categorie);
-export const nom_createurs = (t: Traduire, o: DetailOeuvre) => t("createurs." + o.categorie);
+export const nom_categorie = (t: Traduire, o: DetailOeuvre) => t("categorie." + o.sorte);
+export const nom_createurs = (t: Traduire, o: DetailOeuvre) => t("createurs." + o.sorte);
 
 // En anglais, le résumé d'origine (resume_en) s'il existe ; en français, la traduction, ou l'original
 // anglais si elle n'a pas encore été faite (voir data/traduire_resumes.py)

@@ -6,7 +6,7 @@
 //                                 lus par le worker seulement (accès direct bloqué, voir src/index.ts)
 //
 // Mêmes règles que l'import de la première version du site (PHP) :
-//   - les ids suivent l'ordre des fichiers (films, jeux, animés), à partir de 1 ;
+//   - les ids suivent l'ordre des fichiers (films, séries, jeux, animés), à partir de 1 ;
 //   - les ids des genres suivent leur ordre d'apparition ;
 //   - les entités HTML des textes sont décodées, les valeurs vides deviennent null.
 //
@@ -20,23 +20,25 @@ import { gunzipSync } from "node:zlib";
 import { parse } from "csv-parse/sync";
 import { decodeHTML } from "entities";
 import { mots_de } from "../src/validation/validation.ts";
-import type { Categorie, DetailOeuvre, IndexDonnees } from "../src/types.ts";
+import type { Categorie, DetailOeuvre, IndexDonnees, Sorte } from "../src/types.ts";
 
-// Fichiers de données, dans l'ordre des catégories ; un fichier absent est ignoré (séries pas encore créées)
+// Fichiers de données, dans l'ordre des catégories ; un fichier absent est ignoré
 const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz"];
-const CATEGORIES: Categorie[] = ["film", "serie", "jeu", "anime"];   // même ordre que src/donnees.ts
-// Anciennes catégories (première version : films anglais et français séparés)
-const ANCIENNES: Record<string, Categorie> = { film_en: "film", film_fr: "film" };
+const CATEGORIES: Categorie[] = ["film", "jeu", "anime"];   // même ordre que src/donnees.ts
+// Colonne "categorie" des fichiers -> sorte d'œuvre (film_en / film_fr : anciens fichiers de films)
+const SORTES: Record<string, Sorte> = { film: "film", film_en: "film", film_fr: "film", serie: "serie", jeu: "jeu", anime: "anime" };
+const categorie_de = (sorte: Sorte): Categorie => (sorte === "serie" ? "film" : sorte);
 const TAILLE_LOT = 32;
 
-// Niveaux de popularité (voir src/tirage.ts) : rangs limites dans une catégorie
+// Niveaux de popularité (voir src/tirage.ts) : rangs limites dans une catégorie (partagés entre ses sortes,
+// par exemple top 100 = 50 films + 50 séries)
 const RANGS = [100, 250, 500];
 
 // Dossier du projet, avec un séparateur à la fin (fileURLToPath : juste aussi sous Windows, "C:\\..." et pas "/C:/...")
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 // Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
 // numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
-const FORMAT = 2;
+const FORMAT = 3;
 const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
@@ -74,8 +76,9 @@ for (const fichier of FICHIERS) {
   hash.update(brut);
   const lignes: Ligne[] = parse(gunzipSync(brut), { columns: true, relax_column_count: true });
   for (const l of lignes) {
-    const categorie = ANCIENNES[l.categorie] ?? (l.categorie as Categorie);
-    if (!CATEGORIES.includes(categorie)) throw new Error(`${fichier} : catégorie inconnue ${l.categorie}`);
+    const sorte = SORTES[l.categorie];
+    if (!sorte) throw new Error(`${fichier} : catégorie inconnue ${l.categorie}`);
+    const categorie = categorie_de(sorte);
     const ids_genres: number[] = [];
     for (const nom of new Set(l.genres.split("|").filter((g) => g !== ""))) {
       if (!genres.has(nom)) genres.set(nom, genres.size + 1);
@@ -85,6 +88,7 @@ for (const fichier of FICHIERS) {
       id: oeuvres.length + 1,
       source: l.source,
       categorie,
+      sorte,
       titre: decodeHTML(l.titre),
       titre_alt: texte(l.titre_alt),
       annee: l.annee === "" ? null : Number(l.annee),
@@ -98,16 +102,21 @@ for (const fichier of FICHIERS) {
   }
 }
 
-// Palier de chaque œuvre dans sa catégorie : 0 = top 100, 1 = top 250, 2 = top 500, 3 = au-delà
-// (une œuvre est dans un niveau si sa popularité atteint celle de la N-ième œuvre)
+// Palier de chaque œuvre dans sa catégorie : 0 = top 100, 1 = top 250, 2 = top 500, 3 = au-delà.
+// Chaque sorte d'une catégorie a sa part égale de chaque niveau, classée à part : les séries ont bien moins de
+// votes que les films sur TMDB, un seul classement ne garderait presque que des films dans les premiers niveaux.
+// (une œuvre est dans un niveau si sa popularité atteint celle de la N-ième œuvre de sa sorte)
 const palier = new Array<number>(oeuvres.length).fill(3);
 for (const categorie of CATEGORIES) {
-  const de_la_categorie = oeuvres.filter((o) => o.categorie === categorie);
-  const pops = de_la_categorie.map((o) => o.popularite).sort((a, b) => b - a);
-  const seuils = RANGS.map((rang) => (pops.length >= rang ? pops[rang - 1] : 0));
-  for (const o of de_la_categorie) {
-    const p = seuils.findIndex((seuil) => o.popularite >= seuil);
-    palier[o.id - 1] = p === -1 ? 3 : p;
+  const sortes = [...new Set(oeuvres.filter((o) => o.categorie === categorie).map((o) => o.sorte))];
+  for (const sorte of sortes) {
+    const de_la_sorte = oeuvres.filter((o) => o.sorte === sorte);
+    const pops = de_la_sorte.map((o) => o.popularite).sort((a, b) => b - a);
+    const seuils = RANGS.map((r) => Math.round(r / sortes.length)).map((rang) => (pops.length >= rang ? pops[rang - 1] : 0));
+    for (const o of de_la_sorte) {
+      const p = seuils.findIndex((seuil) => o.popularite >= seuil);
+      palier[o.id - 1] = p === -1 ? 3 : p;
+    }
   }
 }
 
@@ -172,6 +181,7 @@ for (const chemin of fichiers_assets) {
 }
 writeFileSync(racine + "src/generated/assets.json", JSON.stringify({ version: empreinte_assets.digest("hex").slice(0, 10) }));
 
-const parCategorie = CATEGORIES.map((c) => `${c} ${oeuvres.filter((o) => o.categorie === c).length}`).join(", ");
+const sortes_presentes = [...new Set(oeuvres.map((o) => o.sorte))];
+const parCategorie = sortes_presentes.map((s) => `${s} ${oeuvres.filter((o) => o.sorte === s).length}`).join(", ");
 console.log(`${oeuvres.length} œuvres (${parCategorie}), ${genres.size} genres, ` +
   `${Math.ceil(oeuvres.length / TAILLE_LOT)} fichiers de détails, version des données ${version}.`);

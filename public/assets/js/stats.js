@@ -2,7 +2,7 @@
 //
 // À utiliser dans la page Jouer :
 //   QultureStats.enregistrerManche("jeu", true, 4.2, 80);
-//        -> catégorie ("film", "serie", "jeu" ou "anime"), trouvé ?, temps en secondes, points gagnés
+//        -> catégorie ("film" pour les films et les séries, "jeu" ou "anime"), trouvé ?, temps en secondes, points gagnés
 //   QultureStats.nouvellePartie();
 //        -> à appeler au début d'une partie (oublie une partie précédente abandonnée)
 //   QultureStats.finirPartie(5230);
@@ -24,7 +24,6 @@ const QultureStats = (function () {
       tempsTrouve: 0,      // somme des temps (en s) des images trouvées
       categories: {
         film:  { manches: 0, trouvees: 0 },
-        serie: { manches: 0, trouvees: 0 },
         jeu:   { manches: 0, trouvees: 0 },
         anime: { manches: 0, trouvees: 0 }
       },

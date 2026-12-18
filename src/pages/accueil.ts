@@ -17,7 +17,7 @@ function pixels_fond(): string {
 }
 
 // Texte de présentation de chaque catégorie (clés de src/i18n)
-const TEXTES_CATEGORIES = { film: "accueil.films", serie: "accueil.series", jeu: "accueil.jeux", anime: "accueil.animes" };
+const TEXTES_CATEGORIES = { film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes" };
 const colonnes = () => (CATEGORIES_PRESENTES.length === 4 ? "col-md-6 col-lg-3" : "col-md-4");
 
 const carte_categorie = (titre: string, texte: string) => `
