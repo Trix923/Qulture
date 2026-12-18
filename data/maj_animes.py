@@ -35,7 +35,6 @@ if __name__ == "__main__":
         lancer("-c", "from huggingface_hub import snapshot_download; "
                      f"snapshot_download('michaelfeil/ct2fast-opus-mt-en-fr', local_dir='{MODELE}')")
     lancer("traduire_resumes.py", MODELE, "animes.csv.gz")
-    lancer("convertir_alias_mal.py")   # une seule fois : surnoms rangés par identifiant MyAnimeList
     lancer("ajouter_alias.py")
     print("\nTerminé. Vérifie avec npm run dev, puis envoie le fichier :\n"
           "  git add data/animes.csv.gz\n  git commit -m \"Anime data from MyAnimeList\"\n  git push")

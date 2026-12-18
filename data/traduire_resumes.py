@@ -52,7 +52,7 @@ def traduire(textes, taille_lot=64):
 
 
 if __name__ == "__main__":
-    donnees = pd.read_csv(fichier)
+    donnees = pd.read_csv(fichier, dtype={"resume": "string", "resume_en": "string"})   # colonnes texte, même si elles sont vides
     debut = time.time()
     # Ancien format (preparer_films.py, preparer_jeux.py) : le résumé anglais est dans "resume"
     if "resume_en" not in donnees or donnees["resume_en"].isna().all():
