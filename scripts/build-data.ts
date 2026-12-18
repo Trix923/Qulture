@@ -13,30 +13,36 @@
 // Lancement : npm run build:data   (fait aussi par npm run dev, npm test et npm run deploy)
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { parse } from "csv-parse/sync";
 import { decodeHTML } from "entities";
 import { mots_de } from "../src/validation/validation.ts";
-import type { Categorie, DetailOeuvre, IndexDonnees, TypeJeu } from "../src/types.ts";
+import type { Categorie, DetailOeuvre, IndexDonnees } from "../src/types.ts";
 
-const FICHIERS = ["films.csv.gz", "jeux.csv.gz", "animes.csv.gz"];
-const CATEGORIES: Categorie[] = ["film_en", "film_fr", "jeu", "anime"];
+// Fichiers de données, dans l'ordre des catégories ; un fichier absent est ignoré (séries pas encore créées)
+const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz"];
+const CATEGORIES: Categorie[] = ["film", "serie", "jeu", "anime"];   // même ordre que src/donnees.ts
+// Anciennes catégories (première version : films anglais et français séparés)
+const ANCIENNES: Record<string, Categorie> = { film_en: "film", film_fr: "film" };
 const TAILLE_LOT = 32;
 
 // Niveaux de popularité (voir src/tirage.ts) : rangs limites dans une catégorie
-const RANGS = [100, 250, 1000];
+const RANGS = [100, 250, 500];
 
 // Dossier du projet, avec un séparateur à la fin (fileURLToPath : juste aussi sous Windows, "C:\\..." et pas "/C:/...")
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
-const hash = createHash("sha256");
+// Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
+// numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
+const FORMAT = 2;
+const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
   source: string;
   source_id: string;
-  categorie: Categorie;
+  categorie: string;
   titre: string;
   titre_alt: string;
   annee: string;
@@ -63,11 +69,13 @@ const genres = new Map<string, number>();   // nom français -> id
 const oeuvres: (DetailOeuvre & { popularite: number })[] = [];
 
 for (const fichier of FICHIERS) {
+  if (!existsSync(racine + "data/" + fichier)) continue;
   const brut = readFileSync(racine + "data/" + fichier);
   hash.update(brut);
   const lignes: Ligne[] = parse(gunzipSync(brut), { columns: true, relax_column_count: true });
   for (const l of lignes) {
-    if (!CATEGORIES.includes(l.categorie)) throw new Error(`${fichier} : catégorie inconnue ${l.categorie}`);
+    const categorie = ANCIENNES[l.categorie] ?? (l.categorie as Categorie);
+    if (!CATEGORIES.includes(categorie)) throw new Error(`${fichier} : catégorie inconnue ${l.categorie}`);
     const ids_genres: number[] = [];
     for (const nom of new Set(l.genres.split("|").filter((g) => g !== ""))) {
       if (!genres.has(nom)) genres.set(nom, genres.size + 1);
@@ -76,7 +84,7 @@ for (const fichier of FICHIERS) {
     oeuvres.push({
       id: oeuvres.length + 1,
       source: l.source,
-      categorie: l.categorie,
+      categorie,
       titre: decodeHTML(l.titre),
       titre_alt: texte(l.titre_alt),
       annee: l.annee === "" ? null : Number(l.annee),
@@ -90,15 +98,13 @@ for (const fichier of FICHIERS) {
   }
 }
 
-// Palier de chaque œuvre dans sa catégorie : 0 = top 100, 1 = top 250, 2 = top 1000, 3 = au-delà
-// (une œuvre est dans un niveau si sa popularité atteint celle de la N-ième œuvre, comme dans la v1)
+// Palier de chaque œuvre dans sa catégorie : 0 = top 100, 1 = top 250, 2 = top 500, 3 = au-delà
+// (une œuvre est dans un niveau si sa popularité atteint celle de la N-ième œuvre)
 const palier = new Array<number>(oeuvres.length).fill(3);
-const pepites_possibles: Record<string, boolean> = {};
 for (const categorie of CATEGORIES) {
   const de_la_categorie = oeuvres.filter((o) => o.categorie === categorie);
   const pops = de_la_categorie.map((o) => o.popularite).sort((a, b) => b - a);
   const seuils = RANGS.map((rang) => (pops.length >= rang ? pops[rang - 1] : 0));
-  pepites_possibles[categorie] = pops.length > RANGS[2];   // il faut des œuvres au-delà du top 1000
   for (const o of de_la_categorie) {
     const p = seuils.findIndex((seuil) => o.popularite >= seuil);
     palier[o.id - 1] = p === -1 ? 3 : p;
@@ -115,16 +121,14 @@ const noms = oeuvres.map((o) => {
   return [titre, ...autres].join("|");
 });
 
-// Genres et années disponibles pour chaque type de jeu (choix de la page Mode)
-const type_de = (c: Categorie): TypeJeu => (c === "jeu" || c === "anime" ? c : "film");
-const genres_par_type: Record<TypeJeu, number[]> = { film: [], jeu: [], anime: [] };
-const annees: Record<TypeJeu, [number, number]> = { film: [9999, 0], jeu: [9999, 0], anime: [9999, 0] };
+// Genres et années disponibles pour chaque catégorie (choix de la page Mode)
+const genres_par_categorie = Object.fromEntries(CATEGORIES.map((c) => [c, [] as number[]])) as Record<Categorie, number[]>;
+const annees = Object.fromEntries(CATEGORIES.map((c) => [c, [9999, 0]])) as Record<Categorie, [number, number]>;
 for (const o of oeuvres) {
-  const type = type_de(o.categorie);
-  for (const g of o.genres) if (!genres_par_type[type].includes(g)) genres_par_type[type].push(g);
+  for (const g of o.genres) if (!genres_par_categorie[o.categorie].includes(g)) genres_par_categorie[o.categorie].push(g);
   if (o.annee !== null) {
-    annees[type][0] = Math.min(annees[type][0], o.annee);
-    annees[type][1] = Math.max(annees[type][1], o.annee);
+    annees[o.categorie][0] = Math.min(annees[o.categorie][0], o.annee);
+    annees[o.categorie][1] = Math.max(annees[o.categorie][1], o.annee);
   }
 }
 
@@ -136,9 +140,8 @@ const index: IndexDonnees = {
   version,
   taille_lot: TAILLE_LOT,
   genres: [...genres.keys()],
-  genres_par_type,
+  genres_par_categorie,
   annees,
-  pepites_possibles,
   sites_images,
   categorie: oeuvres.map((o) => CATEGORIES.indexOf(o.categorie)),
   palier,

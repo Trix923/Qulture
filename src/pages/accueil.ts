@@ -1,4 +1,5 @@
 // Page d'accueil.
+import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
 import { v } from "./layout";
 
@@ -15,8 +16,12 @@ function pixels_fond(): string {
   return html;
 }
 
+// Texte de présentation de chaque catégorie (clés de src/i18n)
+const TEXTES_CATEGORIES = { film: "accueil.films", serie: "accueil.series", jeu: "accueil.jeux", anime: "accueil.animes" };
+const colonnes = () => (CATEGORIES_PRESENTES.length === 4 ? "col-md-6 col-lg-3" : "col-md-4");
+
 const carte_categorie = (titre: string, texte: string) => `
-      <div class="col-md-4">
+      <div class="${colonnes()}">
         <div class="card h-100 carte-accueil categorie">
           <div class="card-body">
             <h3 class="h5 card-title">${titre}</h3>
@@ -75,7 +80,7 @@ export const page_accueil = (t: Traduire) => `
 <section class="pt-5">
   <div class="container">
     <h2 class="h3 fw-bold mb-4">${t("accueil.univers")}</h2>
-    <div class="row g-4">${carte_categorie(t("type.film"), t("accueil.films"))}${carte_categorie(t("type.jeu"), t("accueil.jeux"))}${carte_categorie(t("type.anime"), t("accueil.animes"))}
+    <div class="row g-4">${CATEGORIES_PRESENTES.map((c) => carte_categorie(t("type." + c), t(TEXTES_CATEGORIES[c]))).join("")}
     </div>
   </div>
 </section>

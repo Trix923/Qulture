@@ -1,5 +1,5 @@
 """
-Traduit les résumés (anglais -> français) des fichiers préparés par preparer_films.py, preparer_jeux.py et
+Traduit les résumés (anglais -> français) des fichiers préparés par preparer_tmdb.py, preparer_jeux.py et
 preparer_animes.py. Seuls les résumés pas encore traduits le sont : relancer le script ne refait rien.
 
 Modèle : Helsinki-NLP opus-mt-en-fr (traduction automatique, tourne en local, sans API ni clé),

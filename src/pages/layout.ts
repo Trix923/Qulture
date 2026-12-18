@@ -181,7 +181,6 @@ ${contenu}
                 <img src="${v("img/tmdb.svg")}" alt="TMDB" width="110" height="14">
               </a>
               <p>${t("pied.credits_films")}</p>
-              <p>${t("pied.credits_imdb")}</p>
             </section>
           </div>
           <div class="col-md-6 col-lg-3">

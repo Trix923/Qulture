@@ -54,7 +54,7 @@ describe("fin des manches", () => {
 describe("réglages", () => {
   it("valeurs inconnues -> valeurs par défaut", () => {
     const r = lire_reglages(new URLSearchParams("type=xyz&niveau=abc&annee_min=2010&annee_max=1990&genres[]=x"));
-    expect(r).toMatchObject({ type: "film", categories: ["film_en", "film_fr"], niveau: "grand_public",
+    expect(r).toMatchObject({ categorie: "film", niveau: "grand_public",
       annee_min: 1990, annee_max: 2010, genres: [] });
   });
   it("changer de langue ou relancer ne change pas les réglages de la partie", () => {

@@ -21,8 +21,9 @@ function afficherProfil() {
   document.getElementById("stat-temps").textContent =
     stats.trouvees > 0 ? tempsMoyen.toFixed(1).replace(".", T("decimal")) + " s" : "-";
 
-  // Barres par catégorie
-  ["film", "jeu", "anime"].forEach(function (cat) {
+  // Barres par catégorie (une par catégorie présente dans la page : data-categorie)
+  document.querySelectorAll(".barre-categorie").forEach(function (element) {
+    const cat = element.dataset.categorie;
     const c = stats.categories[cat] || { manches: 0, trouvees: 0 };
     const pourcent = c.manches > 0 ? Math.round((c.trouvees / c.manches) * 100) : 0;
     const barre = document.getElementById("barre-" + cat);

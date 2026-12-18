@@ -1,10 +1,10 @@
-// Page Mode : type (films, jeux, animés), langue des films, popularité, période, genres.
-// Le formulaire envoie ses réglages à /jeu dans l'adresse (GET) : /jeu?type=film&langue=fr&niveau=...
+// Page Mode : catégorie (films, séries, jeux, animés), popularité, période, genres.
+// Le formulaire envoie ses réglages à /jeu dans l'adresse (GET) : /jeu?type=film&niveau=connu&...
 
-import { INDEX } from "../donnees";
+import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
 import { NIVEAUX } from "../tirage";
-import type { TypeJeu } from "../types";
+import type { Categorie } from "../types";
 import { esc } from "./layout";
 
 // Pour trier sans tenir compte des accents ni des majuscules ("Téléfilm" avant "Thriller")
@@ -16,13 +16,11 @@ export const nom_genre = (t: Traduire, id: number) => {
   return traduit === "genre." + nom ? nom : traduit;
 };
 
-const TYPES: TypeJeu[] = ["film", "jeu", "anime"];
-
-// Réglages propres à un type : seuls ceux des films (type coché par défaut) sont visibles et envoyés au
-// départ. mode.js fait la même chose quand on change de type ; le faire ici évite que les réglages des
-// trois types s'affichent un instant avant que le JavaScript ne les cache.
-const cache_si = (type: TypeJeu) => (type === "film" ? "" : " d-none");
-const desactive_si = (type: TypeJeu) => (type === "film" ? "" : " disabled");
+// Réglages propres à une catégorie : seuls ceux de la première (cochée par défaut) sont visibles et envoyés
+// au départ. mode.js fait la même chose quand on change de catégorie ; le faire ici évite que les réglages
+// de toutes les catégories s'affichent un instant avant que le JavaScript ne les cache.
+const cache_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " d-none");
+const desactive_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " disabled");
 
 export function page_mode(t: Traduire): string {
   const niveaux = NIVEAUX.map((cle) => `
@@ -32,7 +30,7 @@ export function page_mode(t: Traduire): string {
             ${t("niveau." + cle)}
           </label>`).join("");
 
-  const periodes = TYPES.map((type) => {
+  const periodes = CATEGORIES_PRESENTES.map((type) => {
     const [min, max] = INDEX.annees[type];
     return `
           <div class="col-12${cache_si(type)}" data-pour="${type}">
@@ -47,9 +45,9 @@ export function page_mode(t: Traduire): string {
           </div>`;
   }).join("");
 
-  // Genres de chaque type, triés par nom traduit (l'ordre alphabétique change selon la langue)
-  const genres = TYPES.map((type) => {
-    const liste = [...INDEX.genres_par_type[type]]
+  // Genres de chaque catégorie, triés par nom traduit (l'ordre alphabétique change selon la langue)
+  const genres = CATEGORIES_PRESENTES.map((type) => {
+    const liste = [...INDEX.genres_par_categorie[type]]
       .sort((a, b) => cle_tri(nom_genre(t, a)).localeCompare(cle_tri(nom_genre(t, b))));
     const boutons = liste.map((id) => `
           <input type="checkbox" class="btn-check" name="genres[]" id="genre-${type}-${id}" value="${id}"${desactive_si(type)}>
@@ -59,8 +57,10 @@ export function page_mode(t: Traduire): string {
         </div>`;
   }).join("");
 
-  const carte_type = (type: TypeJeu, coche: boolean) => `
-        <div class="col-sm-4">
+  // Une carte par catégorie : 3 ou 4 sur une ligne selon leur nombre
+  const colonnes = CATEGORIES_PRESENTES.length === 4 ? "col-sm-6 col-lg-3" : "col-sm-4";
+  const carte_type = (type: Categorie, coche: boolean) => `
+        <div class="${colonnes}">
           <input type="radio" class="btn-check" name="type" id="type-${type}" value="${type}"${coche ? " checked" : ""}>
           <label class="carte-choix btn btn-contour w-100" for="type-${type}">
             <span class="fs-4 fw-bold d-block">${t("type." + type)}</span>
@@ -81,22 +81,9 @@ export function page_mode(t: Traduire): string {
     <form action="/jeu" method="get" id="form-mode">
       <input type="hidden" name="nouvelle" value="1">
 
-      <!-- 1. Films, jeux ou animés -->
+      <!-- 1. Catégorie : films, séries, jeux ou animés -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_type")}</h2>
-      <div class="row g-3 mb-4">${carte_type("film", true)}${carte_type("jeu", false)}${carte_type("anime", false)}
-      </div>
-
-      <!-- 1 bis. Langue (films seulement : caché par mode.js pour les jeux) -->
-      <div class="mb-4" data-pour="film">
-        <h2 class="h5 fw-bold mb-3">${t("mode.langue_films")}</h2>
-        <div class="d-flex flex-wrap gap-2">
-          <input type="radio" class="btn-check" name="langue" id="langue-tous" value="tous" checked>
-          <label class="btn btn-contour" for="langue-tous">${t("mode.langue_tous")}</label>
-          <input type="radio" class="btn-check" name="langue" id="langue-en" value="en">
-          <label class="btn btn-contour" for="langue-en">${t("mode.langue_en")}</label>
-          <input type="radio" class="btn-check" name="langue" id="langue-fr" value="fr">
-          <label class="btn btn-contour" for="langue-fr">${t("mode.langue_fr")}</label>
-        </div>
+      <div class="row g-3 mb-4">${CATEGORIES_PRESENTES.map((c, n) => carte_type(c, n === 0)).join("")}
       </div>
 
       <!-- 2. Popularité -->

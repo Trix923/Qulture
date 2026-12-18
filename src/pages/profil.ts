@@ -1,4 +1,5 @@
 // Page Profil : les statistiques du joueur, gardées dans son navigateur (localStorage, voir assets/js/stats.js).
+import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
 
 export const page_profil = (t: Traduire) => `<div class="container py-5">
@@ -61,32 +62,15 @@ export const page_profil = (t: Traduire) => `<div class="container py-5">
       <div class="col-lg-5">
         <h2 class="h4 fw-bold mb-3">${t("profil.par_categorie")}</h2>
 
+${CATEGORIES_PRESENTES.map((c) => `
         <div class="mb-3">
           <div class="d-flex justify-content-between small mb-1">
-            <span>${t("type.film")}</span><span id="texte-film"></span>
+            <span>${t("type." + c)}</span><span id="texte-${c}"></span>
           </div>
-          <div class="progress" role="progressbar" aria-label="${t("profil.reussite_films")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="barre-film" class="progress-bar" style="width: 0%"></div>
+          <div class="progress" role="progressbar" aria-label="${t("profil.reussite", { categorie: t("type." + c) })}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="barre-${c}" class="progress-bar barre-categorie" data-categorie="${c}" style="width: 0%"></div>
           </div>
-        </div>
-
-        <div class="mb-3">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>${t("type.jeu")}</span><span id="texte-jeu"></span>
-          </div>
-          <div class="progress" role="progressbar" aria-label="${t("profil.reussite_jeux")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="barre-jeu" class="progress-bar" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <div class="mb-3">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>${t("type.anime")}</span><span id="texte-anime"></span>
-          </div>
-          <div class="progress" role="progressbar" aria-label="${t("profil.reussite_animes")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="barre-anime" class="progress-bar" style="width: 0%"></div>
-          </div>
-        </div>
+        </div>`).join("")}
 
         <!-- Remis à zéro des stats (demande une confirmation, voir la fenêtre plus bas) -->
         <button type="button" class="btn btn-contour btn-sm mt-3" data-bs-toggle="modal" data-bs-target="#modale-effacer">

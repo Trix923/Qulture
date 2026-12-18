@@ -2,7 +2,7 @@
 //
 // À utiliser dans la page Jouer :
 //   QultureStats.enregistrerManche("jeu", true, 4.2, 80);
-//        -> catégorie ("film", "jeu" ou "anime"), trouvé ?, temps en secondes, points gagnés
+//        -> catégorie ("film", "serie", "jeu" ou "anime"), trouvé ?, temps en secondes, points gagnés
 //   QultureStats.nouvellePartie();
 //        -> à appeler au début d'une partie (oublie une partie précédente abandonnée)
 //   QultureStats.finirPartie(5230);
@@ -24,6 +24,7 @@ const QultureStats = (function () {
       tempsTrouve: 0,      // somme des temps (en s) des images trouvées
       categories: {
         film:  { manches: 0, trouvees: 0 },
+        serie: { manches: 0, trouvees: 0 },
         jeu:   { manches: 0, trouvees: 0 },
         anime: { manches: 0, trouvees: 0 }
       },
@@ -47,7 +48,10 @@ const QultureStats = (function () {
     try {
       const texte = localStorage.getItem(CLE);
       if (texte) {
-        return reparer(Object.assign(statsVides(), JSON.parse(texte)));
+        const stats = Object.assign(statsVides(), JSON.parse(texte));
+        // Catégories ajoutées depuis (séries) : on garde les anciennes et on ajoute les nouvelles à zéro
+        stats.categories = Object.assign(statsVides().categories, stats.categories);
+        return reparer(stats);
       }
     } catch (e) {
       // stockage bloqué ou données abîmées : on repart de zéro
