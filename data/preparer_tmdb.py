@@ -55,7 +55,7 @@ TYPES = {
 def cle_tmdb():
     cle = os.environ.get("TMDB_TOKEN", "").strip()
     if not cle and os.path.exists("cle_tmdb.txt"):
-        with open("cle_tmdb.txt", encoding="utf-8") as f:
+        with open("cle_tmdb.txt", encoding="utf-8-sig") as f:   # utf-8-sig : accepte un fichier du Bloc-notes
             cle = f.read().strip()
     if not cle:
         raise SystemExit("Pas de clé TMDB : mets le jeton d'accès en lecture dans data/cle_tmdb.txt")
