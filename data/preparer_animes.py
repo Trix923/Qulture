@@ -9,7 +9,9 @@ Il faut un "Client ID" (gratuit) : https://myanimelist.net/apiconfig > Create ID
 le dépôt Git : variable d'environnement MAL_CLIENT_ID, ou fichier data/cle_mal.txt (ignoré par Git).
 
 Une œuvre = une série entière : "Attack on Titan" regroupe toutes ses saisons, et tous leurs titres sont
-acceptés comme réponse. On garde les CIBLE séries les plus populaires.
+acceptés comme réponse. On garde les CIBLE séries les plus populaires, sans filtre de genre ni de format
+(séries, films, OVA...) : c'est le classement de MyAnimeList, rang d'une série = rang de sa partie la plus
+populaire. Seuls les animés pour adultes manquent : l'API de MyAnimeList ne les donne pas dans son classement.
 
 Les résumés sont ceux de MyAnimeList, en anglais (colonne resume_en) ; traduire_resumes.py remplit la
 colonne resume en français. Tant qu'un résumé n'est pas traduit, le site affiche l'anglais.
@@ -43,9 +45,8 @@ GENRES = {
     "Sci-Fi": "Science-fiction", "Slice of Life": "Tranche de vie", "Sports": "Sport",
     "Supernatural": "Surnaturel", "Suspense": "Thriller",
 }
-GENRES_EXCLUS = {"Ecchi", "Erotica", "Hentai"}
-FORMATS = {"tv", "movie", "ona"}
-FORMATS_SERIE = {"tv", "ona"}
+# Entrée qui représente une série (affiche, titre principal) : de préférence la série TV ou web, puis un film
+FORMATS_PREFERES = ["tv", "ona", "movie"]
 # Liens MyAnimeList qui relient les morceaux d'une même série : saisons, suites, films et épisodes
 # spéciaux rattachés, résumés, et versions alternatives (remakes : Fullmetal Alchemist et Brotherhood,
 # Hunter x Hunter 1999 et 2011…). On ne suit pas spin_off (série dérivée avec ses propres personnages),
@@ -217,8 +218,8 @@ def genres_mal(a):
 
 
 def est_gardable(a):
-    return (a.get("media_type") in FORMATS and a.get("nsfw", "white") == "white" and a.get("rating") != "rx"
-            and not genres_mal(a) & GENRES_EXCLUS and a.get("main_picture") and a.get("start_date"))
+    """Entrée utilisable dans le jeu : il faut une affiche et une date."""
+    return bool(a.get("main_picture") and a.get("start_date"))
 
 
 def nettoyer_resume(texte):
@@ -233,16 +234,17 @@ def nettoyer_resume(texte):
 
 
 def preparer(animes, liens):
-    """Une seule ligne par série : son entrée principale (de préférence une série TV sans "Season 2"
+    """Une seule ligne par série : son entrée principale (de préférence une série TV ou web sans "Season 2"
     dans le titre, la plus populaire), avec comme titres acceptés ceux de toutes ses saisons et suites."""
     lignes = []
     saison = re.compile(r"\b(season|part \d|\d+(st|nd|rd|th) season)\b", re.I)
     for groupe in series(animes, liens):
         candidats = [a for a in groupe if est_gardable(a)]
         plus_connu = max(groupe, key=lambda c: c["num_list_users"])
-        if not candidats or genres_mal(plus_connu) & GENRES_EXCLUS or plus_connu.get("nsfw", "white") != "white":
-            continue   # série écartée si son entrée principale l'est (sinon on garderait une saison 5 seule)
-        a = min(candidats, key=lambda c: (c["media_type"] not in FORMATS_SERIE, bool(saison.search(titre_de(c))),
+        if not candidats:
+            continue
+        rang_format = lambda c: FORMATS_PREFERES.index(c["media_type"]) if c["media_type"] in FORMATS_PREFERES else 9
+        a = min(candidats, key=lambda c: (rang_format(c), bool(saison.search(titre_de(c))),
                                           -c["num_list_users"]))
         titre = re.sub(r" Season 1$", "", titre_de(a))
         # Toutes les autres façons de l'appeler, séparées par "|" : ses titres et synonymes, puis ceux
