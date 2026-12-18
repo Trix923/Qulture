@@ -1,0 +1,6 @@
+# Python libraries of the data scripts (only needed to rebuild the .csv.gz files)
+pandas
+pyarrow
+requests
+ctranslate2
+sentencepiece

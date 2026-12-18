@@ -1,0 +1,1608 @@
+{
+ "exemples": [
+  {
+   "titre": "Grand Theft Auto V",
+   "categorie": "jeu",
+   "reponse": "gta",
+   "attendu": false
+  },
+  {
+   "titre": "Grand Theft Auto V",
+   "categorie": "jeu",
+   "reponse": "gta 5",
+   "attendu": true
+  },
+  {
+   "titre": "Grand Theft Auto V",
+   "categorie": "jeu",
+   "reponse": "gta v",
+   "attendu": true
+  },
+  {
+   "titre": "Grand Theft Auto V",
+   "categorie": "jeu",
+   "reponse": "grand theft auto 5",
+   "attendu": true
+  },
+  {
+   "titre": "Grand Theft Auto V",
+   "categorie": "jeu",
+   "reponse": "grand theft auto",
+   "attendu": false
+  },
+  {
+   "titre": "The Elder Scrolls V: Skyrim",
+   "categorie": "jeu",
+   "reponse": "skyrim",
+   "attendu": true
+  },
+  {
+   "titre": "The Elder Scrolls V: Skyrim",
+   "categorie": "jeu",
+   "reponse": "tes 5",
+   "attendu": false
+  },
+  {
+   "titre": "Rocket League",
+   "categorie": "jeu",
+   "reponse": "rl",
+   "attendu": true
+  },
+  {
+   "titre": "Rocket League",
+   "categorie": "jeu",
+   "reponse": "rocket",
+   "attendu": false
+  },
+  {
+   "titre": "Avatar",
+   "categorie": "film_en",
+   "reponse": "avatar",
+   "attendu": true
+  },
+  {
+   "titre": "Avatar",
+   "categorie": "film_en",
+   "reponse": "avtar",
+   "attendu": true
+  },
+  {
+   "titre": "Toy Story 2",
+   "categorie": "film_en",
+   "reponse": "toy story 2",
+   "attendu": true
+  },
+  {
+   "titre": "Toy Story 2",
+   "categorie": "film_en",
+   "reponse": "toy story 3",
+   "attendu": false
+  },
+  {
+   "titre": "Toy Story 2",
+   "categorie": "film_en",
+   "reponse": "toy story",
+   "attendu": false
+  },
+  {
+   "titre": "Titanfall 2",
+   "categorie": "jeu",
+   "reponse": "tf2",
+   "attendu": true
+  },
+  {
+   "titre": "Titanfall 2",
+   "categorie": "jeu",
+   "reponse": "titanfall 2",
+   "attendu": true
+  },
+  {
+   "titre": "Red Dead Redemption",
+   "categorie": "jeu",
+   "reponse": "rdr",
+   "attendu": true
+  }
+ ],
+ "aleatoires": [
+  {
+   "titre": "Super Mario World: Super Mario Advance 2",
+   "categorie": "jeu",
+   "reponse": "2",
+   "attendu": false
+  },
+  {
+   "titre": "Drive",
+   "categorie": "film_en",
+   "reponse": "Drive",
+   "attendu": true
+  },
+  {
+   "titre": "Quell Reflect",
+   "categorie": "jeu",
+   "reponse": "DiRT Rally 2.0",
+   "attendu": false
+  },
+  {
+   "titre": "The Ringer",
+   "categorie": "film_en",
+   "reponse": "ThRi",
+   "attendu": true
+  },
+  {
+   "titre": "LOVE and LIES",
+   "categorie": "anime",
+   "reponse": "love and lies",
+   "attendu": true
+  },
+  {
+   "titre": "Arbitrage",
+   "categorie": "film_en",
+   "reponse": "Arbitrage",
+   "attendu": true
+  },
+  {
+   "titre": "Que la bête meure",
+   "categorie": "film_fr",
+   "reponse": "Garo: The Animation",
+   "attendu": false
+  },
+  {
+   "titre": "Eternal Threads",
+   "categorie": "jeu",
+   "reponse": "eternal threads",
+   "attendu": true
+  },
+  {
+   "titre": "Orcs Must Die! Unchained",
+   "categorie": "jeu",
+   "reponse": "OrcsmMust Die! Unchained",
+   "attendu": true
+  },
+  {
+   "titre": "Persona 5 Royal",
+   "categorie": "jeu",
+   "reponse": "Pe5",
+   "attendu": false
+  },
+  {
+   "titre": "Mélodie en sous-sol",
+   "categorie": "film_fr",
+   "reponse": "Mélodie en sous-iol",
+   "attendu": true
+  },
+  {
+   "titre": "Zombie Night Terror",
+   "categorie": "jeu",
+   "reponse": "Zombie",
+   "attendu": false
+  },
+  {
+   "titre": "Nation Red",
+   "categorie": "jeu",
+   "reponse": "Nation",
+   "attendu": false
+  },
+  {
+   "titre": "Five Nights at Freddy's 3",
+   "categorie": "jeu",
+   "reponse": "3",
+   "attendu": false
+  },
+  {
+   "titre": "Taxi 2",
+   "categorie": "film_fr",
+   "reponse": "taxi 2",
+   "attendu": true
+  },
+  {
+   "titre": "Avalanche 2: Super Avalanche",
+   "categorie": "jeu",
+   "reponse": "Av2",
+   "attendu": false
+  },
+  {
+   "titre": "Street Fighter 6",
+   "categorie": "jeu",
+   "reponse": "6",
+   "attendu": false
+  },
+  {
+   "titre": "No Hard Feelings",
+   "categorie": "film_en",
+   "reponse": "No Hard Felings",
+   "attendu": true
+  },
+  {
+   "titre": "A Hole New World",
+   "categorie": "jeu",
+   "reponse": "A",
+   "attendu": false
+  },
+  {
+   "titre": "The Boy in the Striped Pyjamas",
+   "categorie": "film_en",
+   "reponse": "The Boy",
+   "attendu": false
+  },
+  {
+   "titre": "Changing Lanes",
+   "categorie": "film_en",
+   "reponse": "Lane",
+   "attendu": false
+  },
+  {
+   "titre": "Frères ennemis",
+   "categorie": "film_fr",
+   "reponse": "ennemis",
+   "attendu": true
+  },
+  {
+   "titre": "The Missing",
+   "categorie": "film_en",
+   "reponse": "TM",
+   "attendu": true
+  },
+  {
+   "titre": "Turner & Hooch",
+   "categorie": "film_en",
+   "reponse": "Hooch",
+   "attendu": true
+  },
+  {
+   "titre": "Revenge of the Titans",
+   "categorie": "jeu",
+   "reponse": "Worms World Party",
+   "attendu": false
+  },
+  {
+   "titre": "Pumped BMX Pro",
+   "categorie": "jeu",
+   "reponse": "Pumped BuM XPro",
+   "attendu": true
+  },
+  {
+   "titre": "A Guidebook of Babel",
+   "categorie": "jeu",
+   "reponse": "Babe",
+   "attendu": false
+  },
+  {
+   "titre": "Regression",
+   "categorie": "film_en",
+   "reponse": "Regression",
+   "attendu": true
+  },
+  {
+   "titre": "The Last Blade",
+   "categorie": "jeu",
+   "reponse": "Max: The Curse of Brotherhood",
+   "attendu": false
+  },
+  {
+   "titre": "Les Mistons",
+   "categorie": "film_fr",
+   "reponse": "les mistons",
+   "attendu": true
+  },
+  {
+   "titre": "Tom Clancy's Rainbow Six",
+   "categorie": "jeu",
+   "reponse": "Tom Clancy's Rainbow Six",
+   "attendu": true
+  },
+  {
+   "titre": "Battlestar Galactica: Deadlock",
+   "categorie": "jeu",
+   "reponse": "BaGa",
+   "attendu": false
+  },
+  {
+   "titre": "TransSiberian",
+   "categorie": "film_en",
+   "reponse": "TransSuiberian",
+   "attendu": true
+  },
+  {
+   "titre": "Mud",
+   "categorie": "film_en",
+   "reponse": "M",
+   "attendu": false
+  },
+  {
+   "titre": "Théo et Hugo dans le même bateau",
+   "categorie": "film_fr",
+   "reponse": "Paris 05:59 / Théo f Hugo",
+   "attendu": true
+  },
+  {
+   "titre": "Bros",
+   "categorie": "film_en",
+   "reponse": "Bros",
+   "attendu": true
+  },
+  {
+   "titre": "Drug Store in Another World - The Slow Life of a Cheat Pharmacist",
+   "categorie": "anime",
+   "reponse": "DrSt",
+   "attendu": false
+  },
+  {
+   "titre": "Oh...Sir! The Hollywood Roast",
+   "categorie": "jeu",
+   "reponse": "Oh",
+   "attendu": false
+  },
+  {
+   "titre": "Frères ennemis",
+   "categorie": "film_fr",
+   "reponse": "ennemis",
+   "attendu": true
+  },
+  {
+   "titre": "The Expendables",
+   "categorie": "film_en",
+   "reponse": "The",
+   "attendu": false
+  },
+  {
+   "titre": "9 Years of Shadows",
+   "categorie": "jeu",
+   "reponse": "9 Years",
+   "attendu": true
+  },
+  {
+   "titre": "Le Boulet",
+   "categorie": "film_fr",
+   "reponse": "LB",
+   "attendu": true
+  },
+  {
+   "titre": "Presque rien",
+   "categorie": "film_fr",
+   "reponse": "rien",
+   "attendu": false
+  },
+  {
+   "titre": "Bless Online",
+   "categorie": "jeu",
+   "reponse": "Bless",
+   "attendu": false
+  },
+  {
+   "titre": "Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles",
+   "categorie": "film_fr",
+   "reponse": "JeDi",
+   "attendu": false
+  },
+  {
+   "titre": "A Walk in the Dark",
+   "categorie": "jeu",
+   "reponse": "AWitD",
+   "attendu": true
+  },
+  {
+   "titre": "The Saboteur",
+   "categorie": "jeu",
+   "reponse": "The Saboteur",
+   "attendu": true
+  },
+  {
+   "titre": "Hustle Cat",
+   "categorie": "jeu",
+   "reponse": "Huistle",
+   "attendu": false
+  },
+  {
+   "titre": "The Verdict",
+   "categorie": "film_en",
+   "reponse": "Verdct",
+   "attendu": true
+  },
+  {
+   "titre": "Watch Dogs",
+   "categorie": "jeu",
+   "reponse": "Wiatch oDgs",
+   "attendu": true
+  },
+  {
+   "titre": "Dans la maison",
+   "categorie": "film_fr",
+   "reponse": "Dans la maison",
+   "attendu": true
+  },
+  {
+   "titre": "Freedom Fall",
+   "categorie": "jeu",
+   "reponse": "freedom fall",
+   "attendu": true
+  },
+  {
+   "titre": "Aloha",
+   "categorie": "film_en",
+   "reponse": "Aloha",
+   "attendu": true
+  },
+  {
+   "titre": "Jeune femme",
+   "categorie": "film_fr",
+   "reponse": "JeunehFemme",
+   "attendu": true
+  },
+  {
+   "titre": "Mouse P.I. For Hire",
+   "categorie": "jeu",
+   "reponse": "MPIFH",
+   "attendu": true
+  },
+  {
+   "titre": "Asteroid City",
+   "categorie": "film_en",
+   "reponse": "Asteroid City",
+   "attendu": true
+  },
+  {
+   "titre": "La Noire de...",
+   "categorie": "film_fr",
+   "reponse": "La",
+   "attendu": false
+  },
+  {
+   "titre": "Great Expectations",
+   "categorie": "film_en",
+   "reponse": "great expectations",
+   "attendu": true
+  },
+  {
+   "titre": "Pokémon Trading Card Game",
+   "categorie": "jeu",
+   "reponse": "Pokémon Traidng Card Game",
+   "attendu": true
+  },
+  {
+   "titre": "Spacebase DF-9",
+   "categorie": "jeu",
+   "reponse": "Spacebase",
+   "attendu": true
+  },
+  {
+   "titre": "Mars Power Industries Deluxe",
+   "categorie": "jeu",
+   "reponse": "Mortal Kombat: Annihilation",
+   "attendu": false
+  },
+  {
+   "titre": "Gravel",
+   "categorie": "jeu",
+   "reponse": "rGavrl",
+   "attendu": false
+  },
+  {
+   "titre": "Five Nights at Freddy's 3",
+   "categorie": "jeu",
+   "reponse": "Five Nights",
+   "attendu": false
+  },
+  {
+   "titre": "Sonic Forces",
+   "categorie": "jeu",
+   "reponse": "Ring of Pain",
+   "attendu": false
+  },
+  {
+   "titre": "Star Trek VI: The Undiscovered Country",
+   "categorie": "film_en",
+   "reponse": "VI",
+   "attendu": false
+  },
+  {
+   "titre": "The Purring Quest",
+   "categorie": "jeu",
+   "reponse": "TPQ",
+   "attendu": true
+  },
+  {
+   "titre": "Wizardry 8",
+   "categorie": "jeu",
+   "reponse": "W8",
+   "attendu": true
+  },
+  {
+   "titre": "Serial Experiments Lain",
+   "categorie": "anime",
+   "reponse": "serial expbriments lain",
+   "attendu": true
+  },
+  {
+   "titre": "200% Mixed Juice!",
+   "categorie": "jeu",
+   "reponse": "200 Mixed",
+   "attendu": true
+  },
+  {
+   "titre": "Addams Family Values",
+   "categorie": "film_en",
+   "reponse": "AFV",
+   "attendu": true
+  },
+  {
+   "titre": "Silent Hill",
+   "categorie": "film_en",
+   "reponse": "Silent",
+   "attendu": false
+  },
+  {
+   "titre": "High Fidelity",
+   "categorie": "film_en",
+   "reponse": "Rat Race",
+   "attendu": false
+  },
+  {
+   "titre": "Hustle Cat",
+   "categorie": "jeu",
+   "reponse": "Hbslte Cat",
+   "attendu": true
+  },
+  {
+   "titre": "Stories: The Path of Destinies",
+   "categorie": "jeu",
+   "reponse": "STPoD",
+   "attendu": true
+  },
+  {
+   "titre": "The Messenger",
+   "categorie": "film_en",
+   "reponse": "The Mesenger",
+   "attendu": true
+  },
+  {
+   "titre": "Nidhogg",
+   "categorie": "jeu",
+   "reponse": "N",
+   "attendu": false
+  },
+  {
+   "titre": "Hotel Giant 2",
+   "categorie": "jeu",
+   "reponse": "Anything Else",
+   "attendu": false
+  },
+  {
+   "titre": "The Interactive Adventures of Dog Mendonca and Pizzaboy",
+   "categorie": "jeu",
+   "reponse": "Pizz",
+   "attendu": false
+  },
+  {
+   "titre": "Fire Emblem: Shadow Dragon",
+   "categorie": "jeu",
+   "reponse": "Fire Emblem: Skadow rDagon",
+   "attendu": true
+  },
+  {
+   "titre": "The Uninvited",
+   "categorie": "film_en",
+   "reponse": "The",
+   "attendu": false
+  },
+  {
+   "titre": "The Missing",
+   "categorie": "film_en",
+   "reponse": "The Missing",
+   "attendu": true
+  },
+  {
+   "titre": "Nekopara Vol. 4",
+   "categorie": "jeu",
+   "reponse": "Nkeopara Volw 4",
+   "attendu": true
+  },
+  {
+   "titre": "Bless Online",
+   "categorie": "jeu",
+   "reponse": "Online",
+   "attendu": false
+  },
+  {
+   "titre": "T2 Trainspotting",
+   "categorie": "film_en",
+   "reponse": "Trai",
+   "attendu": false
+  },
+  {
+   "titre": "Mars Attacks!",
+   "categorie": "film_en",
+   "reponse": "Mars",
+   "attendu": false
+  },
+  {
+   "titre": "Please, Don't Touch Anything",
+   "categorie": "jeu",
+   "reponse": "Anythitg",
+   "attendu": true
+  },
+  {
+   "titre": "Lost Horizon 2",
+   "categorie": "jeu",
+   "reponse": "Lost Horizon",
+   "attendu": false
+  },
+  {
+   "titre": "Tales from the Borderlands: A Telltale Game Series",
+   "categorie": "jeu",
+   "reponse": "TftBATGS",
+   "attendu": true
+  },
+  {
+   "titre": "Transference",
+   "categorie": "jeu",
+   "reponse": "",
+   "attendu": false
+  },
+  {
+   "titre": "Pay It Forward",
+   "categorie": "film_en",
+   "reponse": "The Last Unicorn",
+   "attendu": false
+  },
+  {
+   "titre": "Justice League: Crisis on Two Earths",
+   "categorie": "film_en",
+   "reponse": "Justice League: Crisis on Two Earths",
+   "attendu": true
+  },
+  {
+   "titre": "Plastic Memories",
+   "categorie": "anime",
+   "reponse": "Plastic Memories",
+   "attendu": true
+  },
+  {
+   "titre": "The Karate Kid Part II",
+   "categorie": "film_en",
+   "reponse": "TKKPI",
+   "attendu": false
+  },
+  {
+   "titre": "Colt Express",
+   "categorie": "jeu",
+   "reponse": "Expr",
+   "attendu": false
+  },
+  {
+   "titre": "Chainsaw Man",
+   "categorie": "anime",
+   "reponse": "Man",
+   "attendu": false
+  },
+  {
+   "titre": "9 Years of Shadows",
+   "categorie": "jeu",
+   "reponse": "9",
+   "attendu": false
+  },
+  {
+   "titre": "Reigns: Game Of Thrones",
+   "categorie": "jeu",
+   "reponse": "Thro",
+   "attendu": false
+  },
+  {
+   "titre": "Spirit Hunter: Death Mark",
+   "categorie": "jeu",
+   "reponse": "Mark",
+   "attendu": false
+  },
+  {
+   "titre": "Super Mario World: Super Mario Advance 2",
+   "categorie": "jeu",
+   "reponse": "SuMa",
+   "attendu": false
+  },
+  {
+   "titre": "Super Mario Run",
+   "categorie": "jeu",
+   "reponse": "Super Mauario Run",
+   "attendu": true
+  },
+  {
+   "titre": "Drug Store in Another World - The Slow Life of a Cheat Pharmacist",
+   "categorie": "anime",
+   "reponse": "Drug Store",
+   "attendu": true
+  },
+  {
+   "titre": "Ben There, Dan That!",
+   "categorie": "jeu",
+   "reponse": "Bean There, Dan aThat!",
+   "attendu": true
+  },
+  {
+   "titre": "The Chronicles of Riddick: Escape from Butcher Bay",
+   "categorie": "jeu",
+   "reponse": "Chronicles of Riddick Escape from Butcher Bay",
+   "attendu": true
+  },
+  {
+   "titre": "Dungeon Punks",
+   "categorie": "jeu",
+   "reponse": "Dungeon",
+   "attendu": false
+  },
+  {
+   "titre": "Gankutsuou: The Count of Monte Cristo",
+   "categorie": "anime",
+   "reponse": "The",
+   "attendu": false
+  },
+  {
+   "titre": "Plastic Memories",
+   "categorie": "anime",
+   "reponse": "Plamemo",
+   "attendu": true
+  },
+  {
+   "titre": "Dead or Alive Xtreme 2",
+   "categorie": "jeu",
+   "reponse": "Dead or",
+   "attendu": false
+  },
+  {
+   "titre": "Seven: The Days Long Gone",
+   "categorie": "jeu",
+   "reponse": "STDLG",
+   "attendu": true
+  },
+  {
+   "titre": "Red Eye",
+   "categorie": "film_en",
+   "reponse": "eRud Eye",
+   "attendu": false
+  },
+  {
+   "titre": "Assassin's Creed III",
+   "categorie": "jeu",
+   "reponse": "III",
+   "attendu": false
+  },
+  {
+   "titre": "Masculin féminin",
+   "categorie": "film_fr",
+   "reponse": "Masculin",
+   "attendu": true
+  },
+  {
+   "titre": "Masculin féminin",
+   "categorie": "film_fr",
+   "reponse": "Masculin féminin",
+   "attendu": true
+  },
+  {
+   "titre": "FootLOL: Epic Fail League",
+   "categorie": "jeu",
+   "reponse": "FootLOL",
+   "attendu": true
+  },
+  {
+   "titre": "Mortal Kombat: Shaolin Monks",
+   "categorie": "jeu",
+   "reponse": "Mortal Kombat Shaolin Monks ",
+   "attendu": true
+  },
+  {
+   "titre": "Les Misérables",
+   "categorie": "film_fr",
+   "reponse": "Les Misérables",
+   "attendu": true
+  },
+  {
+   "titre": "Seven: The Days Long Gone",
+   "categorie": "jeu",
+   "reponse": "Sevn: The Days Long Gone",
+   "attendu": true
+  },
+  {
+   "titre": "Eufloria",
+   "categorie": "jeu",
+   "reponse": "E",
+   "attendu": false
+  },
+  {
+   "titre": "Le paradis",
+   "categorie": "film_fr",
+   "reponse": "para",
+   "attendu": false
+  },
+  {
+   "titre": "Defendor",
+   "categorie": "film_en",
+   "reponse": "",
+   "attendu": false
+  },
+  {
+   "titre": "Duelyst",
+   "categorie": "jeu",
+   "reponse": "Duel",
+   "attendu": true
+  },
+  {
+   "titre": "Marnie",
+   "categorie": "film_en",
+   "reponse": "Barony",
+   "attendu": false
+  },
+  {
+   "titre": "Sunrider: Mask of Arcadius",
+   "categorie": "jeu",
+   "reponse": "Sunridr: Mask of Arcadus",
+   "attendu": true
+  },
+  {
+   "titre": "Zen Pinball",
+   "categorie": "jeu",
+   "reponse": "ZenzPinball",
+   "attendu": true
+  },
+  {
+   "titre": "Arcanum: Of Steamworks and Magick Obscura",
+   "categorie": "jeu",
+   "reponse": "Arcanum",
+   "attendu": true
+  },
+  {
+   "titre": "You People",
+   "categorie": "film_en",
+   "reponse": "People",
+   "attendu": false
+  },
+  {
+   "titre": "Peggle Nights",
+   "categorie": "jeu",
+   "reponse": "PN",
+   "attendu": true
+  },
+  {
+   "titre": "Sacred 2: Fallen Angel",
+   "categorie": "jeu",
+   "reponse": "PC Building Simulator",
+   "attendu": false
+  },
+  {
+   "titre": "SHOSHIMIN: How to Become Ordinary",
+   "categorie": "anime",
+   "reponse": "SHOSHIMIN How",
+   "attendu": true
+  },
+  {
+   "titre": "Plastic Memories",
+   "categorie": "anime",
+   "reponse": "Palstic",
+   "attendu": true
+  },
+  {
+   "titre": "Ultima Worlds of Adventure 2: Martian Dreams",
+   "categorie": "jeu",
+   "reponse": "Drea",
+   "attendu": false
+  },
+  {
+   "titre": "Inch'Allah",
+   "categorie": "film_fr",
+   "reponse": "Inch",
+   "attendu": false
+  },
+  {
+   "titre": "Ken Follett's The Pillars of the Earth",
+   "categorie": "jeu",
+   "reponse": "Follett s The Pillars of the Earth",
+   "attendu": true
+  },
+  {
+   "titre": "Le Pornographe",
+   "categorie": "film_fr",
+   "reponse": "le pornographe",
+   "attendu": true
+  },
+  {
+   "titre": "Irréductible",
+   "categorie": "film_fr",
+   "reponse": "Irréducitible",
+   "attendu": true
+  },
+  {
+   "titre": "Rolling Sun",
+   "categorie": "jeu",
+   "reponse": "RoSu",
+   "attendu": true
+  },
+  {
+   "titre": "Turner & Hooch",
+   "categorie": "film_en",
+   "reponse": "TH",
+   "attendu": false
+  },
+  {
+   "titre": "Pink Floyd: The Wall",
+   "categorie": "film_en",
+   "reponse": "Wall",
+   "attendu": false
+  },
+  {
+   "titre": "The Dark Crystal",
+   "categorie": "film_en",
+   "reponse": "Teh Dark Crystal",
+   "attendu": true
+  },
+  {
+   "titre": "Outcast: Second Contact",
+   "categorie": "jeu",
+   "reponse": "Outcasd : Second Contact",
+   "attendu": true
+  },
+  {
+   "titre": "Dollar Dash",
+   "categorie": "jeu",
+   "reponse": "DD",
+   "attendu": true
+  },
+  {
+   "titre": "Démolition d'un mur",
+   "categorie": "film_fr",
+   "reponse": "Démoliton d'un mour",
+   "attendu": true
+  },
+  {
+   "titre": "Une liaison pornographique",
+   "categorie": "film_fr",
+   "reponse": "Ufe liaison porographique",
+   "attendu": true
+  },
+  {
+   "titre": "The Three Musketeers",
+   "categorie": "film_en",
+   "reponse": "The Three Musketeess",
+   "attendu": true
+  },
+  {
+   "titre": "WWF WrestleMania: The Arcade Game",
+   "categorie": "jeu",
+   "reponse": "Game",
+   "attendu": false
+  },
+  {
+   "titre": "Princess Remedy in a Heap of Trouble",
+   "categorie": "jeu",
+   "reponse": "Trou",
+   "attendu": false
+  },
+  {
+   "titre": "Red Dragon",
+   "categorie": "film_en",
+   "reponse": "Red",
+   "attendu": false
+  },
+  {
+   "titre": "Blow Out",
+   "categorie": "film_en",
+   "reponse": "blow out",
+   "attendu": true
+  },
+  {
+   "titre": "Bon Cop Bad Cop 2",
+   "categorie": "film_fr",
+   "reponse": "bon cop bad cop 2",
+   "attendu": true
+  },
+  {
+   "titre": "Maelström",
+   "categorie": "film_fr",
+   "reponse": "Maelström",
+   "attendu": true
+  },
+  {
+   "titre": "Conan Exiles",
+   "categorie": "jeu",
+   "reponse": "conan exiles",
+   "attendu": true
+  },
+  {
+   "titre": "Dusk Beyond the End of the World",
+   "categorie": "anime",
+   "reponse": "Dusk",
+   "attendu": false
+  },
+  {
+   "titre": "Katamari Forever",
+   "categorie": "jeu",
+   "reponse": "Katamariu Forever",
+   "attendu": true
+  },
+  {
+   "titre": "The Tragedy of Macbeth",
+   "categorie": "film_en",
+   "reponse": "TheT ragedy of Macbeth",
+   "attendu": true
+  },
+  {
+   "titre": "Undisputed",
+   "categorie": "film_en",
+   "reponse": "wnisputed",
+   "attendu": true
+  },
+  {
+   "titre": "Justice League Dark",
+   "categorie": "film_en",
+   "reponse": "Justice League",
+   "attendu": false
+  },
+  {
+   "titre": "The Woman King",
+   "categorie": "film_en",
+   "reponse": "The Woman King",
+   "attendu": true
+  },
+  {
+   "titre": "Despicable Me",
+   "categorie": "film_en",
+   "reponse": "despicable me",
+   "attendu": true
+  },
+  {
+   "titre": "FootLOL: Epic Fail League",
+   "categorie": "jeu",
+   "reponse": "FEFL",
+   "attendu": true
+  },
+  {
+   "titre": "Days Gone",
+   "categorie": "jeu",
+   "reponse": "Goen",
+   "attendu": false
+  },
+  {
+   "titre": "The 'Burbs",
+   "categorie": "film_en",
+   "reponse": "The",
+   "attendu": false
+  },
+  {
+   "titre": "Armed with Wings: Rearmed",
+   "categorie": "jeu",
+   "reponse": "To the Wonder",
+   "attendu": false
+  },
+  {
+   "titre": "A Woman Under the Influence",
+   "categorie": "film_en",
+   "reponse": "AWUtI",
+   "attendu": true
+  },
+  {
+   "titre": "The Expendables",
+   "categorie": "film_en",
+   "reponse": "The Expndabels",
+   "attendu": true
+  },
+  {
+   "titre": "T2 Trainspotting",
+   "categorie": "film_en",
+   "reponse": "Trainspottaing",
+   "attendu": false
+  },
+  {
+   "titre": "Reigns: Game Of Thrones",
+   "categorie": "jeu",
+   "reponse": "ReGa",
+   "attendu": false
+  },
+  {
+   "titre": "Total Annihilation",
+   "categorie": "jeu",
+   "reponse": "Anni",
+   "attendu": false
+  },
+  {
+   "titre": "Lincoln",
+   "categorie": "film_en",
+   "reponse": "L",
+   "attendu": false
+  },
+  {
+   "titre": "Inside Job",
+   "categorie": "film_en",
+   "reponse": "inside job",
+   "attendu": true
+  },
+  {
+   "titre": "The Fountain",
+   "categorie": "film_en",
+   "reponse": "The",
+   "attendu": false
+  },
+  {
+   "titre": "America's Army: Proving Grounds",
+   "categorie": "jeu",
+   "reponse": "s",
+   "attendu": false
+  },
+  {
+   "titre": "CRYPTARK",
+   "categorie": "jeu",
+   "reponse": "CRYPTARK",
+   "attendu": true
+  },
+  {
+   "titre": "TransSiberian",
+   "categorie": "film_en",
+   "reponse": "T",
+   "attendu": false
+  },
+  {
+   "titre": "Valentine's Day",
+   "categorie": "film_en",
+   "reponse": "Call of Duty: Finest Hour",
+   "attendu": false
+  },
+  {
+   "titre": "My Hero One's Justice 2",
+   "categorie": "jeu",
+   "reponse": "my hero one's justice 2",
+   "attendu": true
+  },
+  {
+   "titre": "Castle Crashers",
+   "categorie": "jeu",
+   "reponse": "Ouran High School Host Club",
+   "attendu": false
+  },
+  {
+   "titre": "Je verrai toujours vos visages",
+   "categorie": "film_fr",
+   "reponse": "Je verrai",
+   "attendu": true
+  },
+  {
+   "titre": "Girl, Interrupted",
+   "categorie": "film_en",
+   "reponse": "Inte",
+   "attendu": false
+  },
+  {
+   "titre": "The Walking Dead: Saints & Sinners",
+   "categorie": "jeu",
+   "reponse": "The Walking Dead: Saints and Sinnes",
+   "attendu": true
+  },
+  {
+   "titre": "Rakuen",
+   "categorie": "jeu",
+   "reponse": "Ra",
+   "attendu": false
+  },
+  {
+   "titre": "Rolling Sun",
+   "categorie": "jeu",
+   "reponse": "Rolling",
+   "attendu": true
+  },
+  {
+   "titre": "I… comme Icare",
+   "categorie": "film_fr",
+   "reponse": "I… comm eIecare",
+   "attendu": true
+  },
+  {
+   "titre": "Duelyst",
+   "categorie": "jeu",
+   "reponse": "Duelyst",
+   "attendu": true
+  },
+  {
+   "titre": "Kinsey",
+   "categorie": "film_en",
+   "reponse": "kinsey",
+   "attendu": true
+  },
+  {
+   "titre": "Farming Life in Another World",
+   "categorie": "anime",
+   "reponse": "farming life in another world",
+   "attendu": true
+  },
+  {
+   "titre": "Immortals Fenyx Rising",
+   "categorie": "jeu",
+   "reponse": "ImFe",
+   "attendu": false
+  },
+  {
+   "titre": "Crash Twinsanity",
+   "categorie": "jeu",
+   "reponse": "CrTw",
+   "attendu": true
+  },
+  {
+   "titre": "First Man",
+   "categorie": "film_en",
+   "reponse": "Man",
+   "attendu": false
+  },
+  {
+   "titre": "The Emperor's New Groove",
+   "categorie": "film_en",
+   "reponse": "The Emperor's New Groove",
+   "attendu": true
+  },
+  {
+   "titre": "Mermaids",
+   "categorie": "film_en",
+   "reponse": "mermaids",
+   "attendu": true
+  },
+  {
+   "titre": "Addams Family Values",
+   "categorie": "film_en",
+   "reponse": "Addams Fiamily Vaules",
+   "attendu": true
+  },
+  {
+   "titre": "CODA",
+   "categorie": "film_en",
+   "reponse": "CDfA",
+   "attendu": false
+  },
+  {
+   "titre": "Spectre",
+   "categorie": "film_en",
+   "reponse": "",
+   "attendu": false
+  },
+  {
+   "titre": "Loin du périph",
+   "categorie": "film_fr",
+   "reponse": "Loi ndu périph",
+   "attendu": true
+  },
+  {
+   "titre": "The First Berserker: Khazan",
+   "categorie": "jeu",
+   "reponse": "TFBK",
+   "attendu": true
+  },
+  {
+   "titre": "God of War III Remastered",
+   "categorie": "jeu",
+   "reponse": "Godxof War III Remasetred",
+   "attendu": true
+  },
+  {
+   "titre": "Alien Spidy",
+   "categorie": "jeu",
+   "reponse": "Total Annihilation",
+   "attendu": false
+  },
+  {
+   "titre": "Will To Live Online",
+   "categorie": "jeu",
+   "reponse": "Will To Live Online",
+   "attendu": true
+  },
+  {
+   "titre": "Calvaire",
+   "categorie": "film_fr",
+   "reponse": "Tomb Raider: Underworld",
+   "attendu": false
+  },
+  {
+   "titre": "Master Levels for DOOM II",
+   "categorie": "jeu",
+   "reponse": "The Glass Castle",
+   "attendu": false
+  },
+  {
+   "titre": "Hidden Through Time",
+   "categorie": "jeu",
+   "reponse": "Hiddein Through Tmie",
+   "attendu": true
+  },
+  {
+   "titre": "Pocahontas",
+   "categorie": "film_en",
+   "reponse": "",
+   "attendu": false
+  },
+  {
+   "titre": "Sonic Forces",
+   "categorie": "jeu",
+   "reponse": "Sonic Frcoes",
+   "attendu": true
+  },
+  {
+   "titre": "Valentine's Day",
+   "categorie": "film_en",
+   "reponse": "Day",
+   "attendu": false
+  },
+  {
+   "titre": "The Falconeer",
+   "categorie": "jeu",
+   "reponse": "The Falconeer",
+   "attendu": true
+  },
+  {
+   "titre": "Earthfall",
+   "categorie": "jeu",
+   "reponse": "Earthfaell",
+   "attendu": true
+  },
+  {
+   "titre": "Do Revenge",
+   "categorie": "film_en",
+   "reponse": "DoRe",
+   "attendu": false
+  },
+  {
+   "titre": "Prey",
+   "categorie": "film_en",
+   "reponse": "Pr",
+   "attendu": false
+  },
+  {
+   "titre": "Fighting",
+   "categorie": "film_en",
+   "reponse": "Fighting",
+   "attendu": true
+  },
+  {
+   "titre": "Girl, Interrupted",
+   "categorie": "film_en",
+   "reponse": "dirl",
+   "attendu": false
+  },
+  {
+   "titre": "Umineko When They Cry - Answer Arcs",
+   "categorie": "jeu",
+   "reponse": "Umineko iWhen whey Cry - Answer Arcs",
+   "attendu": true
+  },
+  {
+   "titre": "Mario & Luigi: Partners in Time",
+   "categorie": "jeu",
+   "reponse": "Mario et Luigi : Les Frères du temps",
+   "attendu": true
+  },
+  {
+   "titre": "Intrusion 2",
+   "categorie": "jeu",
+   "reponse": "2",
+   "attendu": false
+  },
+  {
+   "titre": "Book of Demons",
+   "categorie": "jeu",
+   "reponse": "Book oef Dezons",
+   "attendu": true
+  },
+  {
+   "titre": "Serial Experiments Lain",
+   "categorie": "anime",
+   "reponse": "Serial Experfments Lain",
+   "attendu": true
+  },
+  {
+   "titre": "The Raven: Legacy of a Master Thief",
+   "categorie": "jeu",
+   "reponse": "Thie",
+   "attendu": false
+  },
+  {
+   "titre": "Pocahontas",
+   "categorie": "film_en",
+   "reponse": "The Villager of Level 999",
+   "attendu": false
+  },
+  {
+   "titre": "Comme une image",
+   "categorie": "film_fr",
+   "reponse": "Coun",
+   "attendu": false
+  },
+  {
+   "titre": "Ironcast",
+   "categorie": "jeu",
+   "reponse": "Ironcast",
+   "attendu": true
+  },
+  {
+   "titre": "Anno 1404: Venice",
+   "categorie": "jeu",
+   "reponse": "An14",
+   "attendu": false
+  },
+  {
+   "titre": "Worms Forts: Under Siege",
+   "categorie": "jeu",
+   "reponse": "Worms Forts : État de siège",
+   "attendu": true
+  },
+  {
+   "titre": "Life",
+   "categorie": "film_en",
+   "reponse": "eLief",
+   "attendu": false
+  },
+  {
+   "titre": "La Folie des grandeurs",
+   "categorie": "film_fr",
+   "reponse": "LaFo",
+   "attendu": true
+  },
+  {
+   "titre": "Reigns: Game Of Thrones",
+   "categorie": "jeu",
+   "reponse": "The Edge of Seventeen",
+   "attendu": false
+  },
+  {
+   "titre": "Gun",
+   "categorie": "jeu",
+   "reponse": "Gun",
+   "attendu": true
+  },
+  {
+   "titre": "Le fil",
+   "categorie": "film_fr",
+   "reponse": "Le",
+   "attendu": false
+  },
+  {
+   "titre": "I, Tonya",
+   "categorie": "film_en",
+   "reponse": "I",
+   "attendu": false
+  },
+  {
+   "titre": "Midway Arcade Origins",
+   "categorie": "jeu",
+   "reponse": "Arcade Origins",
+   "attendu": true
+  },
+  {
+   "titre": "Revenge of the Titans",
+   "categorie": "jeu",
+   "reponse": "Revenge foqthe Titans",
+   "attendu": true
+  },
+  {
+   "titre": "Suzerain",
+   "categorie": "jeu",
+   "reponse": "",
+   "attendu": false
+  },
+  {
+   "titre": "Farm Together",
+   "categorie": "jeu",
+   "reponse": "Farm Togeter",
+   "attendu": true
+  },
+  {
+   "titre": "Hocus Pocus 2",
+   "categorie": "film_en",
+   "reponse": "Hocus Pcous 2",
+   "attendu": true
+  },
+  {
+   "titre": "DodgeBall: A True Underdog Story",
+   "categorie": "film_en",
+   "reponse": "Romper Stomper",
+   "attendu": false
+  },
+  {
+   "titre": "The Devil's Advocate",
+   "categorie": "film_en",
+   "reponse": "TherDevil's Advocaje",
+   "attendu": false
+  },
+  {
+   "titre": "Inside My Radio",
+   "categorie": "jeu",
+   "reponse": "Iinside My Radio",
+   "attendu": true
+  },
+  {
+   "titre": "La Folie des grandeurs",
+   "categorie": "film_fr",
+   "reponse": "La Folie",
+   "attendu": true
+  },
+  {
+   "titre": "How to Lose Friends & Alienate People",
+   "categorie": "film_en",
+   "reponse": "Peop",
+   "attendu": false
+  },
+  {
+   "titre": "The Art of Getting By",
+   "categorie": "film_en",
+   "reponse": "the art of getting by",
+   "attendu": true
+  },
+  {
+   "titre": "Eye of the Beholder",
+   "categorie": "jeu",
+   "reponse": "Eyof",
+   "attendu": true
+  },
+  {
+   "titre": "Wulverblade",
+   "categorie": "jeu",
+   "reponse": "Wulverblade",
+   "attendu": true
+  },
+  {
+   "titre": "Dig Dug",
+   "categorie": "jeu",
+   "reponse": "Dig Dug",
+   "attendu": true
+  },
+  {
+   "titre": "Yakuza Kiwami 2",
+   "categorie": "jeu",
+   "reponse": "Foreign Legion: Multi Massacre",
+   "attendu": false
+  },
+  {
+   "titre": "World of Goo",
+   "categorie": "jeu",
+   "reponse": "World of Goo",
+   "attendu": true
+  },
+  {
+   "titre": "Hinako Note",
+   "categorie": "anime",
+   "reponse": "Note",
+   "attendu": false
+  },
+  {
+   "titre": "Gankutsuou: The Count of Monte Cristo",
+   "categorie": "anime",
+   "reponse": "Gankutsuou The",
+   "attendu": true
+  },
+  {
+   "titre": "Lou",
+   "categorie": "film_en",
+   "reponse": "Lou",
+   "attendu": true
+  },
+  {
+   "titre": "Presque rien",
+   "categorie": "film_fr",
+   "reponse": "Come Undone",
+   "attendu": true
+  },
+  {
+   "titre": "Le Boulet",
+   "categorie": "film_fr",
+   "reponse": "Le Boulet",
+   "attendu": true
+  },
+  {
+   "titre": "My Big Fat Greek Wedding",
+   "categorie": "film_en",
+   "reponse": "My",
+   "attendu": false
+  },
+  {
+   "titre": "Gargantia on the Verdurous Planet",
+   "categorie": "anime",
+   "reponse": "Verburous",
+   "attendu": true
+  },
+  {
+   "titre": "Chess Ultra",
+   "categorie": "jeu",
+   "reponse": "chess ultra",
+   "attendu": true
+  }
+ ]
+}

@@ -1,0 +1,1174 @@
+/* Styles propres à Qulture (Bootstrap fait le reste)
+   DA : orange + noir (thème sombre) ou orange + blanc (thème clair) */
+
+/* ---------- Couleurs ---------- */
+
+/* Thème clair */
+:root,
+[data-bs-theme=light] {
+  --q-orange: #ea8909;         /* orange du logo : fonds orange (boutons, badges), texte noir dessus */
+  --q-orange-clair: #f5a03a;   /* survol */
+  --q-orange-fonce: #c97406;   /* clic */
+  --q-orange-texte: #a35f00;   /* texte orange sur fond blanc (plus foncé pour rester lisible) */
+
+  --bs-primary: #ea8909;
+  --bs-primary-rgb: 234, 137, 9;
+  --bs-link-color: #a35f00;
+  --bs-link-color-rgb: 163, 95, 0;
+  --bs-link-hover-color: #7a4700;
+  --bs-link-hover-color-rgb: 122, 71, 0;
+}
+
+/* Thème sombre : noir plutôt que le gris de Bootstrap */
+[data-bs-theme=dark] {
+  --q-orange-texte: #f29a2a;
+
+  --bs-body-bg: #0b0b0b;
+  --bs-body-bg-rgb: 11, 11, 11;
+  --bs-tertiary-bg: #151515;
+  --bs-tertiary-bg-rgb: 21, 21, 21;
+  --bs-secondary-bg: #1e1e1e;
+  --bs-secondary-bg-rgb: 30, 30, 30;
+  --bs-border-color: #2c2c2c;
+
+  --bs-link-color: #f29a2a;
+  --bs-link-color-rgb: 242, 154, 42;
+  --bs-link-hover-color: #f7b45e;
+  --bs-link-hover-color-rgb: 247, 180, 94;
+}
+
+/* ---------- Composants Bootstrap passés en orange ---------- */
+
+/* Bouton principal : orange, texte noir */
+.btn-primary {
+  --bs-btn-color: #000;
+  --bs-btn-bg: var(--q-orange);
+  --bs-btn-border-color: var(--q-orange);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: var(--q-orange-clair);
+  --bs-btn-hover-border-color: var(--q-orange-clair);
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: var(--q-orange-fonce);
+  --bs-btn-active-border-color: var(--q-orange-fonce);
+  --bs-btn-focus-shadow-rgb: 234, 137, 9;
+  --bs-btn-disabled-color: #000;
+  --bs-btn-disabled-bg: var(--q-orange);
+  --bs-btn-disabled-border-color: var(--q-orange);
+}
+
+/* Bouton contour : maintenant orange comme le bouton principal
+   (on garde la classe pour ne pas modifier les pages) */
+.btn-contour {
+  --bs-btn-color: #000;
+  --bs-btn-bg: var(--q-orange);
+  --bs-btn-border-color: var(--q-orange);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: var(--q-orange-clair);
+  --bs-btn-hover-border-color: var(--q-orange-clair);
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: var(--q-orange-fonce);
+  --bs-btn-active-border-color: var(--q-orange-fonce);
+  --bs-btn-focus-shadow-rgb: 234, 137, 9;
+}
+
+/* Badges orange : texte noir pour la lisibilité */
+.text-bg-primary {
+  color: #000 !important;
+}
+
+/* Barre de navigation : lien actif et survol en orange */
+.navbar {
+  --bs-navbar-active-color: var(--q-orange-texte);
+  --bs-navbar-hover-color: var(--q-orange-texte);
+}
+
+/* Champs de formulaire (pour les futures pages) */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--q-orange);
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.25);
+}
+.form-check-input:checked {
+  background-color: var(--q-orange);
+  border-color: var(--q-orange);
+}
+
+/* ---------- Éléments de Qulture ---------- */
+
+/* Logo (le "Q" de Qulture) */
+.navbar-brand .logo {
+  margin-right: 0.1rem;
+  margin-bottom: -0.15rem;
+}
+
+/* Bouton jour / nuit
+   Thème clair  : icône droite (soleil à gauche), lune grisée.
+   Thème sombre : icône retournée d'un demi-tour (lune à gauche), soleil éteint.
+   À chaque changement, TOUTE l'icône fait un demi-tour dans le sens horaire.
+   L'angle (--rotation) est augmenté de 180deg par theme.js à chaque changement : comme il ne fait
+   qu'augmenter, la rotation va toujours dans le même sens. */
+.bouton-theme {
+  overflow: hidden;                   /* pendant le demi-tour, ce qui dépasse de la pastille est caché */
+  isolation: isolate;                 /* (pour que la découpe arrondie marche aussi avec la rotation) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 65.2px;                      /* même taille que la pastille des langues */
+  height: 36px;                       /* même hauteur que la pastille des langues et le bouton son */
+  padding: 0;
+  border: 2px solid var(--q-encre);
+  border-radius: var(--bs-border-radius-pill);
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.bouton-theme:hover {
+  background-color: rgba(234, 137, 9, 0.2);
+}
+.bouton-theme:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
+}
+
+.theme-icones {
+  --rotation: 0deg;
+  --duree-theme: 0.4s;
+  --courbe-theme: cubic-bezier(0.65, 0, 0.35, 1);   /* démarre doucement, accélère, freine en douceur */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  transform: rotate(var(--rotation));
+  transition: transform var(--duree-theme) var(--courbe-theme);
+}
+.theme-icones img {
+  display: block;
+  width: auto;
+  height: 20px;
+  transition: filter var(--duree-theme) ease, opacity var(--duree-theme) ease;
+}
+/* Chaque icône est dans un rond de 26 px, comme les drapeaux des langues.
+   L'icône sélectionnée (soleil en thème clair, lune en thème sombre) est cerclée d'orange. */
+.theme-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.3);
+  transition: box-shadow var(--duree-theme) ease;
+}
+.theme-item-soleil,
+[data-bs-theme=dark] .theme-item-lune {
+  box-shadow: 0 0 0 3px var(--q-orange);   /* anneau collé au contour noir de la pastille (rayon 13 + 3 = 16) */
+}
+[data-bs-theme=dark] .theme-item-soleil {
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.3);
+}
+/* Au chargement en thème sombre, l'icône est déjà retournée (sans animation) */
+[data-bs-theme=dark] .theme-icones {
+  --rotation: 180deg;
+}
+
+/* Thème clair : lune grisée */
+.theme-icones .theme-lune {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+/* Thème sombre : soleil éteint, lune allumée (blanche) */
+[data-bs-theme=dark] .theme-icones .theme-soleil {
+  filter: grayscale(1) invert(1);   /* traits noirs -> clairs, sur le fond noir */
+  opacity: 0.35;
+}
+[data-bs-theme=dark] .theme-icones .theme-lune {
+  filter: brightness(0) invert(1);  /* lune entièrement blanche */
+  opacity: 1;
+}
+
+/* Changement de thème : fondu de toutes les couleurs pendant 0,4 s (classe ajoutée par theme.js
+   le temps du changement seulement), au même rythme que le demi-tour de l'icône */
+html.changement-theme,
+html.changement-theme *,
+html.changement-theme *::before,
+html.changement-theme *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease,
+              text-shadow 0.4s ease, fill 0.4s ease, stroke 0.4s ease, filter 0.4s ease, opacity 0.4s ease,
+              transform 0.4s cubic-bezier(0.65, 0, 0.35, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.changement-theme,
+  html.changement-theme *,
+  html.changement-theme *::before,
+  html.changement-theme *::after {
+    transition: none !important;
+  }
+  .langue-icones,
+  .lien-langue .drapeau,
+  .theme-icones,
+  .theme-icones img,
+  .theme-item,
+  .son-item,
+  .son-item svg {
+    transition: none;
+  }
+}
+
+/* Bandeau d'accueil : léger halo orange */
+/* Halo orange en haut à droite, derrière TOUTES les pages.
+   Il est posé sur un calque fixé à l'écran (position: fixed, toute la fenêtre) et non sur une
+   section : il remplit donc toujours l'écran, même en dézoomant ou quand la page est courte. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 80% 20%, rgba(234, 137, 9, 0.15), transparent 55%);
+}
+
+/* ---------- Fond animé de l'accueil ----------
+   Des carrés orange (des "pixels") montent lentement du bas du bandeau en tournant un peu,
+   apparaissent puis s'effacent. Chaque carré a sa position (--x), sa taille, sa durée et son
+   départ (négatif : l'animation a déjà commencé au chargement, le fond n'est jamais vide). */
+.hero-accueil {
+  position: relative;
+  overflow: hidden;
+}
+.hero-accueil > .container {
+  position: relative;       /* le contenu passe devant les pixels */
+  z-index: 1;
+}
+.pixels-fond {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pixels-fond span {
+  position: absolute;
+  left: var(--x);
+  bottom: -40px;
+  width: var(--taille);
+  height: var(--taille);
+  border-radius: 3px;
+  background-color: var(--q-orange);
+  opacity: 0;
+  animation: pixel-monte var(--duree) linear var(--depart) infinite;
+}
+/* "bottom" en % : le trajet fait toujours la hauteur du bandeau, quelle que soit la taille de l'écran */
+@keyframes pixel-monte {
+  0%   { bottom: -40px; transform: rotate(0deg); opacity: 0; }
+  15%  { opacity: var(--opacite); }
+  75%  { opacity: var(--opacite); }
+  100% { bottom: 100%; transform: rotate(90deg); opacity: 0; }
+}
+/* Animations réduites demandées par le système : pas de pixels qui bougent */
+@media (prefers-reduced-motion: reduce) {
+  .pixels-fond {
+    display: none;
+  }
+}
+
+/* Aperçu de l'image pixelisée */
+.apercu canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+  background-color: var(--bs-secondary-bg);
+  image-rendering: pixelated;
+}
+
+/* Cartes des catégories : trait orange en haut */
+/* Cartes de l'accueil (catégories, règles, appel à jouer) : même style partout */
+.carte-accueil {
+  border-top: 4px solid var(--q-orange);
+  background-color: rgba(var(--bs-body-bg-rgb), 0.8);   /* laisse un peu voir le halo orange */
+  backdrop-filter: blur(4px);
+}
+.categorie {
+  transition: transform 0.2s ease;
+}
+.categorie:hover {
+  transform: translateY(-4px);
+}
+
+/* ---------- Boutons pour jouer (.btn-brillant) ----------
+   Une bande claire passe dessus en biais : accueil (en haut et en bas), "Lancer la partie" de la page
+   Jouer, profil vide. Le moment où elle passe est géré par assets/js/appel.js (toutes les 4 s, et en
+   boucle pendant le survol, sans jamais couper un passage en cours). Ici, seulement son apparence et
+   sa position de départ. La bande est dans une zone qui coupe ce qui dépasse (.reflet-zone), avec
+   les mêmes coins arrondis que le bouton, pour qu'elle ne déborde pas sur le relief. */
+.btn-brillant {
+  position: relative;        /* pour placer la zone du reflet */
+}
+/* Bouton "Commencer" en bas de l'accueil (appel à jouer) : plus grand que les autres */
+.btn-appel {
+  padding: 0.9rem 2.6rem;
+  font-size: 1.4rem;
+}
+.reflet-zone {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.reflet {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 14%;
+  background-color: rgba(255, 255, 255, 0.45);   /* une bande nette, pas un dégradé */
+  transform: translateX(-150%) skewX(-20deg);      /* cachée à gauche du bouton */
+}
+@media (prefers-reduced-motion: reduce) {
+  .reflet {
+    display: none;
+  }
+}
+
+/* Numéros des étapes */
+.etape {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #000;
+  background-color: var(--q-orange);
+}
+
+/* Si l'utilisateur a demandé moins d'animations */
+@media (prefers-reduced-motion: reduce) {
+  .categorie { transition: none; }
+  .categorie:hover { transform: none; }
+}
+
+/* ---------- Page Jeu ---------- */
+
+/* Zone de jeu pas trop large, centrée */
+.jeu {
+  max-width: 48rem;
+}
+.jeu .progress {
+  height: 0.6rem;
+}
+/* Ligne sous l'image : vies | temps restant | score. Trois colonnes (1fr auto 1fr) : le temps reste
+   pile au centre, quelle que soit la largeur des cœurs et du score. */
+.ligne-jeu {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ligne-jeu-score {
+  justify-self: end;
+  text-align: right;
+}
+
+/* L'écran où s'affiche l'image à deviner (même style que l'aperçu de l'accueil).
+   La taille affichée ne dépend PAS de la taille du fichier (460 px pour une jaquette d'animé,
+   780 px pour une affiche...) : toutes les images ont la même hauteur, --hauteur-image, calculée
+   par jeu.js (ajuster_hauteur) pour que la page de jeu entière (titre, image, chrono, vies, réponse)
+   remplisse l'écran ; la valeur ci-dessous ne sert qu'en attendant le script.
+   La largeur suit le rapport largeur / hauteur de l'image (--ratio, mis par jeu.js).
+   Une image trop large pour la page (jaquette Steam en paysage) est réduite pour tenir en largeur. */
+.ecran-jeu {
+  --hauteur-image: clamp(15rem, calc(100vh - 27rem), 70vh);
+  --largeur-dispo: min(46.5rem, calc(100vw - 1.5rem));   /* largeur de .jeu, moins les marges du container */
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.ecran-jeu canvas {
+  display: block;
+  width: min(var(--largeur-dispo), calc(var(--hauteur-image) * var(--ratio, 0.6667)));
+  height: auto;
+  aspect-ratio: var(--ratio, 0.6667);   /* forme d'affiche en attendant que l'image soit chargée */
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+  background-color: var(--bs-secondary-bg);
+}
+
+/* Score : chiffres de largeur fixe, pour que le texte ne "tremble" pas pendant qu'il augmente */
+#score {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "+X" vert à côté du score.
+   Caché et décalé vers la droite par défaut ; la classe "arrive" (ajoutée par le JS)
+   le fait glisser à sa place en 0.4 s. Quand le JS retire "arrive", il s'efface. */
+.gain {
+  --q-vert: #198754;
+  display: inline-block;
+  margin-left: 0.4rem;
+  color: var(--q-vert);
+  opacity: 0;
+  transform: translateX(1.5rem);
+  transition: opacity 0.6s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-bs-theme=dark] .gain {
+  --q-vert: #3ecf8e;   /* vert plus clair, lisible sur le fond noir */
+}
+/* "+1000" : texte en arc-en-ciel au lieu du vert */
+.gain.parfait {
+  background: linear-gradient(110deg, #FF6B6B, #FFA94D, #FFD93D, #69DB7C, #4DABF7, #B197FC);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gain.arrive {
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Fiche de l'œuvre en fin de manche : même trait orange que les cartes de l'accueil */
+.fiche-oeuvre {
+  border-top: 4px solid var(--q-orange);
+}
+
+/* Fin de manche : la zone de réponse s'en va vers le haut, la fiche arrive par le bas.
+   Les classes "sortie" et "entree" sont ajoutées par le JS (afficher_reponse). */
+@keyframes sortie-reponse {
+  to {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+@keyframes entree-reponse {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sortie {
+  animation: sortie-reponse 0.2s ease-in forwards;   /* forwards : reste invisible à la fin */
+}
+.entree {
+  animation: entree-reponse 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gain, .gain.arrive { transition: none; transform: none; }
+  .sortie, .entree { animation: none; }
+}
+
+/* ---------- Écran de fin de partie ---------- */
+
+.recap-numero {
+  flex-shrink: 0;
+  width: 2rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--bs-secondary-color);
+}
+.recap-image {
+  flex-shrink: 0;
+  width: 3rem;
+  aspect-ratio: 2 / 3;   /* format affiche */
+  object-fit: cover;
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-secondary-bg);
+}
+.min-w-0 {
+  min-width: 0;   /* permet à text-truncate de couper les titres trop longs */
+}
+/* Points de la manche : pastille dont la couleur dépend du score (calculée dans fin.php) */
+.recap-points {
+  flex-shrink: 0;
+  min-width: 4rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--bs-border-radius-pill);
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  /* effet de bord : reflet clair en haut, ombre en bas */
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+/* Score parfait (1000) : pastille arc-en-ciel */
+.recap-points-parfait {
+  background: linear-gradient(110deg, #FF6B6B, #FFA94D, #FFD93D, #69DB7C, #4DABF7, #B197FC);
+  color: #111;
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.75), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Ligne cliquable du récapitulatif (un <button> qui ressemble à une simple ligne) */
+.recap-ligne {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  border-radius: var(--bs-border-radius);
+}
+.recap-ligne:hover {
+  background-color: rgba(234, 137, 9, 0.08);
+}
+.recap-ligne:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
+}
+/* Petite flèche qui pivote quand le détail est ouvert */
+.recap-fleche {
+  flex-shrink: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid var(--bs-secondary-color);
+  border-bottom: 2px solid var(--bs-secondary-color);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.recap-ligne:not(.collapsed) .recap-fleche {
+  transform: rotate(-135deg);
+}
+.recap-detail {
+  padding-left: 3.25rem !important;   /* aligné avec le titre, sous le numéro */
+}
+
+/* Barre "Rejouer" : "sticky" = elle reste collée en bas de l'écran pendant qu'on fait défiler
+   la liste, puis reprend sa place normale à la fin de la page, AU-DESSUS du pied de page */
+.barre-rejouer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1020;
+  border-top: 1px solid var(--bs-border-color);
+  background-color: rgba(var(--bs-body-bg-rgb), 0.85);
+  backdrop-filter: blur(8px);   /* floute ce qui passe derrière */
+}
+
+/* ---------- Page Mode ---------- */
+
+.mode {
+  max-width: 48rem;
+}
+
+/* Grandes cartes "Films" / "Jeux vidéo" / "Animés" : le bouton radio est caché (btn-check) et la carte
+   (label) est un bouton orange en 3D comme les autres (classes "btn btn-contour" dans mode.php).
+   Choisie, elle reste enfoncée et un peu plus foncée (voir "Boutons à cocher" ci-dessous). */
+.carte-choix {
+  display: block;
+  padding: 1.25rem;
+  text-align: left;
+  --bs-btn-border-radius: var(--bs-border-radius-lg);   /* coins plus arrondis : les arêtes 3D suivent */
+  border-radius: var(--bs-border-radius-lg);
+}
+.carte-choix .text-body-secondary {
+  color: inherit !important;    /* le texte secondaire reste lisible sur le fond orange */
+  opacity: 0.8;
+}
+
+/* Boutons à cocher (cartes du mode, langue, popularité, genres) : tous orange (comme les autres boutons).
+   Celui qui est coché reste ENFONCÉ (posé sur son ombre) et un peu plus foncé :
+   c'est ce qui le distingue des autres. */
+.btn-check:checked + .btn-contour {
+  --q-decalage: 0px;
+  color: #000;
+  background-color: var(--q-orange-fonce);
+  transform: translate(var(--q-relief), var(--q-relief));
+}
+
+/* Cartes Films / Jeux / Animés : description toujours sur une seule ligne (un peu plus petite sur
+   les écrans moyens, où les trois cartes sont étroites) */
+.carte-choix .text-body-secondary {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .carte-choix .text-body-secondary {
+    font-size: 0.85rem;
+  }
+}
+@media (min-width: 576px) and (max-width: 767.98px) {
+  .carte-choix {
+    padding: 1rem 0.75rem;
+  }
+  .carte-choix .text-body-secondary {
+    font-size: 0.75rem;
+  }
+}
+
+.periode .champ-nombre {
+  max-width: 7.5rem;
+}
+
+/* ---------- Champs numériques et listes déroulantes ----------
+   Les flèches du navigateur ne vont pas avec le reste du site : on les cache et on met à la place
+   deux chevrons orange (les mêmes que ceux de la FAQ), ajoutés par assets/js/nombres.js. */
+input[type=number] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.champ-nombre {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+}
+.champ-nombre input {
+  padding-right: 2.1rem;            /* place pour les chevrons */
+}
+/* Contour orange, comme les chevrons */
+.champ-nombre input,
+.form-select {
+  border-color: var(--q-orange);
+}
+.pas-nombre {
+  position: absolute;
+  right: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: calc(50% - 0.2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--q-orange);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.pas-nombre:hover {
+  background-color: rgba(234, 137, 9, 0.2);
+}
+.pas-nombre:active {
+  background-color: rgba(234, 137, 9, 0.35);
+}
+.pas-plus {
+  top: 0.2rem;
+}
+.pas-moins {
+  bottom: 0.2rem;
+}
+.pas-nombre svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pas-plus svg {
+  transform: rotate(180deg);        /* chevron vers le haut */
+}
+
+/* Listes déroulantes (page admin) : même chevron orange que la FAQ */
+[data-bs-theme] .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ea8909' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ---------- Crédits (pied de page) ----------
+   Une carte par catégorie, dans le style des cartes de l'accueil (bord orange en haut). */
+
+.credit {
+  padding: 0.9rem 1rem;
+  border-top: 3px solid var(--q-orange);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.credit p {
+  margin-bottom: 0.4rem;
+}
+.credit p:last-child {
+  margin-bottom: 0;
+}
+.credit-titre {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+.credit-logo {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+.credit-logo img {
+  display: block;
+}
+.credit a {
+  color: var(--q-orange-texte);
+}
+.credit-droits {
+  margin: 0.9rem 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+/* ---------- Page Profil ---------- */
+
+.stat-valeur {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--q-orange-texte);
+}
+
+/* Barres de progression en orange */
+.progress {
+  --bs-progress-bar-bg: var(--q-orange);
+}
+
+/* ---------- Page FAQ ---------- */
+
+/* Question ouverte : légère teinte orange */
+.accordion {
+  --bs-accordion-active-color: var(--bs-emphasis-color);
+  --bs-accordion-active-bg: rgba(234, 137, 9, 0.12);
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.25);
+}
+
+/* Flèches de la FAQ en orange (au lieu du bleu de Bootstrap), dans les deux thèmes */
+[data-bs-theme] .accordion-button::after {
+  --bs-accordion-btn-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ea8909' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --bs-accordion-btn-active-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ea8909' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ---------- Pied de page ---------- */
+
+.pied {
+  background-color: var(--bs-tertiary-bg);
+}
+
+/* ---------- Son : haut-parleur + curseur de volume ----------
+   Le contour noir est sur .controle-son (le bloc entier) : au repos c'est un rond de la taille d'une
+   icône, comme les pastilles langue et thème ; au survol, le rond s'allonge vers la gauche et le
+   curseur de volume apparaît DEDANS. L'icône est cerclée d'orange quand le son est activé, grisée
+   et barrée quand il est coupé. */
+
+.bouton-son {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;                        /* 36 px avec le contour de la pastille, comme langue et thème */
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bs-emphasis-color);
+}
+.bouton-son:focus-visible {
+  outline: 0;
+}
+.son-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--q-orange);   /* anneau collé au contour noir de la pastille (rayon 13 + 3 = 16) */
+  transition: box-shadow 0.4s ease;
+}
+.bouton-son.muet .son-item {
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.3);
+}
+.son-item svg {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.4s ease;
+}
+.son-item .haut-parleur {
+  fill: currentColor;
+}
+/* Son actif : ondes visibles. Son coupé : croix à la place des ondes, icône atténuée. */
+.son-item .croix { display: none; }
+.bouton-son.muet .ondes { display: none; }
+.bouton-son.muet .croix { display: inline; }
+.bouton-son.muet .son-item svg { opacity: 0.55; }
+
+/* Langue : pastille avec les deux drapeaux. Le drapeau de la langue actuelle est cerclé d'orange ;
+   l'autre est atténué et reprend toute son intensité au survol. */
+.lien-langue {
+  overflow: hidden;                   /* pendant le demi-tour, ce qui dépasse de la pastille est caché */
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 2px solid var(--q-encre);
+  border-radius: 2rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.lien-langue:hover {
+  background-color: rgba(234, 137, 9, 0.2);
+}
+.lien-langue:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
+}
+/* Demi-tour de la pastille au changement de langue, comme le bouton jour / nuit :
+   la langue actuelle est toujours à gauche (FR : angle 0, EN : angle 180).
+   Chaque drapeau tourne en sens inverse pour rester droit (sinon le bleu et le rouge seraient inversés). */
+.langue-icones {
+  --rotation: 0deg;                   /* langue.js ajoute 180deg à chaque changement */
+  --duree-langue: 0.4s;
+  --courbe-langue: cubic-bezier(0.65, 0, 0.35, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  transform: rotate(var(--rotation));
+  transition: transform var(--duree-langue) var(--courbe-langue);
+}
+html[lang=en] .langue-icones {
+  --rotation: 180deg;
+}
+.lien-langue .drapeau {
+  transform: rotate(calc(-1 * var(--rotation)));
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  opacity: 0.55;
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.55);   /* fin contour : le blanc du drapeau français reste visible */
+  transition: transform var(--duree-langue) var(--courbe-langue), opacity 0.4s ease, box-shadow 0.4s ease;
+}
+.lien-langue .drapeau.actif {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--q-orange);   /* anneau collé au contour noir de la pastille (rayon 13 + 3 = 16) */
+}
+.lien-langue:hover .drapeau,
+.lien-langue:focus-visible .drapeau {
+  opacity: 1;
+}
+
+/* Curseur de volume : replié (largeur 0) et invisible ; il se déplie à gauche du haut-parleur
+   quand la souris passe sur la zone du son, ou quand on y est au clavier. */
+.controle-son {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border: 2px solid var(--q-encre);
+  border-radius: var(--bs-border-radius-pill);
+  transition: background-color 0.15s ease;
+}
+.controle-son:hover {
+  background-color: rgba(234, 137, 9, 0.2);
+}
+.controle-son:has(:focus-visible) {
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
+}
+.volume-son {
+  --rempli: 50%;            /* partie remplie du curseur (mise à jour par sons.js) */
+  width: 0;
+  opacity: 0;
+  margin: 0;
+  height: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: width 0.2s ease, opacity 0.2s ease, margin 0.2s ease;
+}
+.controle-son:hover .volume-son,
+.controle-son:has(:focus-visible) .volume-son,
+.controle-son:has(.volume-son:active) .volume-son {
+  width: 6rem;
+  opacity: 1;
+  margin-left: 0.75rem;
+  margin-right: 0.3rem;
+}
+/* Téléphones et tablettes (pas de survol) : curseur toujours visible dans la pastille */
+@media (hover: none) {
+  .volume-son {
+    width: 6rem;
+    opacity: 1;
+    margin-left: 0.75rem;
+    margin-right: 0.3rem;
+  }
+}
+/* Piste : orange jusqu'au volume choisi, grise après */
+.volume-son::-webkit-slider-runnable-track {
+  height: 0.35rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--q-orange) var(--rempli), var(--bs-secondary-bg) var(--rempli));
+}
+.volume-son::-moz-range-track {
+  height: 0.35rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--q-orange) var(--rempli), var(--bs-secondary-bg) var(--rempli));
+}
+/* Poignée : rond orange cerclé comme les boutons */
+.volume-son::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: -0.275rem;
+  border-radius: 50%;
+  border: 2px solid var(--q-encre);
+  background: var(--q-orange);
+}
+.volume-son::-moz-range-thumb {
+  width: 0.9rem;
+  height: 0.9rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--q-encre);
+  background: var(--q-orange);
+}
+.volume-son:focus-visible {
+  outline: 0;
+}
+.volume-son:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
+}
+
+/* ---------- Écran "Commencer" posé sur l'image du jeu ---------- */
+
+.ecran-jeu {
+  position: relative;
+}
+.ecran-depart {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  border-radius: var(--bs-border-radius-lg);
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Boutons en 3D (un bloc plein, contour seulement sur le bord extérieur) ----------
+   Le dessus du bouton est l'élément lui-même (fond orange + contour). L'épaisseur en dessous est
+   faite de 6 copies du bouton (box-shadow), décalées de plus en plus vers le bas à droite :
+   mises bout à bout, elles forment un volume plein, comme si on avait "tiré" le bouton en biais.
+   Chaque copie existe en deux couches :
+     - en dessous : la copie entière en noir/blanc (sa partie qui dépasse forme le contour du volume) ;
+     - au-dessus : la même réduite de 2px, en orange, qui recouvre les traits des copies voisines.
+   Résultat : pas de traits à l'intérieur du volume, et les arêtes en diagonale aux coins
+   apparaissent toutes seules (elles relient les arrondis des copies successives).
+   Au survol le bouton s'enfonce à moitié, au clic il s'enfonce complètement. */
+:root,
+[data-bs-theme=light] {
+  --q-encre: #111;          /* contour des boutons en thème clair */
+  --q-ombre-texte: 1px 1px 0 color-mix(in srgb, var(--q-encre) 80%, transparent);   /* petite ombre des petits titres et du menu */
+}
+[data-bs-theme=dark] {
+  --q-encre: #f8f1e6;       /* en thème sombre : blanc cassé chaud (entre blanc pur et crème) */
+}
+
+.btn-primary,
+.btn-contour {
+  --q-relief: 5px;          /* épaisseur du bouton */
+  --q-decalage: var(--q-relief);   /* épaisseur visible actuellement (diminue quand on appuie) */
+  border: 2px solid var(--q-encre) !important;
+  box-shadow:
+    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 -2px var(--q-orange),
+    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 0 var(--q-encre) !important;
+  font-weight: 700;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+/* Survol : il s'enfonce à moitié */
+.btn-primary:hover,
+.btn-contour:hover {
+  --q-decalage: calc(var(--q-relief) / 2);
+  transform: translate(calc(var(--q-relief) / 2), calc(var(--q-relief) / 2));
+}
+
+/* Clic : il s'enfonce complètement */
+.btn-primary:active,
+.btn-contour:active,
+.btn-primary.active,
+.btn-contour.active {
+  --q-decalage: 0px;
+  transform: translate(var(--q-relief), var(--q-relief));
+}
+
+/* Focus clavier : on garde un anneau orange visible en plus de l'ombre */
+.btn-primary:focus-visible,
+.btn-contour:focus-visible {
+  outline: 3px solid var(--q-orange);
+  outline-offset: 3px;
+}
+
+/* Bouton désactivé : il ne bouge pas */
+.btn-primary:disabled,
+.btn-contour:disabled {
+  transform: none;
+  opacity: 0.55;
+}
+
+/* Si l'utilisateur a demandé moins d'animations dans son système */
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary,
+  .btn-contour {
+    transition: none;
+  }
+}
+
+/* ---------- Texte plus affirmé + titres en 3D ---------- */
+@font-face {
+  font-family: "Rubik";
+  src: url("../fonts/rubik.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root,
+[data-bs-theme=light],
+[data-bs-theme=dark] {
+  --bs-body-font-family: "Rubik", system-ui, sans-serif;
+  --bs-body-font-weight: 500;
+}
+
+/* ---------- Titres, logo et menu : même style partout ----------
+   Lettres orange avec un léger relief 3D noir (blanc en thème sombre).
+   Le relief = des ombres empilées tous les 1 px, collées aux lettres. */
+
+/* Gros titres (h1) : fin contour + relief de 2 px.
+   h1.h3 (titres "Connexion", "Ajouter une œuvre") : la classe Bootstrap .h3 remettait la couleur
+   normale du texte, plus forte que "h1" seul. */
+h1,
+h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
+  font-weight: 900 !important;
+  color: var(--q-orange);
+  -webkit-text-stroke: 1px var(--q-encre);
+  paint-order: stroke fill;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
+}
+
+/* Sous-titres (h2, h3...) : orange très gras avec une toute petite ombre (comme le menu) ;
+   pas de relief 3D, trop chargé en petit. (Les h1 gardent leur style de gros titre.) */
+:is(h2, h3, .h3, .h4, .h5):not(h1) {
+  font-weight: 800 !important;
+  color: var(--q-orange);
+  text-shadow: var(--q-ombre-texte);
+}
+.accordion-header, .modal-title { color: inherit; text-shadow: none !important; }
+
+/* Le Q (image SVG) : relief léger de 2 px (une ombre "drop-shadow") */
+.navbar-brand .logo {
+  filter: drop-shadow(2px 2px 0 var(--q-encre));
+}
+
+/* "ulture" : même relief que le Q (1,5 px) */
+.navbar-brand span {
+  font-weight: 900;
+  color: var(--q-orange);
+  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
+}
+
+/* Liens du menu : comme les sous-titres, sans relief */
+.navbar .nav-link {
+  position: relative;
+  width: fit-content;   /* menu replié (téléphone) : le trait fait la largeur du mot, pas de l'écran */
+  font-weight: 800;
+  color: var(--q-orange);
+  text-shadow: var(--q-ombre-texte);   /* petite ombre : le texte orange se lit mieux */
+}
+
+/* Lien de la page en cours (et survol) : petit trait dessous.
+   Fait avec ::after pour pouvoir l'animer (il s'étire depuis le centre) */
+.navbar .nav-link::after {
+  content: "";
+  position: absolute;
+  left: var(--bs-navbar-nav-link-padding-x);
+  right: var(--bs-navbar-nav-link-padding-x);
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--q-encre);
+  transform: scaleX(0);
+  transition: transform 0.15s ease;
+}
+.navbar .nav-link.active,
+.navbar .nav-link:hover,
+.navbar .nav-link:focus-visible {
+  color: var(--q-orange);
+}
+.navbar .nav-link.active::after,
+.navbar .nav-link:hover::after,
+.navbar .nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Paragraphe d'intro : Bootstrap le met en fin (300), on l'épaissit */
+.lead { font-weight: 500; }
+
+/* Boutons */
+.btn { font-weight: 800; }
+
+/* ---------- Barre de temps du jeu ----------
+   Couleur unie (jaune -> orange -> rouge, calculée par assets/js/jeu.js), sans les rayures de Bootstrap */
+.barre-temps {
+  background-color: rgb(245, 197, 24);   /* jaune de départ */
+}
+
+/* Secondes restantes, au-dessus de la barre */
+.timer {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;   /* chiffres de même largeur : le texte ne "danse" pas */
+  color: rgb(245, 197, 24);
+  text-shadow: 1px 1px 0 var(--q-encre);
+}
+
+/* Confettis du score parfait (assets/js/confettis.js) : DERRIÈRE le contenu (texte, image, pied de
+   de page), mais devant le halo orange du fond (body::before, même z-index mais placé avant). */
+.confettis {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Cœur perdu (jeu.js) : deux moitiés du cœur dans une zone qui coupe ce qui dépasse
+   (son bas = haut de la barre de temps : les moitiés passent derrière la barre) */
+.coeur-zone {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1050;
+}
+.coeur-moitie {
+  position: absolute;
+  transform-origin: 50% 100%;   /* elles s'ouvrent depuis la pointe du cœur */
+}

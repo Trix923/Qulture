@@ -1,0 +1,34 @@
+# Data
+
+The three files used by the game, ready to use (nothing to run to play):
+
+| File | Content | Source |
+|---|---|---|
+| `films.csv.gz` | 6,973 movies (5,343 English-language, 1,630 French) | TMDB + IMDb votes |
+| `jeux.csv.gz` | 8,832 video games | TheGamesDB, popularity from RAWG, Wikidata |
+| `animes.csv.gz` | 1,236 anime | AniList, MyAnimeList posters, Wikidata aliases |
+
+Columns: `source, source_id, categorie, titre, titre_alt, annee, resume, createurs, image, popularite, note, genres, resume_en`
+(`titre_alt` and `genres` are separated by `|`, `resume` is French, `resume_en` the original English summary).
+
+`npm run build:data` turns them into what the site uses (`src/generated/index.json` and `public/_d/`).
+
+## Rebuilding the files (optional)
+
+Only needed to change the filters or update the data. Python 3, run from this folder:
+
+```bash
+pip install -r requirements.txt
+```
+
+| Order | Script | What it does |
+|---|---|---|
+| 1 | `preparer_films.py <movies.csv>` | movies from the Hugging Face "TMDB + IMDB Movies Dataset" |
+| 1 | `preparer_jeux.py <database-latest.json>` | games from the TheGamesDB dump; RAWG key in `cle_rawg.txt` (not in Git) |
+| 1 | `preparer_animes.py` | anime from the AniList API (no key) |
+| 2 | `traduire_resumes.py <model folder> <file.csv.gz>` | translates the summaries to French (local model, no API) |
+| 3 | `regrouper_editions.py` | games: merges the editions of the same game |
+| 3 | `ajouter_alias.py` | anime: adds the names fans use (Wikidata + `alias_animes.csv`) |
+| 4 | `affiches_mal.py` | anime: official MyAnimeList posters; Client ID in `MAL_CLIENT_ID` or `cle_mal.txt` (not in Git) |
+
+Then `npm run build:data` (or `npm run dev`) to see the result.

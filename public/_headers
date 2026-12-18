@@ -1,0 +1,4 @@
+# HTTP headers of the static files (Cloudflare: https://developers.cloudflare.com/workers/static-assets/headers/)
+# Pages link CSS, JS and images with ?v=<version>: they can be kept one day by browsers.
+/assets/*
+  Cache-Control: public, max-age=86400

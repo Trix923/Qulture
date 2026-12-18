@@ -1,0 +1,219 @@
+// Common page frame: <head>, navigation bar, footer with the credits, scripts.
+
+import { textes_js, type Traduire } from "../i18n";
+import type { Langue } from "../types";
+import assets from "../generated/assets.json";
+
+// Escapes text coming from the data before putting it in the HTML
+export function esc(texte: string | number | null | undefined): string {
+  return String(texte ?? "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+// Address of a static file with the version of the files: when a file changes, its address changes,
+// so the browser takes the new version instead of the one in its cache
+export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
+
+export type Page = "accueil" | "mode" | "faq" | "profil" | null;
+
+export interface Cadre {
+  t: Traduire;
+  langue: Langue;
+  titre?: string;               // tab title
+  page: Page;                   // menu link to highlight
+  url: URL;                     // address of the page, for the FR / EN switch
+  scripts?: string[];           // scripts of the page (in assets/js)
+  contenu: string;              // HTML of the page
+}
+
+const LIENS: [Page, string, string][] = [
+  ["accueil", "/", "nav.accueil"],
+  ["mode", "/mode", "nav.jouer"],
+  ["faq", "/faq", "nav.faq"],
+  ["profil", "/profil", "nav.profil"],
+];
+
+export function cadre({ t, langue, titre, page, url, scripts = [], contenu }: Cadre): string {
+  const autre = langue === "fr" ? "en" : "fr";
+  // FR / EN switch: same page, with ?lang=... (the other parameters are kept)
+  const params = new URLSearchParams(url.search);
+  params.set("lang", autre);
+  const lien_langue = url.pathname + "?" + params.toString();
+  const aide_langue = autre === "en" ? "Switch to English" : "Passer en français";
+  const menu = LIENS.map(([p, href, cle]) => p === page
+    ? `<li class="nav-item"><a class="nav-link active" aria-current="page" href="${href}">${t(cle)}</a></li>`
+    : `<li class="nav-item"><a class="nav-link" href="${href}">${t(cle)}</a></li>`).join("\n          ");
+  // In a <script>, "</" must not appear as is in the JSON
+  const textes = JSON.stringify(textes_js(langue)).replaceAll("</", "<\\/");
+
+  return `<!doctype html>
+<html lang="${langue}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(titre ? "Qulture – " + titre : "Qulture")}</title>
+  <meta name="description" content="${esc(t("meta.description"))}">
+  <link rel="icon" href="${v("img/Logo_qulture.svg")}" type="image/svg+xml">
+  <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="${v("css/style.css")}" rel="stylesheet">
+  <script>
+    // Choisit le thème AVANT l'affichage (évite un flash blanc) :
+    // le choix mémorisé, sinon celui du système de l'utilisateur.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("theme"); } catch (e) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-bs-theme", theme);
+    })();
+
+    // Textes utilisés par les scripts JS, dans la langue de la page (clés "js.xxx" de src/i18n/fr.json)
+    //   T("jeu.bien_joue")  ->  "Bien joué !"
+    //   T("jeu.trouve_en", { temps: "4,2" })  ->  "Trouvé en 4,2 s."   ({temps} est remplacé)
+    const QULTURE_LANGUE = "${langue}";
+    const QULTURE_TEXTES = ${textes};
+    function T(cle, valeurs) {
+      let texte = QULTURE_TEXTES[cle] || cle;
+      for (const nom in (valeurs || {})) {
+        texte = texte.split("{" + nom + "}").join(valeurs[nom]);
+      }
+      return texte;
+    }
+  </script>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Lien invisible, visible au clavier (Tab) : accessibilité -->
+  <a class="visually-hidden-focusable p-2" href="#contenu">${t("nav.aller_contenu")}</a>
+
+  <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
+    <div class="container">
+      <!-- Le logo sert de "Q" : le lecteur d'écran lit "Q" + "ulture" = "Qulture" -->
+      <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/">
+        <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="logo" width="38" height="35">
+        <span>ulture</span>
+      </a>
+
+      <!-- Bouton "hamburger", visible seulement sur petit écran -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
+              aria-controls="menuPrincipal" aria-expanded="false" aria-label="${t("nav.ouvrir_menu")}">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="menuPrincipal">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          ${menu}
+        </ul>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
+               le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
+          <div class="controle-son">
+            <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
+                   aria-label="${t("son.volume")}">
+            <button id="bouton-son" class="bouton-son" type="button" aria-label="${t("js.son.couper")}" title="${t("js.son.couper")}" aria-pressed="false">
+              <span class="son-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="haut-parleur" d="M3 9h4l5-4v14l-5-4H3z"/>
+                  <path class="ondes" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+                  <path class="croix" d="M16 9l6 6M22 9l-6 6"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <!-- Langue : deux drapeaux dans une pastille, la langue ACTUELLE est en couleur et cerclée d'orange.
+               Un clic fait faire un demi-tour à la pastille (comme le bouton jour / nuit) puis passe à l'autre langue. -->
+          <a class="lien-langue" href="${esc(lien_langue)}" hreflang="${autre}" lang="${autre}"
+             aria-label="${aide_langue}" title="${aide_langue}">
+            <span class="langue-icones">
+              <img class="drapeau${langue === "fr" ? " actif" : ""}" src="${v("img/drapeau-fr.png")}" alt="" width="26" height="26">
+              <img class="drapeau${langue === "en" ? " actif" : ""}" src="${v("img/drapeau-en.png")}" alt="" width="26" height="26">
+            </span>
+          </a>
+
+          <!-- Bouton jour / nuit (géré par assets/js/theme.js) -->
+          <button id="bouton-theme" class="bouton-theme" type="button" aria-label="${t("theme.changer")}" title="${t("theme.changer")}">
+            <span class="theme-icones">
+              <span class="theme-item theme-item-soleil"><img class="theme-soleil" src="${v("img/soleil.png")}" alt="" width="20" height="20"></span>
+              <span class="theme-item theme-item-lune"><img class="theme-lune" src="${v("img/lune.png")}" alt="" width="13" height="20"></span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="contenu" class="flex-grow-1">
+${contenu}
+  </main>
+
+  <!-- Pied de page : une seule ligne. Les crédits des données (obligatoires : conditions d'utilisation
+       de TMDB, IMDb, TheGamesDB, RAWG, Wikidata et AniList) sont repliés et s'ouvrent avec le lien "Crédits". -->
+  <footer class="pied border-top py-3 mt-5">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary">
+      <span class="d-inline-flex align-items-center gap-2">
+        <img src="${v("img/Logo_qulture.svg")}" alt="" width="22" height="20">
+        <span>&copy; 2026 Qulture</span>
+      </span>
+      <div class="d-flex gap-3">
+        <a href="#credits" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="credits" class="d-inline-flex align-items-center gap-1 text-decoration-none"><img src="${v("img/credits.png")}" alt="" width="20" height="20"><span class="text-decoration-underline">${t("pied.credits")}</span></a>
+        <a href="https://github.com/Trix923/Qulture" target="_blank" rel="noopener" class="d-inline-flex align-items-center gap-1 text-decoration-none">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="text-decoration-underline">GitHub <span aria-hidden="true">&#8599;</span></span>
+          <span class="visually-hidden">${t("pied.nouvel_onglet")}</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Crédits : une carte par catégorie (source des données et des images, mentions obligatoires),
+         une carte pour les outils du site, puis une ligne commune sur les droits des images -->
+    <div class="collapse" id="credits">
+      <div class="container pt-3 pb-1 credits">
+        <div class="row g-3">
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_films_titre")}</h2>
+              <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="credit-logo">
+                <img src="${v("img/tmdb.svg")}" alt="TMDB" width="110" height="14">
+              </a>
+              <p>${t("pied.credits_films")}</p>
+              <p>${t("pied.credits_imdb")}</p>
+            </section>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_jeux_titre")}</h2>
+              <p>${t("pied.credits_jeux")}</p>
+            </section>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_animes_titre")}</h2>
+              <p>${t("pied.credits_animes")}</p>
+            </section>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_site_titre")}</h2>
+              <p>${t("pied.credits_site")}</p>
+            </section>
+          </div>
+        </div>
+        <p class="credit-droits">${t("pied.credits_droits")}</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="${v("js/theme.js")}"></script>
+  <script src="${v("js/menu.js")}"></script>
+  <script src="${v("js/sons.js")}"></script>
+  <script src="${v("js/langue.js")}"></script>
+  <script src="${v("js/nombres.js")}"></script>
+${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
+</body>
+</html>`;
+}

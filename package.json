@@ -1,0 +1,31 @@
+{
+  "name": "qulture",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Guess the movie, video game or anime from an image that slowly depixelates.",
+  "type": "module",
+  "scripts": {
+    "build:data": "tsx scripts/build-data.ts",
+    "dev": "npm run build:data && wrangler dev",
+    "db:local": "wrangler d1 execute qulture --local --file=build/seed.sql",
+    "db:remote": "wrangler d1 execute qulture --remote --file=build/seed.sql",
+    "deploy": "npm run build:data && wrangler deploy",
+    "test": "npm run build:data && vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "csv-parse": "^7.0.3",
+    "entities": "^9.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}
