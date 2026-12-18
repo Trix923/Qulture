@@ -27,11 +27,11 @@ jobs:
 
       - run: npm ci
 
-      - name: Types
-        run: npm run typecheck
-
       - name: Tests (construit aussi les données du site)
         run: npm test
+
+      - name: Types
+        run: npm run typecheck
 
       - name: Déploiement sur Cloudflare
         uses: cloudflare/wrangler-action@v3
