@@ -1,10 +1,10 @@
-// FAQ page: questions and answers in src/i18n (faq.q1, faq.r1...).
+// Page FAQ : questions et réponses dans src/i18n (faq.q1, faq.r1...).
 import type { Traduire } from "../i18n";
 import type { Langue } from "../types";
 import { esc } from "./layout";
 
 export function page_faq(t: Traduire, langue: Langue): string {
-  // In English, the summaries are not translated: the last question makes no sense
+  // En anglais, les résumés ne sont pas traduits : la dernière question n'a pas lieu d'être
   const nombre = langue === "fr" ? 13 : 12;
   const questions = Array.from({ length: nombre }, (_, i) => i + 1).map((n) => `
           <div class="accordion-item">

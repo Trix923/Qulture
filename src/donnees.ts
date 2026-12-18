@@ -1,4 +1,4 @@
-// Data embedded in the worker: the compact index built by scripts/build-data.ts (npm run build:data).
+// Données embarquées dans le worker : l'index compact construit par scripts/build-data.ts (npm run build:data).
 import type { IndexDonnees } from "./types";
 import index from "./generated/index.json";
 

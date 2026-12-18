@@ -1,4 +1,4 @@
-// Profile page: the player's statistics, kept in the browser (localStorage, see assets/js/stats.js).
+// Page Profil : les statistiques du joueur, gardées dans son navigateur (localStorage, voir assets/js/stats.js).
 import type { Traduire } from "../i18n";
 
 export const page_profil = (t: Traduire) => `<div class="container py-5">

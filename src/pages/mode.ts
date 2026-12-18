@@ -1,5 +1,5 @@
-// Game mode page: type (movies, games, anime), language of the movies, popularity, period, genres.
-// The form sends its settings to /jeu in the address (GET): /jeu?type=film&langue=fr&niveau=...
+// Page Mode : type (films, jeux, animés), langue des films, popularité, période, genres.
+// Le formulaire envoie ses réglages à /jeu dans l'adresse (GET) : /jeu?type=film&langue=fr&niveau=...
 
 import { INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
@@ -7,7 +7,7 @@ import { NIVEAUX } from "../tirage";
 import type { TypeJeu } from "../types";
 import { esc } from "./layout";
 
-// Sorting without accents or case ("Téléfilm" before "Thriller")
+// Pour trier sans tenir compte des accents ni des majuscules ("Téléfilm" avant "Thriller")
 const cle_tri = (texte: string) => texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export const nom_genre = (t: Traduire, id: number) => {
@@ -41,7 +41,7 @@ export function page_mode(t: Traduire): string {
           </div>`;
   }).join("");
 
-  // Genres of each type, sorted by translated name (the alphabetical order differs between languages)
+  // Genres de chaque type, triés par nom traduit (l'ordre alphabétique change selon la langue)
   const genres = TYPES.map((type) => {
     const liste = [...INDEX.genres_par_type[type]]
       .sort((a, b) => cle_tri(nom_genre(t, a)).localeCompare(cle_tri(nom_genre(t, b))));

@@ -1,4 +1,4 @@
-// Game page: one round (image to guess, lives, timer, answer, then the card of the work).
+// Page de jeu : une manche (image à deviner, vies, chrono, réponse, puis la fiche de l'œuvre).
 import { INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
 import { NB_MANCHES } from "../partie";
@@ -21,12 +21,14 @@ export const page_aucune_oeuvre = (t: Traduire) => `
 
 interface Manche {
   oeuvre: DetailOeuvre;
-  numero: number;         // 1 to NB_MANCHES
-  score: number;          // score of the game before this round
+  numero: number;         // de 1 à NB_MANCHES
+  score: number;          // score de la partie avant cette manche
   lien_suivant: string;
+  deja_ecoule: number;    // secondes déjà écoulées (page rechargée pendant la manche), 0 sinon
+  vies: number;           // vies restantes
 }
 
-export function page_jeu(t: Traduire, langue: Langue, { oeuvre: o, numero, score, lien_suivant }: Manche): string {
+export function page_jeu(t: Traduire, langue: Langue, { oeuvre: o, numero, score, lien_suivant, deja_ecoule, vies }: Manche): string {
   const derniere = numero >= NB_MANCHES;
   const genres = [...o.genres].sort((a, b) => INDEX.genres[a - 1].localeCompare(INDEX.genres[b - 1]))
     .map((id) => `<span class="badge text-bg-secondary">${esc(nom_genre(t, id))}</span>`).join("\n            ");
@@ -51,9 +53,9 @@ export function page_jeu(t: Traduire, langue: Langue, { oeuvre: o, numero, score
          Ni le titre ni l'adresse d'origine de l'image ne sont dans la page : le serveur vérifie les réponses. -->
     <figure class="ecran-jeu mb-3">
       <canvas id="canvas-quiz" data-src="/api/manche/image?manche=${numero}"
-              data-categorie="${type}" data-manche="${numero}"
+              data-categorie="${type}" data-manche="${numero}" data-ecoule="${deja_ecoule}" data-vies="${vies}"
               role="img" aria-label="${t("jeu.image_alt")}"></canvas>
-${numero === 1 ? `
+${numero === 1 && deja_ecoule === 0 ? `
       <!-- Écran de départ, seulement à la 1re manche : la partie commence au clic (les navigateurs
            bloquent le son tant qu'on n'a pas cliqué sur la page). Aux manches suivantes, on vient de
            cliquer sur "Manche suivante" : la manche démarre seule. -->

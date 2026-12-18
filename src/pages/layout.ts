@@ -1,18 +1,18 @@
-// Common page frame: <head>, navigation bar, footer with the credits, scripts.
+// Cadre commun des pages : <head>, barre de navigation, pied de page avec les crédits, scripts.
 
 import { textes_js, type Traduire } from "../i18n";
 import type { Langue } from "../types";
 import assets from "../generated/assets.json";
 
-// Escapes text coming from the data before putting it in the HTML
+// Échappe un texte venant des données avant de le mettre dans le HTML
 export function esc(texte: string | number | null | undefined): string {
   return String(texte ?? "")
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
-// Address of a static file with the version of the files: when a file changes, its address changes,
-// so the browser takes the new version instead of the one in its cache
+// Adresse d'un fichier statique avec la version des fichiers : quand un fichier change, son adresse change,
+// et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
 
 export type Page = "accueil" | "mode" | "faq" | "profil" | null;
@@ -20,11 +20,11 @@ export type Page = "accueil" | "mode" | "faq" | "profil" | null;
 export interface Cadre {
   t: Traduire;
   langue: Langue;
-  titre?: string;               // tab title
-  page: Page;                   // menu link to highlight
-  url: URL;                     // address of the page, for the FR / EN switch
-  scripts?: string[];           // scripts of the page (in assets/js)
-  contenu: string;              // HTML of the page
+  titre?: string;               // titre de l'onglet
+  page: Page;                   // lien du menu à surligner
+  url: URL;                     // adresse de la page, pour la pastille FR / EN
+  scripts?: string[];           // scripts de la page (dans assets/js)
+  contenu: string;              // HTML de la page
 }
 
 const LIENS: [Page, string, string][] = [
@@ -36,7 +36,7 @@ const LIENS: [Page, string, string][] = [
 
 export function cadre({ t, langue, titre, page, url, scripts = [], contenu }: Cadre): string {
   const autre = langue === "fr" ? "en" : "fr";
-  // FR / EN switch: same page, with ?lang=... (the other parameters are kept)
+  // Pastille FR / EN : la même page, avec ?lang=... (les autres paramètres sont gardés)
   const params = new URLSearchParams(url.search);
   params.set("lang", autre);
   const lien_langue = url.pathname + "?" + params.toString();
@@ -44,7 +44,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], contenu }: Ca
   const menu = LIENS.map(([p, href, cle]) => p === page
     ? `<li class="nav-item"><a class="nav-link active" aria-current="page" href="${href}">${t(cle)}</a></li>`
     : `<li class="nav-item"><a class="nav-link" href="${href}">${t(cle)}</a></li>`).join("\n          ");
-  // In a <script>, "</" must not appear as is in the JSON
+  // Dans un <script>, "</" ne doit pas apparaître tel quel dans le JSON
   const textes = JSON.stringify(textes_js(langue)).replaceAll("</", "<\\/");
 
   return `<!doctype html>
@@ -212,7 +212,6 @@ ${contenu}
   <script src="${v("js/menu.js")}"></script>
   <script src="${v("js/sons.js")}"></script>
   <script src="${v("js/langue.js")}"></script>
-  <script src="${v("js/nombres.js")}"></script>
 ${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;

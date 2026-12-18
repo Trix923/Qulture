@@ -18,21 +18,23 @@ public/            static files, served directly by Cloudflare
   assets/          CSS, JavaScript of the game, images, sounds, Bootstrap
   _d/              details of the works (generated, read by the server only)
 src/               the server (TypeScript, Hono framework)
-  index.ts         routes: pages and game API
+  index.ts         pages and routes
+  api.ts           game API (start of a round, answer check, result, image)
   pages/           HTML of each page
   validation/      answer checking (typos, acronyms, numbered titles...)
-  partie.ts        game in progress, kept in an encrypted cookie
+  partie.ts        game in progress (encrypted cookie) and its rules: timing, points, end of rounds
   tirage.ts        game settings and random draw of the works
   i18n/            texts in French and English
 data/              the works (.csv.gz) and the Python scripts that built them
 scripts/           build-data.ts: turns data/ into what the server uses
-test/              tests of the answer checking
+test/              tests (answer checking, game rules)
 ```
 
 - **Answers are checked by the server**, against every work of the category: an answer must point to the
   work to guess and to no other one. The titles are never in the page, and the image goes through the
   server so its address does not give the title away.
 - **Points are computed by the server** from the time it measured, so they cannot be faked from the browser.
+  Reloading the page resumes the round where it was (same timer, same lives).
 - **The game in progress lives in a cookie** encrypted with AES-GCM: no database, nothing stored about players.
 - **Player stats** (Profile page) stay in the browser (`localStorage`).
 
@@ -52,7 +54,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | checks the answer validation (267 verdicts that must not change) |
+| `npm test` | runs the tests (267 answer verdicts that must not change, game rules) |
 | `npm run typecheck` | checks the TypeScript types |
 | `npm run build:data` | rebuilds `src/generated/` and `public/_d/` from `data/*.csv.gz` |
 

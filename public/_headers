@@ -1,4 +1,11 @@
-# HTTP headers of the static files (Cloudflare: https://developers.cloudflare.com/workers/static-assets/headers/)
-# Pages link CSS, JS and images with ?v=<version>: they can be kept one day by browsers.
+# En-têtes HTTP des fichiers statiques (https://developers.cloudflare.com/workers/static-assets/headers/)
+
+# Les mêmes protections que les pages du worker (src/index.ts, secureHeaders)
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
+
+# Les pages appellent le CSS, le JS et les images avec ?v=<version> : les navigateurs peuvent les garder un jour
 /assets/*
   Cache-Control: public, max-age=86400

@@ -1,12 +1,12 @@
-// Site language: French or English.
+// Langue du site : français ou anglais.
 //
-// Choice of the language, in this order:
-//   1. ?lang=en or ?lang=fr in the address (FR / EN switch of the menu): remembered in a cookie for a year;
-//   2. otherwise the cookie (choice made during a previous visit);
-//   3. otherwise the browser language (Accept-Language header). Neither French nor English: English.
+// Choix de la langue, dans cet ordre :
+//   1. ?lang=en ou ?lang=fr dans l'adresse (pastille FR / EN du menu) : retenu dans un cookie pendant un an ;
+//   2. sinon le cookie (choix fait lors d'une visite précédente) ;
+//   3. sinon la langue du navigateur (en-tête Accept-Language). Ni français ni anglais : anglais.
 //
-// Every text goes through t("key"): it is read from src/i18n/fr.json or src/i18n/en.json.
-// Texts are trusted HTML written by us (some contain links): they are inserted as is.
+// Chaque texte passe par t("clé") : il est lu dans src/i18n/fr.json ou src/i18n/en.json.
+// Les textes sont du HTML écrit par nous (certains contiennent des liens) : ils sont insérés tels quels.
 
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
@@ -38,8 +38,8 @@ export function choisir_langue(c: Context): Langue {
 
 export type Traduire = (cle: string, valeurs?: Record<string, string | number>) => string;
 
-// Text of key cle in language langue; a text missing in English falls back to French.
-// valeurs replaces the {name}: t("jeu.manche", { numero: 3, total: 10 }) -> "Manche 3 / 10"
+// Texte de la clé cle dans la langue langue ; un texte oublié en anglais s'affiche en français.
+// valeurs remplace les {nom} : t("jeu.manche", { numero: 3, total: 10 }) -> "Manche 3 / 10"
 export function traducteur(langue: Langue): Traduire {
   return (cle, valeurs = {}) => {
     let texte = TEXTES[langue][cle] ?? TEXTES.fr[cle] ?? cle;
@@ -48,7 +48,7 @@ export function traducteur(langue: Langue): Traduire {
   };
 }
 
-// Texts the JavaScript needs (keys "js.xxx"), without the "js."
+// Textes dont le JavaScript a besoin (clés "js.xxx"), sans le "js."
 export function textes_js(langue: Langue): Record<string, string> {
   const js: Record<string, string> = {};
   for (const [cle, texte] of Object.entries({ ...TEXTES.fr, ...TEXTES[langue] })) {

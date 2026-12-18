@@ -1,15 +1,15 @@
-// Cloudflare configuration of Qulture (https://developers.cloudflare.com/workers/wrangler/configuration/)
+// Configuration Cloudflare de Qulture (https://developers.cloudflare.com/workers/wrangler/configuration/)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "qulture",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "keep_names": false,
-  // Static files (public/): served directly by Cloudflare, without running the worker...
+  // Fichiers statiques (public/) : servis directement par Cloudflare, sans lancer le worker...
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // ...except the detail files of the works, which only the worker may read
+    // ...sauf les fichiers de détails des œuvres, que seul le worker peut lire
     "run_worker_first": ["/_d/*"]
   },
   "observability": { "enabled": true }

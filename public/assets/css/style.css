@@ -82,16 +82,10 @@
   --bs-navbar-hover-color: var(--q-orange-texte);
 }
 
-/* Champs de formulaire (pour les futures pages) */
-.form-control:focus,
-.form-select:focus,
-.form-check-input:focus {
+/* Champs de formulaire */
+.form-control:focus {
   border-color: var(--q-orange);
   box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.25);
-}
-.form-check-input:checked {
-  background-color: var(--q-orange);
-  border-color: var(--q-orange);
 }
 
 /* ---------- Éléments de Qulture ---------- */
@@ -486,7 +480,7 @@ body::before {
 .min-w-0 {
   min-width: 0;   /* permet à text-truncate de couper les titres trop longs */
 }
-/* Points de la manche : pastille dont la couleur dépend du score (calculée dans fin.php) */
+/* Points de la manche : pastille dont la couleur dépend du score (calculée par le serveur, src/pages/fin.ts) */
 .recap-points {
   flex-shrink: 0;
   min-width: 4rem;
@@ -555,7 +549,7 @@ body::before {
 }
 
 /* Grandes cartes "Films" / "Jeux vidéo" / "Animés" : le bouton radio est caché (btn-check) et la carte
-   (label) est un bouton orange en 3D comme les autres (classes "btn btn-contour" dans mode.php).
+   (label) est un bouton orange en 3D comme les autres (classes "btn btn-contour", src/pages/mode.ts).
    Choisie, elle reste enfoncée et un peu plus foncée (voir "Boutons à cocher" ci-dessous). */
 .carte-choix {
   display: block;
@@ -626,8 +620,7 @@ input[type=number]::-webkit-outer-spin-button {
   padding-right: 2.1rem;            /* place pour les chevrons */
 }
 /* Contour orange, comme les chevrons */
-.champ-nombre input,
-.form-select {
+.champ-nombre input {
   border-color: var(--q-orange);
 }
 .pas-nombre {
@@ -669,11 +662,6 @@ input[type=number]::-webkit-outer-spin-button {
 }
 .pas-plus svg {
   transform: rotate(180deg);        /* chevron vers le haut */
-}
-
-/* Listes déroulantes (page admin) : même chevron orange que la FAQ */
-[data-bs-theme] .form-select {
-  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ea8909' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
 /* ---------- Crédits (pied de page) ----------
@@ -1058,11 +1046,8 @@ html[lang=en] .langue-icones {
    Lettres orange avec un léger relief 3D noir (blanc en thème sombre).
    Le relief = des ombres empilées tous les 1 px, collées aux lettres. */
 
-/* Gros titres (h1) : fin contour + relief de 2 px.
-   h1.h3 (titres "Connexion", "Ajouter une œuvre") : la classe Bootstrap .h3 remettait la couleur
-   normale du texte, plus forte que "h1" seul. */
-h1,
-h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
+/* Gros titres (h1) : fin contour + relief de 2 px */
+h1 {
   font-weight: 900 !important;
   color: var(--q-orange);
   -webkit-text-stroke: 1px var(--q-encre);

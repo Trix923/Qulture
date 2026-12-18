@@ -1,4 +1,4 @@
-// Pieces of text about a work, shared by the game page and the end page.
+// Textes sur une œuvre, communs à la page de jeu et à l'écran de fin.
 import type { Traduire } from "../i18n";
 import type { DetailOeuvre, Langue } from "../types";
 
@@ -6,21 +6,21 @@ export const nom_categorie = (t: Traduire, o: DetailOeuvre) => t("categorie." + 
 export const nom_createurs = (t: Traduire, o: DetailOeuvre) =>
   t(o.categorie === "film_en" || o.categorie === "film_fr" ? "createurs.film" : "createurs." + o.categorie);
 
-// In English, the original summary (resume_en) if there is one
+// En anglais, le résumé d'origine (resume_en) s'il existe
 export const resume_oeuvre = (o: DetailOeuvre, langue: Langue) =>
   langue === "en" && o.resume_en ? o.resume_en : o.resume;
 
-// Line telling where the summary comes from
+// Ligne qui indique d'où vient le résumé
 export function source_oeuvre(t: Traduire, o: DetailOeuvre, langue: Langue): string {
   if (o.source === "admin") return t("jeu.source_admin");
   const noms: Record<string, string> = { tmdb: "TMDB", steam: "Steam", tgdb: "TheGamesDB", anilist: "AniList", mal: "MyAnimeList" };
   return t(langue === "en" ? "jeu.source_en" : "jeu.source", { source: noms[o.source] ?? o.source });
 }
 
-// Other accepted titles: only the first 2 are shown
+// Autres titres acceptés : on n'affiche que les 2 premiers
 export const autres_titres = (o: DetailOeuvre) => (o.titre_alt ?? "").split("|").filter((a) => a !== "").slice(0, 2);
 
-// "Also known as « A » or « B »"
+// "Aussi connu sous le titre « A » ou « B »"
 export function texte_autres_titres(t: Traduire, titres: string[]): string {
   const cites = titres.map((titre) => t("jeu.titre_cite", { titre }));
   return t("jeu.autres_titres", { titres: cites.join(t("jeu.autres_titres_separateur")) });

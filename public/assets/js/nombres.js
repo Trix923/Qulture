@@ -1,4 +1,4 @@
-// Champs numériques (années de la page Mode, année de l'admin) : les flèches du navigateur sont
+// Champs numériques (années de la page Mode) : les flèches du navigateur sont
 // cachées (style.css) et remplacées par deux petits boutons à chevron orange, dans le style du site.
 // Chaque <input type="number"> est entouré d'un <span class="champ-nombre"> avec ces deux boutons.
 

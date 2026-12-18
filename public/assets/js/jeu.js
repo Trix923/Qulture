@@ -22,6 +22,7 @@ const petit = document.createElement("canvas");
 const petit_ctx = petit.getContext("2d");
 
 let img, W, H, S, t_debut;
+let depart_enregistre = Promise.resolve();   // envoi du départ de la manche au serveur (voir demarrer)
 let cols_affiche = 0;   // nombre de colonnes actuellement dessinées (0 = rien encore)
 let manche_finie = false;   // passe à true quand la manche est terminée (bonne réponse, plus de vies ou temps écoulé)
 let image_nette = false;    // passe à true quand la dépixellisation est terminée
@@ -311,10 +312,11 @@ function demarrer() {
     tmp_ctx.drawImage(img, 0, 0, W, H);
     S = image_integrale(tmp_ctx.getImageData(0, 0, W, H).data);
 
-    t_debut = performance.now();
+    // Page rechargée pendant la manche : le chrono reprend où il en était (temps donné par le serveur)
+    t_debut = performance.now() - (parseFloat(canvas.dataset.ecoule) || 0) * 1000;
     // Le serveur note l'heure de départ : c'est lui qui calcule les points (on ne peut pas tricher
-    // en envoyant un faux temps)
-    fetch("/api/manche/debut", { method: "POST" }).catch(function () {});
+    // en envoyant un faux temps). Les réponses attendent que ce soit fait (voir verifier_reponse).
+    depart_enregistre = fetch("/api/manche/debut", { method: "POST" }).catch(function () {});
     requestAnimationFrame(boucle);
 }
 
@@ -382,7 +384,8 @@ const titre_manche = document.getElementById("titre-manche");
 const sous_titre_manche = document.getElementById("sous-titre-manche");
 const fin = document.getElementById("fin-manche");
 
-let vies = VIES_DEPART;
+// Vies restantes : 3, ou moins si la page a été rechargée après des erreurs (donné par le serveur)
+let vies = Math.min(VIES_DEPART, Math.max(1, parseInt(canvas.dataset.vies, 10) || VIES_DEPART));
 
 // Score de la partie : calculé par le serveur à partir des manches déjà jouées
 let score = affichage_score ? parseInt(affichage_score.textContent, 10) || 0 : 0;
@@ -630,7 +633,10 @@ function verifier_reponse(evenement) {
     const donnees = new FormData();
     donnees.append("reponse", proposition);
     donnees.append("temps", t.toFixed(2));
-    fetch("/api/verifier", { method: "POST", body: donnees })
+    // Le serveur doit avoir reçu le départ de la manche avant la réponse : sinon les deux réponses
+    // pourraient se croiser et l'une effacer ce que l'autre a enregistré dans le cookie de partie
+    depart_enregistre
+        .then(function () { return fetch("/api/verifier", { method: "POST", body: donnees }); })
         .then(function (reponse) { return reponse.json(); })
         .then(function (resultat) {
             verification_en_cours = false;

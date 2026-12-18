@@ -101,7 +101,7 @@ const QultureStats = (function () {
     if (partie === null) {
       return;
     }
-    // Le score qui compte est celui du serveur (session) : il ne peut pas dépasser 10 × 1000
+    // Le score qui compte est celui calculé par le serveur : il ne peut pas dépasser 10 × 1000
     if (Number.isFinite(scoreServeur)) {
       partie.score = scoreServeur;
     }

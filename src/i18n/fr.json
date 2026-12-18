@@ -213,5 +213,7 @@
   "js.jeu.image_erreur": "L'image n'a pas pu être chargée. Passe à la manche suivante.",
   "meta.description": "Qulture : une image se dépixellise, trouve le film, le jeu vidéo ou l'animé le plus vite possible.",
   "erreur.titre": "Page introuvable",
-  "erreur.texte": "Cette page n'existe pas (ou plus)."
+  "erreur.texte": "Cette page n'existe pas (ou plus).",
+  "erreur.serveur_titre": "Oups, une erreur",
+  "erreur.serveur_texte": "Le serveur a rencontré un problème. Réessaie dans un instant."
 }

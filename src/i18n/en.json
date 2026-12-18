@@ -213,5 +213,7 @@
   "js.jeu.image_erreur": "The image could not be loaded. Move on to the next round.",
   "meta.description": "Qulture: an image slowly depixelates, guess the movie, video game or anime as fast as you can.",
   "erreur.titre": "Page not found",
-  "erreur.texte": "This page does not exist (or no longer exists)."
+  "erreur.texte": "This page does not exist (or no longer exists).",
+  "erreur.serveur_titre": "Oops, something went wrong",
+  "erreur.serveur_texte": "The server ran into a problem. Please try again in a moment."
 }

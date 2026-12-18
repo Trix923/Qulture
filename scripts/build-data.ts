@@ -1,20 +1,20 @@
-// Builds the game data from data/*.csv.gz:
-//   - src/generated/index.json : compact index embedded in the worker (drawing + answer validation)
-//   - src/generated/assets.json : version of the files of public/assets (added to their addresses, so
-//                                 browsers take the new version as soon as a file changes)
-//   - public/_d/<n>.json        : details of the works (summary, creators, image...), 32 works per file,
-//                                 read by the worker only (direct access is blocked, see src/index.ts)
+// Construit les données du jeu à partir de data/*.csv.gz :
+//   - src/generated/index.json  : index compact embarqué dans le worker (tirage + validation des réponses)
+//   - src/generated/assets.json : version des fichiers de public/assets (ajoutée à leurs adresses : les
+//                                 navigateurs prennent la nouvelle version dès qu'un fichier change)
+//   - public/_d/<n>.json        : détails des œuvres (résumé, créateurs, image...), 32 œuvres par fichier,
+//                                 lus par le worker seulement (accès direct bloqué, voir src/index.ts)
 //
-// Same rules as the importer of the first version of the site (PHP):
-//   - ids follow the order of the files (films, games, anime), starting at 1;
-//   - genre ids follow their order of first appearance;
-//   - HTML entities of text fields are decoded, empty values become null.
+// Mêmes règles que l'import de la première version du site (PHP) :
+//   - les ids suivent l'ordre des fichiers (films, jeux, animés), à partir de 1 ;
+//   - les ids des genres suivent leur ordre d'apparition ;
+//   - les entités HTML des textes sont décodées, les valeurs vides deviennent null.
 //
-// Run: npm run build:data   (also done by npm run dev and npm run deploy)
+// Lancement : npm run build:data   (fait aussi par npm run dev, npm test et npm run deploy)
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { parse } from "csv-parse/sync";
@@ -24,13 +24,13 @@ import type { Categorie, DetailOeuvre, IndexDonnees, TypeJeu } from "../src/type
 
 const FICHIERS = ["films.csv.gz", "jeux.csv.gz", "animes.csv.gz"];
 const CATEGORIES: Categorie[] = ["film_en", "film_fr", "jeu", "anime"];
-export const TAILLE_LOT = 32;
+const TAILLE_LOT = 32;
 
-// Popularity levels (see src/niveaux.ts): rank thresholds inside a category
+// Niveaux de popularité (voir src/tirage.ts) : rangs limites dans une catégorie
 const RANGS = [100, 250, 1000];
 
-// Project folder, with a separator at the end (fileURLToPath: right on Windows too, "C:\\..." and not "/C:/...")
-const racine = fileURLToPath(new URL("..", import.meta.url));
+// Dossier du projet, avec un séparateur à la fin (fileURLToPath : juste aussi sous Windows, "C:\\..." et pas "/C:/...")
+const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 const hash = createHash("sha256");
 
 interface Ligne {
@@ -53,13 +53,13 @@ const texte = (v: string | undefined) => {
   return t === "" ? null : t;
 };
 
-// TheGamesDB covers were served by the old relay image.php: we keep the real address
+// Les jaquettes TheGamesDB passaient par l'ancien relais image.php : on garde l'adresse d'origine
 function adresse_image(image: string): string {
   const m = image.match(/^image\.php\?u=(boxart\/front\/[0-9]+-[0-9]+\.(?:jpg|jpeg|png))$/);
   return m ? "https://cdn.thegamesdb.net/images/medium/" + m[1] : image;
 }
 
-const genres = new Map<string, number>();   // French name -> id
+const genres = new Map<string, number>();   // nom français -> id
 const oeuvres: (DetailOeuvre & { popularite: number })[] = [];
 
 for (const fichier of FICHIERS) {
@@ -67,7 +67,7 @@ for (const fichier of FICHIERS) {
   hash.update(brut);
   const lignes: Ligne[] = parse(gunzipSync(brut), { columns: true, relax_column_count: true });
   for (const l of lignes) {
-    if (!CATEGORIES.includes(l.categorie)) throw new Error(`${fichier}: unknown category ${l.categorie}`);
+    if (!CATEGORIES.includes(l.categorie)) throw new Error(`${fichier} : catégorie inconnue ${l.categorie}`);
     const ids_genres: number[] = [];
     for (const nom of new Set(l.genres.split("|").filter((g) => g !== ""))) {
       if (!genres.has(nom)) genres.set(nom, genres.size + 1);
@@ -90,8 +90,8 @@ for (const fichier of FICHIERS) {
   }
 }
 
-// Level of each work in its category: 0 = top 100, 1 = top 250, 2 = top 1000, 3 = beyond
-// (a work is in a level if its popularity reaches the popularity of the N-th work, like in v1)
+// Palier de chaque œuvre dans sa catégorie : 0 = top 100, 1 = top 250, 2 = top 1000, 3 = au-delà
+// (une œuvre est dans un niveau si sa popularité atteint celle de la N-ième œuvre, comme dans la v1)
 const palier = new Array<number>(oeuvres.length).fill(3);
 const pepites_possibles: Record<string, boolean> = {};
 for (const categorie of CATEGORIES) {
@@ -105,15 +105,17 @@ for (const categorie of CATEGORIES) {
   }
 }
 
-// Names for validation: each name as its cleaned words (article kept), names separated by "|"
+// Noms pour la validation : chaque nom sous forme de mots nettoyés (article gardé), noms séparés par "|"
 const noms = oeuvres.map((o) => {
   const liste = [o.titre, ...(o.titre_alt ?? "").split("|").filter((a) => a.trim() !== "")];
-  // The main title stays first even if nothing is left of it (its number is used, see catalogue.ts)
+  // Le titre principal reste en premier même s'il n'en reste rien (son numéro sert, voir catalogue.ts)
+  // Les noms en double (titre alternatif identique au titre une fois nettoyé) ne servent à rien : enlevés
   const [titre, ...alts] = liste.map((n) => mots_de(n, true).join(" "));
-  return [titre, ...alts.filter((n) => n !== "")].join("|");
+  const autres = [...new Set(alts)].filter((n) => n !== "" && n !== titre);
+  return [titre, ...autres].join("|");
 });
 
-// Genres and years available for each game type (choices of the mode page)
+// Genres et années disponibles pour chaque type de jeu (choix de la page Mode)
 const type_de = (c: Categorie): TypeJeu => (c === "jeu" || c === "anime" ? c : "film");
 const genres_par_type: Record<TypeJeu, number[]> = { film: [], jeu: [], anime: [] };
 const annees: Record<TypeJeu, [number, number]> = { film: [9999, 0], jeu: [9999, 0], anime: [9999, 0] };
@@ -151,18 +153,18 @@ for (let debut = 0; debut < oeuvres.length; debut += TAILLE_LOT) {
   writeFileSync(`${racine}public/_d/${debut / TAILLE_LOT}.json`, JSON.stringify(lot));
 }
 
-// Version of the static files (CSS, JS, images, sounds)
+// Version des fichiers statiques (CSS, JS, images, sons)
 const empreinte_assets = createHash("sha256");
 const fichiers_assets = readdirSync(racine + "public/assets", { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())
   .map((f) => join(f.parentPath, f.name))
   .sort();
 for (const chemin of fichiers_assets) {
-  // Path with "/" whatever the system, so the version is the same on Windows and Linux
+  // Chemin avec des "/" quel que soit le système : la version est la même sous Windows et Linux
   empreinte_assets.update(relative(racine, chemin).split(sep).join("/")).update(readFileSync(chemin));
 }
 writeFileSync(racine + "src/generated/assets.json", JSON.stringify({ version: empreinte_assets.digest("hex").slice(0, 10) }));
 
 const parCategorie = CATEGORIES.map((c) => `${c} ${oeuvres.filter((o) => o.categorie === c).length}`).join(", ");
-console.log(`${oeuvres.length} works (${parCategorie}), ${genres.size} genres, ` +
-  `${Math.ceil(oeuvres.length / TAILLE_LOT)} detail files, data version ${version}.`);
+console.log(`${oeuvres.length} œuvres (${parCategorie}), ${genres.size} genres, ` +
+  `${Math.ceil(oeuvres.length / TAILLE_LOT)} fichiers de détails, version des données ${version}.`);

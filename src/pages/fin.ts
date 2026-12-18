@@ -1,15 +1,15 @@
-// End of game page: final score and summary of the rounds.
+// Écran de fin : score final et récapitulatif des manches.
 import type { Traduire } from "../i18n";
 import type { Manche } from "../partie";
 import type { DetailOeuvre, Langue } from "../types";
 import { esc } from "./layout";
 import { autres_titres, nom_categorie, nom_createurs, resume_oeuvre, texte_autres_titres } from "./oeuvre";
 
-// Small image for the list: smaller version of the TMDB poster / AniList cover
+// Petite image pour la liste : version réduite de l'affiche TMDB / de la jaquette AniList
 const miniature = (image: string) => image.replace("/w780/", "/w185/").replace("/cover/large/", "/cover/medium/");
 
-// Colour of the points: gradient between marks (points => RGB colour)
-//   0 dark red, 300 orange, 500 yellow, 700 light green, 1000 dark green
+// Couleur des points : dégradé entre plusieurs repères (points => couleur RVB)
+//   0 rouge foncé, 300 orange, 500 jaune, 700 vert clair, 1000 vert foncé
 const REPERES: [number, number[]][] = [
   [0, [139, 26, 26]], [300, [240, 124, 30]], [500, [242, 194, 48]], [700, [127, 207, 106]], [1000, [31, 122, 58]],
 ];
@@ -24,11 +24,11 @@ function couleur_points(points: number): number[] {
   }
   return REPERES[REPERES.length - 1][1];
 }
-// Black text on light colours, white on dark ones (perceived brightness)
+// Texte noir sur les couleurs claires, blanc sur les foncées (luminosité perçue)
 const couleur_texte = (rvb: number[]) => (0.299 * rvb[0] + 0.587 * rvb[1] + 0.114 * rvb[2] > 150 ? "#000" : "#fff");
 
 interface Fin {
-  manches: Manche[];                    // finished rounds
+  manches: Manche[];                    // manches terminées
   oeuvres: Map<number, DetailOeuvre>;
   lien_rejouer: string;
 }

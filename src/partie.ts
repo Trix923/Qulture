@@ -1,35 +1,43 @@
-// Game in progress, kept in an encrypted cookie (no database needed).
+// Partie en cours, gardée dans un cookie chiffré (pas besoin de base de données).
 //
-// The cookie is encrypted and signed with AES-GCM: the player can neither read it (the works to guess
-// stay secret) nor change it (score, time...). The key comes from the SECRET variable
-// (wrangler secret put SECRET; .dev.vars locally).
+// Le cookie est chiffré et signé avec AES-GCM : le joueur ne peut ni le lire (les œuvres à deviner
+// restent secrètes) ni le modifier (score, temps...). La clé vient de la variable SECRET
+// (wrangler secret put SECRET en ligne ; fichier .dev.vars en local).
+//
+// Règles du temps : c'est le SERVEUR qui chronomètre. Le navigateur prévient quand l'image commence à
+// se dépixelliser (/api/manche/debut) ; les points d'une bonne réponse sont calculés à partir du temps
+// mesuré par le serveur. Recharger la page ne remet donc pas le chrono à zéro.
 
 import type { Context } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { getCookie, setCookie } from "hono/cookie";
 import { INDEX } from "./donnees";
 
-export const NB_MANCHES = 10;        // a game = 10 works to guess
-export const T_TOTAL = 30;           // duration of a round, in seconds (same as t_total in jeu.js)
-export const VIES = 3;               // wrong answers allowed per round
+export const NB_MANCHES = 10;        // une partie = 10 œuvres à deviner
+export const T_TOTAL = 30;           // durée d'une manche, en secondes (même valeur que t_total dans jeu.js)
+export const VIES = 3;               // mauvaises réponses permises par manche
+const GRACE = 2.5;                   // les 2,5 premières secondes rapportent 1000 points (comme dans jeu.js)
+const MARGE_RESEAU = 1;              // écart toléré (s) entre le temps du navigateur et celui du serveur
 
 export type Issue = "gagne" | "perdu" | "temps";
 
 export interface Manche {
-  id: number;                // work to guess
-  issue: Issue | null;       // null while the round is not over
+  id: number;                // œuvre à deviner
+  issue: Issue | null;       // null tant que la manche n'est pas finie
   points: number;
-  temps: number | null;      // seconds taken (one decimal)
-  trouvee: boolean;          // a right answer was checked by /api/verifier
-  cree: number;              // when the round was drawn (ms)
-  debut: number | null;      // when the image started to depixelate (ms, sent by jeu.js)
-  erreurs: number;           // wrong answers so far
+  temps: number | null;      // secondes mises (une décimale)
+  trouvee: boolean;          // une bonne réponse a été vérifiée par /api/verifier
+  cree: number;              // quand la manche a été tirée (ms)
+  debut: number | null;      // quand l'image a commencé à se dépixelliser (ms), envoyé par jeu.js
+  erreurs: number;           // mauvaises réponses données
 }
 
 export interface Partie {
-  version: string;           // data version: a game started with other data is dropped
-  filtres: string;           // settings of the game ("type=film&niveau=connu&..."), to replay with the same
+  version: string;           // version des données : une partie commencée avec d'autres données est abandonnée
+  filtres: string;           // réglages de la partie ("type=film&niveau=connu&..."), pour rejouer avec les mêmes
   manches: Manche[];
 }
+
+// ---------- Cookie ----------
 
 const NOM_COOKIE = "partie";
 const encodeur = new TextEncoder();
@@ -44,6 +52,7 @@ async function cle(secret: string): Promise<CryptoKey> {
   return cle_cache.cle;
 }
 
+// Base64 utilisable dans un cookie (- et _ au lieu de + et /, sans =)
 const en_base64 = (octets: Uint8Array) =>
   btoa(String.fromCharCode(...octets)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 const de_base64 = (texte: string) =>
@@ -51,7 +60,9 @@ const de_base64 = (texte: string) =>
 
 function secret_de(c: Context): string {
   const secret = (c.env as { SECRET?: string }).SECRET;
-  if (!secret || secret.length < 16) throw new Error("The SECRET variable is missing (see README: wrangler secret put SECRET).");
+  if (!secret || secret.length < 16) {
+    throw new Error("Variable SECRET absente ou trop courte (voir le README : wrangler secret put SECRET).");
+  }
   return secret;
 }
 
@@ -64,7 +75,7 @@ export async function lire_partie(c: Context): Promise<Partie | null> {
     const partie = JSON.parse(decodeur.decode(clair)) as Partie;
     return partie.version === INDEX.version ? partie : null;
   } catch {
-    return null;   // altered cookie, or encrypted with another key: no game
+    return null;   // cookie modifié, ou chiffré avec une autre clé : pas de partie
   }
 }
 
@@ -77,20 +88,51 @@ export async function ecrire_partie(c: Context, partie: Partie) {
   });
 }
 
-export function effacer_partie(c: Context) {
-  deleteCookie(c, NOM_COOKIE, { path: "/" });
-}
+// ---------- Règles ----------
 
 export function nouvelle_partie(filtres: string): Partie {
   return { version: INDEX.version, filtres, manches: [] };
 }
 
+export function nouvelle_manche(id: number, maintenant: number): Manche {
+  return { id, issue: null, points: 0, temps: null, trouvee: false, cree: maintenant, debut: null, erreurs: 0 };
+}
+
 export const score = (partie: Partie) => partie.manches.reduce((total, m) => total + m.points, 0);
 
-// Points for finding at time t (in seconds): 1000 until 2.5 s, then down linearly to 1 point at T_TOTAL.
-// Same formula as points() in jeu.js.
+// Points pour une bonne réponse au temps t (en secondes) : 1000 jusqu'à 2,5 s, puis baisse linéaire
+// jusqu'à 1 point à T_TOTAL. Même formule que points() dans jeu.js.
 export function points(t: number): number {
-  const GRACE = 2.5;
   const avancement = Math.min(Math.max(0, t - GRACE) / (T_TOTAL - GRACE), 1);
   return Math.max(1, Math.round(1000 - 999 * avancement));
+}
+
+// Secondes écoulées depuis le début de la manche (depuis le tirage si le navigateur n'a pas prévenu)
+export const ecoule = (manche: Manche, maintenant: number) => (maintenant - (manche.debut ?? manche.cree)) / 1000;
+
+// Temps retenu pour une réponse : celui du navigateur s'il est proche de celui du serveur (le délai du
+// réseau ne pénalise pas le joueur), jamais plus d'une seconde de mieux (envoyer un faux temps ne paie pas).
+export function temps_reponse(manche: Manche, temps_navigateur: number, maintenant: number): number {
+  const serveur = ecoule(manche, maintenant);
+  const proche = Number.isFinite(temps_navigateur) && Math.abs(temps_navigateur - serveur) <= MARGE_RESEAU;
+  return Math.min(T_TOTAL, Math.max(0, proche ? temps_navigateur : serveur - MARGE_RESEAU));
+}
+
+// La manche peut-elle encore recevoir des réponses ?
+export const ouverte = (manche: Manche, maintenant: number) =>
+  manche.issue === null && !manche.trouvee && manche.erreurs < VIES && ecoule(manche, maintenant) <= T_TOTAL + 5;
+
+// Termine une manche que le navigateur n'a pas pu enregistrer (page rechargée ou fermée au mauvais moment) :
+// bonne réponse déjà vérifiée -> gagnée ; plus de vies -> perdue ; temps dépassé -> temps écoulé.
+// Une manche pas encore commencée (écran "Commencer") ou encore en cours reste ouverte.
+export function cloturer_si_finie(manche: Manche, maintenant: number) {
+  if (manche.issue !== null) return;
+  if (manche.trouvee) {
+    manche.issue = "gagne";
+  } else if (manche.erreurs >= VIES) {
+    manche.issue = "perdu";
+  } else if (manche.debut !== null && ecoule(manche, maintenant) >= T_TOTAL) {
+    manche.issue = "temps";
+    manche.temps = T_TOTAL;
+  }
 }

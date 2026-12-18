@@ -1,15 +1,15 @@
-// Answer validation: verdicts that must not change.
-// The expected verdicts come from the first version of the site (PHP), run on the same data:
-//   - "exemples": cases explained in src/validation/validation.ts (numbered titles, acronyms...);
-//   - "aleatoires": 250 answers drawn at random (titles, typos, pieces, acronyms, other works).
-// Needs the generated index: npm run build:data (done by npm test).
+// Validation des réponses : verdicts qui ne doivent pas changer.
+// Les verdicts attendus viennent de la première version du site (PHP), lancée sur les mêmes données :
+//   - "exemples" : cas expliqués dans src/validation/validation.ts (titres numérotés, acronymes...) ;
+//   - "aleatoires" : 250 réponses tirées au hasard (titres, fautes, morceaux, acronymes, autres œuvres).
+// Il faut l'index généré : npm run build:data (fait par npm test).
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, INDEX } from "../src/donnees";
 import { verifier_reponse } from "../src/validation/catalogue";
 import { mots_de } from "../src/validation/validation";
 import cas from "./reponses.json";
 
-// Id of the work with this title in this category
+// Id de l'œuvre qui a ce titre dans cette catégorie
 function id_de(titre: string, categorie: string): number {
   const nom = mots_de(titre, true).join(" ");
   const i = INDEX.noms.findIndex((n, k) => n.split("|")[0] === nom && CATEGORIES[INDEX.categorie[k]] === categorie);

@@ -1,11 +1,11 @@
-// Home page.
+// Page d'accueil.
 import type { Traduire } from "../i18n";
 import { v } from "./layout";
 
 const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Animated background: big "pixels" going up slowly and fading (style.css, .pixels-fond).
-// Position, size, duration and start drawn at random at each load. Purely decorative.
+// Fond animé : de gros "pixels" qui montent doucement et s'effacent (style.css, .pixels-fond).
+// Position, taille, durée et départ tirés au hasard à chaque chargement. Purement décoratif.
 function pixels_fond(): string {
   let html = "";
   for (let i = 0; i < 20; i++) {
