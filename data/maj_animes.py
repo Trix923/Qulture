@@ -8,7 +8,8 @@ Met à jour les animés en une seule commande, depuis le dossier du projet :
   3. télécharge une fois le modèle de traduction (environ 300 Mo, dans data/modele-traduction) ;
   4. traduire_resumes.py : traduit en français les résumés qui ne le sont pas encore ;
   5. ajouter_alias.py : ajoute les surnoms des fans et ceux de Wikidata.
-Compter 10 à 20 minutes la première fois (téléchargement du modèle et traduction).
+Compter 30 à 40 minutes la première fois (liens entre saisons, téléchargement du modèle, traduction) ;
+si on coupe, relancer reprend où on en était pour les liens entre saisons.
 """
 import os
 import subprocess
@@ -34,6 +35,7 @@ if __name__ == "__main__":
         lancer("-c", "from huggingface_hub import snapshot_download; "
                      f"snapshot_download('michaelfeil/ct2fast-opus-mt-en-fr', local_dir='{MODELE}')")
     lancer("traduire_resumes.py", MODELE, "animes.csv.gz")
+    lancer("convertir_alias_mal.py")   # une seule fois : surnoms rangés par identifiant MyAnimeList
     lancer("ajouter_alias.py")
     print("\nTerminé. Vérifie avec npm run dev, puis envoie le fichier :\n"
           "  git add data/animes.csv.gz\n  git commit -m \"Anime data from MyAnimeList\"\n  git push")

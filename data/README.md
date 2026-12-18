@@ -6,7 +6,7 @@ The three files used by the game, ready to use (nothing to run to play):
 |---|---|---|
 | `films.csv.gz` | 6,973 movies (5,343 English-language, 1,630 French) | TMDB + IMDb votes |
 | `jeux.csv.gz` | 8,832 video games | TheGamesDB, popularity from RAWG, Wikidata |
-| `animes.csv.gz` | anime series (top 1,000 once rebuilt with the MyAnimeList script) | MyAnimeList (ranking, posters, summaries), AniList (season links), Wikidata and `alias_animes.csv` (nicknames) |
+| `animes.csv.gz` | anime series (top 1,000 once rebuilt with the MyAnimeList script) | MyAnimeList (ranking, posters, summaries, season links), Wikidata and `alias_animes.csv` (nicknames) |
 
 Columns: `source, source_id, categorie, titre, titre_alt, annee, resume, createurs, image, popularite, note, genres, resume_en`
 (`titre_alt` and `genres` are separated by `|`, `resume` is French, `resume_en` the original English summary).

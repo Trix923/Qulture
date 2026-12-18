@@ -1,14 +1,12 @@
 """
 Prépare les animés de Qulture à partir de MyAnimeList (classement, affiches, titres, résumés).
 
-Sources :
-  - API officielle de MyAnimeList : https://myanimelist.net/apiconfig/references/api/v2
-    classement par popularité (nombre de membres qui ont l'animé dans leur liste), affiche officielle,
-    titres, résumé, genres, studios. Il faut un "Client ID" (gratuit) : https://myanimelist.net/apiconfig
-    > Create ID. Il ne doit PAS être dans le dépôt Git : variable d'environnement MAL_CLIENT_ID, ou
-    fichier data/cle_mal.txt (ignoré par Git).
-  - API d'AniList (sans clé) : seulement les liens entre les saisons, suites et films d'une même série,
-    pour n'en faire qu'une œuvre, et l'identifiant AniList (utilisé par ajouter_alias.py).
+Source : l'API officielle de MyAnimeList (https://myanimelist.net/apiconfig/references/api/v2) :
+classement par popularité (nombre de membres qui ont l'animé dans leur liste), affiche officielle, titres,
+résumé, genres, studios, et liens entre les saisons, suites et films d'une même série (une requête par
+animé : c'est l'étape la plus longue, gardée dans data/tmp/ pour pouvoir reprendre si on coupe).
+Il faut un "Client ID" (gratuit) : https://myanimelist.net/apiconfig > Create ID. Il ne doit PAS être dans
+le dépôt Git : variable d'environnement MAL_CLIENT_ID, ou fichier data/cle_mal.txt (ignoré par Git).
 
 Une œuvre = une série entière : "Attack on Titan" regroupe toutes ses saisons, et tous leurs titres sont
 acceptés comme réponse. On garde les CIBLE séries les plus populaires.
@@ -17,7 +15,7 @@ Les résumés sont ceux de MyAnimeList, en anglais (colonne resume_en) ; traduir
 colonne resume en français. Tant qu'un résumé n'est pas traduit, le site affiche l'anglais.
 
 Utilisation (Python 3 + pandas + requests), depuis le dossier data/ :
-  python preparer_animes.py            (environ 5 minutes)
+  python preparer_animes.py            (environ 20 minutes la première fois)
   python traduire_resumes.py <dossier du modèle> animes.csv.gz   (résumés pas encore traduits)
   python ajouter_alias.py              (surnoms des fans et de Wikidata)
 Puis npm run dev pour voir le résultat.
@@ -33,7 +31,9 @@ A_RECUPERER = 3000      # entrées MAL lues (une série a souvent plusieurs entr
 FICHIER = "animes.csv.gz"
 URL_MAL = "https://api.myanimelist.net/v2/anime/ranking"
 CHAMPS_MAL = "alternative_titles,start_date,synopsis,mean,num_list_users,media_type,genres,studios,nsfw,rating"
-URL_ANILIST = "https://graphql.anilist.co"
+URL_DETAIL = "https://api.myanimelist.net/v2/anime/{}"
+PAUSE = 0.35            # secondes entre deux requêtes de détail, pour ne pas surcharger MyAnimeList
+CACHE_LIENS = os.path.join("tmp", "liens_mal.json")
 
 # Genres et thèmes MyAnimeList -> genres de Qulture (mêmes noms que pour les films et les jeux)
 GENRES = {
@@ -46,11 +46,12 @@ GENRES = {
 GENRES_EXCLUS = {"Ecchi", "Erotica", "Hentai"}
 FORMATS = {"tv", "movie", "ona"}
 FORMATS_SERIE = {"tv", "ona"}
-# Liens AniList qui relient les morceaux d'une même série : saisons, suites, films et épisodes spéciaux
-# rattachés, résumés, et versions alternatives (remakes : Fullmetal Alchemist et Brotherhood, Hunter x
-# Hunter 1999 et 2011…). On ne suit pas SPIN_OFF (série dérivée avec ses propres personnages).
-LIENS_SERIE = {"PREQUEL", "SEQUEL", "PARENT", "SIDE_STORY", "SUMMARY", "ALTERNATIVE"}
-# Le lien OTHER relie aussi bien "Code Geass" à "Code Geass: Akito the Exiled" que "Your Name." à
+# Liens MyAnimeList qui relient les morceaux d'une même série : saisons, suites, films et épisodes
+# spéciaux rattachés, résumés, et versions alternatives (remakes : Fullmetal Alchemist et Brotherhood,
+# Hunter x Hunter 1999 et 2011…). On ne suit pas spin_off (série dérivée avec ses propres personnages),
+# alternative_setting (même univers, autre histoire) ni character (personnages en commun).
+LIENS_SERIE = {"prequel", "sequel", "parent_story", "side_story", "summary", "full_story", "alternative_version"}
+# Le lien other relie aussi bien "Code Geass" à "Code Geass: Akito the Exiled" que "Your Name." à
 # "Weathering With You" (même réalisateur). On ne le suit que si les deux titres se ressemblent.
 # Enfin, quelques séries que les liens ne relient pas entre elles dans notre sélection :
 REGROUPEMENTS_MANUELS = [
@@ -80,6 +81,8 @@ def requete(methode, url, **options):
         if r.status_code == 429:
             time.sleep(int(r.headers.get("Retry-After", 30)) + 1)
             continue
+        if r.status_code == 404:
+            return {}                                         # entrée supprimée entre-temps
         if r.status_code >= 500:
             time.sleep(10)
             continue
@@ -101,23 +104,28 @@ def classement_mal(cle):
     return animes
 
 
-# ---------- AniList : liens entre les entrées d'une même série ----------
+# ---------- MyAnimeList : liens entre les entrées d'une même série ----------
 
-def liens_anilist(ids_mal):
-    """Pour chaque identifiant MAL : son identifiant AniList et ses liens [(type, identifiant MAL lié)]."""
-    texte = """query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) {
-               id idMal relations { edges { relationType node { idMal } } } } } }"""
-    resultat = {}
-    for debut in range(0, len(ids_mal), 50):
-        paquet = ids_mal[debut:debut + 50]
-        donnees = requete("POST", URL_ANILIST, json={"query": texte, "variables": {"ids": paquet}})
-        for m in donnees["data"]["Page"]["media"]:
-            if m["idMal"]:
-                liens = [(e["relationType"], e["node"]["idMal"]) for e in m["relations"]["edges"] if e["node"]["idMal"]]
-                resultat[m["idMal"]] = {"anilist": m["id"], "liens": liens}
-        print(f"AniList : {min(debut + 50, len(ids_mal))} / {len(ids_mal)}")
-        time.sleep(2.1)                                       # limite : 30 requêtes par minute
-    return resultat
+def liens_mal(ids_mal, cle):
+    """Pour chaque identifiant : ses liens [(type, identifiant lié)]. Gardés au fur et à mesure dans
+    data/tmp/liens_mal.json : si on coupe le script, il reprend où il en était."""
+    import json
+    os.makedirs("tmp", exist_ok=True)
+    liens = {}
+    if os.path.exists(CACHE_LIENS):
+        with open(CACHE_LIENS, encoding="utf-8") as f:
+            liens = {int(k): v for k, v in json.load(f).items()}
+    a_faire = [i for i in ids_mal if i not in liens]
+    for n, id_mal in enumerate(a_faire, 1):
+        donnees = requete("GET", URL_DETAIL.format(id_mal), headers={"X-MAL-CLIENT-ID": cle},
+                          params={"fields": "related_anime"})
+        liens[id_mal] = [(r["relation_type"], r["node"]["id"]) for r in donnees.get("related_anime") or []]
+        if n % 100 == 0 or n == len(a_faire):
+            print(f"Liens entre saisons : {n} / {len(a_faire)}", flush=True)
+            with open(CACHE_LIENS, "w", encoding="utf-8") as f:
+                json.dump(liens, f)
+        time.sleep(PAUSE)
+    return liens
 
 
 # ---------- Titres et regroupement en séries ----------
@@ -172,11 +180,11 @@ def series(animes, liens):
         return x
 
     for a in animes:
-        for type_lien, autre_id in liens.get(a["id"], {}).get("liens", []):
+        for type_lien, autre_id in liens.get(a["id"], []):
             autre = par_id.get(autre_id)
             if autre is None:
                 continue   # entrée hors de notre sélection
-            if type_lien in LIENS_SERIE or (type_lien == "OTHER" and meme_nom(titre_de(a), titre_de(autre))):
+            if type_lien in LIENS_SERIE or (type_lien == "other" and meme_nom(titre_de(a), titre_de(autre))):
                 parent[racine(a["id"])] = racine(autre_id)
     par_titre = {titre_de(a): a["id"] for a in animes}
     for t1, t2 in REGROUPEMENTS_MANUELS:
@@ -248,8 +256,8 @@ def preparer(animes, liens):
             "popularite": plus_connu["num_list_users"],          # popularité de la série : sa partie la plus vue
             "note": round(a["mean"] * 10) if a.get("mean") else "",
             "genres": "|".join(dict.fromkeys(GENRES[g["name"]] for g in a.get("genres") or [] if g["name"] in GENRES)),
-            # identifiants AniList de toute la série, pour ajouter_alias.py
-            "membres": "|".join(str(liens[m["id"]]["anilist"]) for m in membres if m["id"] in liens),
+            # identifiants MyAnimeList de toute la série, pour ajouter_alias.py
+            "membres": "|".join(str(m["id"]) for m in membres),
             "resume_en": nettoyer_resume(a.get("synopsis")),
         })
     lignes.sort(key=lambda l: -l["popularite"])
@@ -259,7 +267,7 @@ def preparer(animes, liens):
 if __name__ == "__main__":
     cle = cle_mal()
     animes = classement_mal(cle)
-    liens = liens_anilist([a["id"] for a in animes])
+    liens = liens_mal([a["id"] for a in animes], cle)
     resultat = preparer(animes, liens)
     resultat.to_csv(FICHIER, index=False, compression="gzip")
     a_traduire = (resultat["resume"] == "").sum()
