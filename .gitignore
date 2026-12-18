@@ -12,6 +12,7 @@ public/_d/
 # Clés d'API et fichiers de travail des scripts de données
 data/cle_*.txt
 data/tmp/
+data/modele-traduction/
 
 # Éditeurs / systèmes
 .DS_Store

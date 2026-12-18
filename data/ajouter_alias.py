@@ -89,8 +89,11 @@ def main():
         alt = anime.titre_alt.split("|") if isinstance(anime.titre_alt, str) else []
         deja = {cle(anime.titre)} | {cle(a) for a in alt}
         # Une ligne = une série entière (colonne "membres" : identifiants AniList de toutes ses saisons,
-        # suites et films, voir preparer_animes.py) : on récupère les noms de chacun de ces morceaux
-        membres = [int(m) for m in str(anime.membres).split("|") if m.isdigit()] or [anime.source_id]
+        # suites et films, voir preparer_animes.py) : on récupère les noms de chacun de ces morceaux.
+        # Les surnoms (alias_animes.csv) et Wikidata (propriété P8729) sont rangés par identifiant AniList.
+        membres = [int(m) for m in str(anime.membres).split("|") if m.isdigit()]
+        if not membres and anime.source == "anilist":   # ancien format : l'œuvre est elle-même sur AniList
+            membres = [anime.source_id]
         for source in sources:
             for nom in [n for m in membres for n in source.get(m, [])]:
                 if nom.startswith("-"):

@@ -6,7 +6,7 @@ The three files used by the game, ready to use (nothing to run to play):
 |---|---|---|
 | `films.csv.gz` | 6,973 movies (5,343 English-language, 1,630 French) | TMDB + IMDb votes |
 | `jeux.csv.gz` | 8,832 video games | TheGamesDB, popularity from RAWG, Wikidata |
-| `animes.csv.gz` | 1,236 anime | AniList, MyAnimeList posters, Wikidata aliases |
+| `animes.csv.gz` | anime series (top 1,000 once rebuilt with the MyAnimeList script) | MyAnimeList (ranking, posters, summaries), AniList (season links), Wikidata and `alias_animes.csv` (nicknames) |
 
 Columns: `source, source_id, categorie, titre, titre_alt, annee, resume, createurs, image, popularite, note, genres, resume_en`
 (`titre_alt` and `genres` are separated by `|`, `resume` is French, `resume_en` the original English summary).
@@ -25,10 +25,9 @@ pip install -r requirements.txt
 |---|---|---|
 | 1 | `preparer_films.py <movies.csv>` | movies from the Hugging Face "TMDB + IMDB Movies Dataset" |
 | 1 | `preparer_jeux.py <database-latest.json>` | games from the TheGamesDB dump; RAWG key in `cle_rawg.txt` (not in Git) |
-| 1 | `preparer_animes.py` | anime from the AniList API (no key) |
-| 2 | `traduire_resumes.py <model folder> <file.csv.gz>` | translates the summaries to French (local model, no API) |
+| 1 | `preparer_animes.py` | anime: top 1,000 series by MyAnimeList popularity; Client ID in `MAL_CLIENT_ID` or `cle_mal.txt` (not in Git) |
+| 2 | `traduire_resumes.py <model folder> <file.csv.gz>` | translates the summaries not translated yet to French (local model, no API; download command in the script) |
 | 3 | `regrouper_editions.py` | games: merges the editions of the same game |
 | 3 | `ajouter_alias.py` | anime: adds the names fans use (Wikidata + `alias_animes.csv`) |
-| 4 | `affiches_mal.py` | anime: official MyAnimeList posters; Client ID in `MAL_CLIENT_ID` or `cle_mal.txt` (not in Git) |
 
 Then `npm run build:data` (or `npm run dev`) to see the result.

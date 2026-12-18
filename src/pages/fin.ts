@@ -5,8 +5,12 @@ import type { DetailOeuvre, Langue } from "../types";
 import { esc } from "./layout";
 import { autres_titres, nom_categorie, nom_createurs, resume_oeuvre, texte_autres_titres } from "./oeuvre";
 
-// Petite image pour la liste : version réduite de l'affiche TMDB / de la jaquette AniList
-const miniature = (image: string) => image.replace("/w780/", "/w185/").replace("/cover/large/", "/cover/medium/");
+// Petite image pour la liste : version réduite de l'affiche (TMDB : w185 au lieu de w780 ; AniList :
+// medium au lieu de large ; MyAnimeList : "1234.jpg" au lieu de "1234l.jpg")
+const miniature = (image: string) => image
+  .replace("/w780/", "/w185/")
+  .replace("/cover/large/", "/cover/medium/")
+  .replace(/(myanimelist\.net\/images\/anime\/\d+\/\d+)l(\.\w+)$/, "$1$2");
 
 // Couleur des points : dégradé entre plusieurs repères (points => couleur RVB)
 //   0 rouge foncé, 300 orange, 500 jaune, 700 vert clair, 1000 vert foncé

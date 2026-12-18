@@ -27,6 +27,7 @@ export interface IndexDonnees {
   genres_par_type: Record<TypeJeu, number[]>;
   annees: Record<TypeJeu, [number, number]>;
   pepites_possibles: Record<string, boolean>; // la catégorie a plus de 1000 œuvres
+  sites_images: string[];                     // sites d'où viennent les images ("https://image.tmdb.org"...)
   categorie: number[];                        // indice dans ["film_en", "film_fr", "jeu", "anime"]
   palier: number[];                           // 0 top 100, 1 top 250, 2 top 1000, 3 au-delà
   annee: number[];                            // 0 = inconnue

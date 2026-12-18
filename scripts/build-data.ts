@@ -98,7 +98,7 @@ for (const categorie of CATEGORIES) {
   const de_la_categorie = oeuvres.filter((o) => o.categorie === categorie);
   const pops = de_la_categorie.map((o) => o.popularite).sort((a, b) => b - a);
   const seuils = RANGS.map((rang) => (pops.length >= rang ? pops[rang - 1] : 0));
-  pepites_possibles[categorie] = pops.length >= RANGS[2];
+  pepites_possibles[categorie] = pops.length > RANGS[2];   // il faut des œuvres au-delà du top 1000
   for (const o of de_la_categorie) {
     const p = seuils.findIndex((seuil) => o.popularite >= seuil);
     palier[o.id - 1] = p === -1 ? 3 : p;
@@ -128,6 +128,9 @@ for (const o of oeuvres) {
   }
 }
 
+// Sites d'où viennent les images (pour la politique de sécurité des pages, voir src/index.ts)
+const sites_images = [...new Set(oeuvres.map((o) => new URL(o.image).origin))].sort();
+
 const version = hash.digest("hex").slice(0, 12);
 const index: IndexDonnees = {
   version,
@@ -136,6 +139,7 @@ const index: IndexDonnees = {
   genres_par_type,
   annees,
   pepites_possibles,
+  sites_images,
   categorie: oeuvres.map((o) => CATEGORIES.indexOf(o.categorie)),
   palier,
   annee: oeuvres.map((o) => o.annee ?? 0),

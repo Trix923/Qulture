@@ -1,13 +1,15 @@
 """
-Traduit les résumés (anglais -> français) des fichiers préparés par preparer_films.py, preparer_jeux.py et preparer_animes.py.
-Tu n'as PAS besoin de le relancer : les .csv.gz fournis sont déjà traduits.
+Traduit les résumés (anglais -> français) des fichiers préparés par preparer_films.py, preparer_jeux.py et
+preparer_animes.py. Seuls les résumés pas encore traduits le sont : relancer le script ne refait rien.
 
 Modèle : Helsinki-NLP opus-mt-en-fr (traduction automatique, tourne en local, sans API ni clé),
 version convertie pour CTranslate2 : https://huggingface.co/michaelfeil/ct2fast-opus-mt-en-fr
+Pour le télécharger une fois (environ 300 Mo, dans data/modele-traduction, ignoré par Git) :
+  python -c "from huggingface_hub import snapshot_download; snapshot_download('michaelfeil/ct2fast-opus-mt-en-fr', local_dir='modele-traduction')"
 
-Utilisation (Python 3 + pandas + ctranslate2 + sentencepiece) :
-  python traduire_resumes.py dossier_du_modele films.csv.gz
-  -> remplace la colonne "resume" par la traduction et garde l'original dans "resume_en"
+Utilisation (Python 3 + pandas + ctranslate2 + sentencepiece), depuis le dossier data/ :
+  python traduire_resumes.py modele-traduction animes.csv.gz
+  -> colonne "resume" : traduction française ; colonne "resume_en" : original anglais
 """
 import re
 import sys
@@ -52,7 +54,15 @@ def traduire(textes, taille_lot=64):
 if __name__ == "__main__":
     donnees = pd.read_csv(fichier)
     debut = time.time()
-    donnees["resume_en"] = donnees.resume
-    donnees["resume"] = traduire(donnees.resume.fillna("").tolist())
+    # Ancien format (preparer_films.py, preparer_jeux.py) : le résumé anglais est dans "resume"
+    if "resume_en" not in donnees or donnees["resume_en"].isna().all():
+        donnees["resume_en"] = donnees["resume"]
+        donnees["resume"] = ""
+    # On ne traduit que les résumés qui ne le sont pas encore : relancer le script ne refait rien
+    deja = donnees["resume"].fillna("").astype(str).str.strip() != ""
+    original = donnees["resume_en"].fillna("").astype(str).str.strip() != ""
+    a_faire = ~deja & original
+    donnees["resume"] = donnees["resume"].fillna("").astype(str)
+    donnees.loc[a_faire, "resume"] = traduire(donnees.loc[a_faire, "resume_en"].tolist())
     donnees.to_csv(fichier, index=False)
-    print(len(donnees), "résumés traduits en", round(time.time() - debut), "s")
+    print(a_faire.sum(), "résumés traduits en", round(time.time() - debut), "s")

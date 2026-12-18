@@ -4,3 +4,4 @@ pyarrow
 requests
 ctranslate2
 sentencepiece
+huggingface_hub

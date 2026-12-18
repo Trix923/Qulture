@@ -8,6 +8,7 @@ import { type Context, Hono } from "hono";
 import { NONCE, secureHeaders } from "hono/secure-headers";
 import { api } from "./api";
 import { details, type Env } from "./details";
+import { INDEX } from "./donnees";
 import { choisir_langue, type Traduire, traducteur } from "./i18n";
 import {
   NB_MANCHES, VIES, cloturer_si_finie, ecoule, ecrire_partie, lire_partie, nouvelle_manche, nouvelle_partie, score,
@@ -29,13 +30,10 @@ prechauffer();
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Sites d'où viennent les images des œuvres (affichées sur l'écran de fin) : TMDB, TheGamesDB, AniList.
-// À compléter si les données (data/) utilisent un jour d'autres sites.
-const SITES_IMAGES = ["https://image.tmdb.org", "https://cdn.thegamesdb.net", "https://s4.anilist.co"];
-
 // En-têtes de sécurité, dont la politique de contenu (CSP) : le navigateur refuse tout script qui ne vient
 // pas du site, sauf les scripts écrits dans la page qui portent le nonce (nombre tiré au hasard à chaque
-// page). Un texte malveillant glissé dans une page ne pourrait donc pas lancer de JavaScript.
+// page). Un texte malveillant glissé dans une page ne pourrait donc pas lancer de JavaScript. Les images
+// ne peuvent venir que du site et des sites des données.
 app.use(secureHeaders({
   crossOriginEmbedderPolicy: false,
   crossOriginResourcePolicy: false,
@@ -43,7 +41,7 @@ app.use(secureHeaders({
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'", NONCE],
     styleSrc: ["'self'", "'unsafe-inline'"],   // attributs style="..." (fond animé, cœurs, pastilles de points)
-    imgSrc: ["'self'", "data:", ...SITES_IMAGES],
+    imgSrc: ["'self'", "data:", ...INDEX.sites_images],   // images des œuvres (écran de fin), d'après les données
     mediaSrc: ["'self'"],
     fontSrc: ["'self'"],
     connectSrc: ["'self'"],
