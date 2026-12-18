@@ -36,5 +36,11 @@ if __name__ == "__main__":
                      f"snapshot_download('michaelfeil/ct2fast-opus-mt-en-fr', local_dir='{MODELE}')")
     lancer("traduire_resumes.py", MODELE, "animes.csv.gz")
     lancer("ajouter_alias.py")
+    # Vérification finale : chaque animé doit avoir son résumé français
+    import pandas as pd
+    animes = pd.read_csv("animes.csv.gz")
+    sans_fr = int((animes["resume"].fillna("").astype(str).str.strip() == "").sum())
+    if sans_fr:
+        raise SystemExit(f"Problème : {sans_fr} animés sans résumé français dans animes.csv.gz, ne l'envoie pas")
     print("\nTerminé. Vérifie avec npm run dev, puis envoie le fichier :\n"
           "  git add data/animes.csv.gz\n  git commit -m \"Anime data from MyAnimeList\"\n  git push")
