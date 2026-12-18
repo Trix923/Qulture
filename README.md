@@ -44,7 +44,10 @@ Requirements: [Node.js](https://nodejs.org) 22.19 or later.
 
 ```bash
 npm install
+# Secret key of the game cookie, in a .dev.vars file (not in Git). macOS / Linux:
 echo "SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" > .dev.vars
+# Windows (PowerShell):
+"SECRET=" + [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N") | Out-File -Encoding ascii .dev.vars
 npm run dev
 ```
 

@@ -7,8 +7,6 @@
   "scripts": {
     "build:data": "tsx scripts/build-data.ts",
     "dev": "npm run build:data && wrangler dev",
-    "db:local": "wrangler d1 execute qulture --local --file=build/seed.sql",
-    "db:remote": "wrangler d1 execute qulture --remote --file=build/seed.sql",
     "deploy": "npm run build:data && wrangler deploy",
     "test": "npm run build:data && vitest run",
     "typecheck": "tsc --noEmit"
@@ -28,5 +26,9 @@
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "workerd": true
   }
 }
