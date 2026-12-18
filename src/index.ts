@@ -5,7 +5,7 @@
 //   Les fichiers statiques (public/ : CSS, JS, images, sons) sont servis par Cloudflare avant le worker.
 
 import { type Context, Hono } from "hono";
-import { secureHeaders } from "hono/secure-headers";
+import { NONCE, secureHeaders } from "hono/secure-headers";
 import { api } from "./api";
 import { details, type Env } from "./details";
 import { choisir_langue, type Traduire, traducteur } from "./i18n";
@@ -29,7 +29,30 @@ prechauffer();
 
 const app = new Hono<{ Bindings: Env }>();
 
-app.use(secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false }));
+// Sites d'où viennent les images des œuvres (affichées sur l'écran de fin) : TMDB, TheGamesDB, AniList.
+// À compléter si les données (data/) utilisent un jour d'autres sites.
+const SITES_IMAGES = ["https://image.tmdb.org", "https://cdn.thegamesdb.net", "https://s4.anilist.co"];
+
+// En-têtes de sécurité, dont la politique de contenu (CSP) : le navigateur refuse tout script qui ne vient
+// pas du site, sauf les scripts écrits dans la page qui portent le nonce (nombre tiré au hasard à chaque
+// page). Un texte malveillant glissé dans une page ne pourrait donc pas lancer de JavaScript.
+app.use(secureHeaders({
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: false,
+  contentSecurityPolicy: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", NONCE],
+    styleSrc: ["'self'", "'unsafe-inline'"],   // attributs style="..." (fond animé, cœurs, pastilles de points)
+    imgSrc: ["'self'", "data:", ...SITES_IMAGES],
+    mediaSrc: ["'self'"],
+    fontSrc: ["'self'"],
+    connectSrc: ["'self'"],
+    objectSrc: ["'none'"],
+    baseUri: ["'self'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'self'"],
+  },
+}));
 
 // Affiche une page dans le cadre commun (menu, pied de page, scripts)
 type Contenu = (t: Traduire, langue: Langue) => string;
@@ -37,7 +60,8 @@ function afficher(c: Context, page: Page, cle_titre: string, contenu: Contenu, s
   const langue = choisir_langue(c);
   const t = traducteur(langue);
   c.header("Cache-Control", "no-store");
-  return c.html(cadre({ t, langue, titre: t(cle_titre), page, url: new URL(c.req.url), scripts, contenu: contenu(t, langue) }));
+  const nonce = c.get("secureHeadersNonce") ?? "";
+  return c.html(cadre({ t, langue, titre: t(cle_titre), page, url: new URL(c.req.url), scripts, nonce, contenu: contenu(t, langue) }));
 }
 
 // ---------- Pages simples ----------
@@ -126,6 +150,7 @@ app.route("/api", api);
 app.get("/_d/*", (c) => c.notFound());
 
 app.notFound((c) => {
+  if (c.req.path.startsWith("/api/")) return c.json({ ok: false, erreur: "Adresse inconnue." }, 404);
   c.status(404);
   return afficher(c, null, "erreur.titre", (t) => page_erreur(t, "erreur.titre", "erreur.texte"));
 });

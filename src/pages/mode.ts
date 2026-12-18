@@ -18,6 +18,12 @@ export const nom_genre = (t: Traduire, id: number) => {
 
 const TYPES: TypeJeu[] = ["film", "jeu", "anime"];
 
+// Réglages propres à un type : seuls ceux des films (type coché par défaut) sont visibles et envoyés au
+// départ. mode.js fait la même chose quand on change de type ; le faire ici évite que les réglages des
+// trois types s'affichent un instant avant que le JavaScript ne les cache.
+const cache_si = (type: TypeJeu) => (type === "film" ? "" : " d-none");
+const desactive_si = (type: TypeJeu) => (type === "film" ? "" : " disabled");
+
 export function page_mode(t: Traduire): string {
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
@@ -29,14 +35,14 @@ export function page_mode(t: Traduire): string {
   const periodes = TYPES.map((type) => {
     const [min, max] = INDEX.annees[type];
     return `
-          <div class="col-12" data-pour="${type}">
+          <div class="col-12${cache_si(type)}" data-pour="${type}">
             <div class="d-flex align-items-center gap-2 periode">
               <label class="text-body-secondary" for="annee-min-${type}">${t("mode.de")}</label>
               <input type="number" class="form-control" name="annee_min" id="annee-min-${type}"
-                     min="${min}" max="${max}" value="${min}">
+                     min="${min}" max="${max}" value="${min}"${desactive_si(type)}>
               <label class="text-body-secondary" for="annee-max-${type}">${t("mode.a")}</label>
               <input type="number" class="form-control" name="annee_max" id="annee-max-${type}"
-                     min="${min}" max="${max}" value="${max}">
+                     min="${min}" max="${max}" value="${max}"${desactive_si(type)}>
             </div>
           </div>`;
   }).join("");
@@ -46,10 +52,10 @@ export function page_mode(t: Traduire): string {
     const liste = [...INDEX.genres_par_type[type]]
       .sort((a, b) => cle_tri(nom_genre(t, a)).localeCompare(cle_tri(nom_genre(t, b))));
     const boutons = liste.map((id) => `
-          <input type="checkbox" class="btn-check" name="genres[]" id="genre-${type}-${id}" value="${id}">
+          <input type="checkbox" class="btn-check" name="genres[]" id="genre-${type}-${id}" value="${id}"${desactive_si(type)}>
           <label class="btn btn-sm btn-contour" for="genre-${type}-${id}">${esc(nom_genre(t, id))}</label>`).join("");
     return `
-        <div class="d-flex flex-wrap gap-2 mb-4" data-pour="${type}">${boutons}
+        <div class="d-flex flex-wrap gap-2 mb-4${cache_si(type)}" data-pour="${type}">${boutons}
         </div>`;
   }).join("");
 
@@ -97,7 +103,8 @@ export function page_mode(t: Traduire): string {
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_popularite")}</h2>
       <div class="d-flex flex-wrap gap-2 mb-2">${niveaux}
       </div>
-      <p class="small text-body-secondary mb-4" id="niveau-description"></p>
+      <!-- Description du niveau choisi, écrite par mode.js (descriptions de tous les niveaux dans data-descriptions) -->
+      <p class="small text-body-secondary mb-4" id="niveau-description" data-descriptions="${esc(JSON.stringify(descriptions))}"></p>
 
       <!-- 3. Période -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_periode")}</h2>
@@ -113,9 +120,5 @@ export function page_mode(t: Traduire): string {
   </div>
 </section>
 
-<!-- Descriptions des niveaux, lues par mode.js -->
-<script>
-  const DESCRIPTIONS_NIVEAUX = ${JSON.stringify(descriptions).replaceAll("</", "<\\/")};
-</script>
 `;
 }

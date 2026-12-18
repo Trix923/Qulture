@@ -24,6 +24,7 @@ export interface Cadre {
   page: Page;                   // lien du menu à surligner
   url: URL;                     // adresse de la page, pour la pastille FR / EN
   scripts?: string[];           // scripts de la page (dans assets/js)
+  nonce: string;                // autorise le script écrit dans la page (politique de sécurité, voir index.ts)
   contenu: string;              // HTML de la page
 }
 
@@ -34,7 +35,7 @@ const LIENS: [Page, string, string][] = [
   ["profil", "/profil", "nav.profil"],
 ];
 
-export function cadre({ t, langue, titre, page, url, scripts = [], contenu }: Cadre): string {
+export function cadre({ t, langue, titre, page, url, scripts = [], nonce, contenu }: Cadre): string {
   const autre = langue === "fr" ? "en" : "fr";
   // Pastille FR / EN : la même page, avec ?lang=... (les autres paramètres sont gardés)
   const params = new URLSearchParams(url.search);
@@ -57,7 +58,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], contenu }: Ca
   <link rel="icon" href="${v("img/Logo_qulture.svg")}" type="image/svg+xml">
   <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="${v("css/style.css")}" rel="stylesheet">
-  <script>
+  <script nonce="${nonce}">
     // Choisit le thème AVANT l'affichage (évite un flash blanc) :
     // le choix mémorisé, sinon celui du système de l'utilisateur.
     (function () {

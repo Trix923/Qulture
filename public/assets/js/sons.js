@@ -13,7 +13,7 @@ const QultureSons = (function () {
   // Volumes de base, EGALISES : chaque son a été mesuré (loudness) puis réglé pour que tous
   // sonnent à peu près aussi fort. Les bruitages du jeu sont au même niveau entre eux ; le clic
   // est plus discret, et le survol encore plus. (game-start.mp3 était très faible : il a été
-  // renforcé de 6 dB dans le fichier ; l'original est dans le dépôt Git.)
+  // renforcé de 6 dB dans le fichier.)
   const SONS = {
     "survol":        { fichier: "button-onhover.mp3", volume: 0.20 },
     "clic":          { fichier: "button-click.mp3",   volume: 0.22 },

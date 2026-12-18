@@ -38,9 +38,11 @@ const DUREE_REVELATION = 1.5;   // quand on perd toutes ses vies : temps pour d�
 //     somme(rectangle) = S(bas-droite) - S(haut-droite) - S(bas-gauche) + S(haut-gauche)
 // (on retire la bande du haut et la bande de gauche, puis on rajoute le coin retiré deux fois)
 // Stockage : S[(y * (W+1) + x) * 3 + canal], canal 0 = R, 1 = G, 2 = B.
+// Entiers 32 bits : la plus grande somme (900 x 900 pixels x 255 = 206 millions) tient largement
+// dans 4,29 milliards, et le tableau prend deux fois moins de mémoire qu'en nombres à virgule.
 function image_integrale(data) {
     const L = W + 1;
-    const S = new Float64Array(L * (H + 1) * 3);   // la ligne y = 0 et la colonne x = 0 restent à 0
+    const S = new Uint32Array(L * (H + 1) * 3);   // la ligne y = 0 et la colonne x = 0 restent à 0
     for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
             const p = (y * W + x) * 4;                  // pixel (x, y) dans les données RGBA

@@ -4,6 +4,8 @@
 
 const formMode = document.getElementById("form-mode");
 const descriptionNiveau = document.getElementById("niveau-description");
+// Description de chaque niveau de popularité, donnée par le serveur dans la page
+const DESCRIPTIONS_NIVEAUX = JSON.parse(descriptionNiveau.dataset.descriptions);
 
 function typeChoisi() {
   return formMode.querySelector("input[name=type]:checked").value;

@@ -36,6 +36,8 @@ test/              tests (answer checking, game rules)
 - **Points are computed by the server** from the time it measured, so they cannot be faked from the browser.
   Reloading the page resumes the round where it was (same timer, same lives).
 - **The game in progress lives in a cookie** encrypted with AES-GCM: no database, nothing stored about players.
+- **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
+  per-page nonce), and images only come from the site and the three data sources.
 - **Player stats** (Profile page) stay in the browser (`localStorage`).
 
 ## Run it locally
