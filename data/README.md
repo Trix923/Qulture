@@ -31,3 +31,5 @@ pip install -r requirements.txt
 | 3 | `ajouter_alias.py` | anime: adds the names fans use (Wikidata + `alias_animes.csv`) |
 
 Then `npm run build:data` (or `npm run dev`) to see the result.
+
+For the anime, `python data/maj_animes.py` runs all the steps at once (install, MyAnimeList, translation, nicknames).
