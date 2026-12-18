@@ -82,6 +82,8 @@ export function page_salon(t: Traduire, code: string): string {
         <div class="col-lg-8">
           <h2 class="h5 fw-bold mb-1">${t("salon.reglages")}</h2>
           <p class="small text-body-secondary mb-3" id="aide-reglages">${t("salon.reglages_hote")}</p>
+          <!-- Pour les invités, avant les réglages (sur téléphone, ils sont longs) -->
+          <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
           <form id="form-salon" class="form-reglages">
             <fieldset id="champs-salon">
 ${champs_reglages(t)}
@@ -89,7 +91,6 @@ ${champs_reglages(t)}
           </form>
           <p class="text-danger small d-none" id="erreur-lancer" role="alert"></p>
           <button type="button" class="btn btn-primary btn-lg w-100 d-none btn-brillant" id="bouton-lancer"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salon.lancer")}</button>
-          <p class="text-center text-body-secondary fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
         </div>
       </div>
     </div>
