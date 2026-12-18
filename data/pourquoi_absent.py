@@ -16,7 +16,7 @@ if len(sys.argv) != 2:
     raise SystemExit('Utilisation : python data/pourquoi_absent.py "nom de l\'animé"')
 cle = pa.cle_mal()
 resultats = pa.requete("GET", "https://api.myanimelist.net/v2/anime", headers={"X-MAL-CLIENT-ID": cle},
-                       params={"q": sys.argv[1], "limit": 3, "fields": pa.CHAMPS_MAL + ",main_picture"})
+                       params={"q": sys.argv[1], "limit": 5, "nsfw": "true", "fields": pa.CHAMPS_MAL + ",main_picture"})
 donnees = pd.read_csv(pa.FICHIER)
 membres = {int(i) for liste in donnees["membres"].astype(str) for i in liste.split("|") if i.isdigit()}
 liens = {}

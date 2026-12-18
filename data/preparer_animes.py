@@ -11,7 +11,8 @@ le dépôt Git : variable d'environnement MAL_CLIENT_ID, ou fichier data/cle_mal
 Une œuvre = une série entière : "Attack on Titan" regroupe toutes ses saisons, et tous leurs titres sont
 acceptés comme réponse. On garde les CIBLE séries les plus populaires, sans filtre de genre ni de format
 (séries, films, OVA...) : c'est le classement de MyAnimeList, rang d'une série = rang de sa partie la plus
-populaire. Seuls les animés pour adultes manquent : l'API de MyAnimeList ne les donne pas dans son classement.
+populaire. Par défaut, l'API de MyAnimeList cache les animés marqués "nsfw" (Kill la Kill, Mushoku Tensei,
+Suzume...) : on les demande (nsfw=true), et on n'écarte que les animés pour adultes (nsfw "black", hentai).
 
 Les résumés sont ceux de MyAnimeList, en anglais (colonne resume_en) ; traduire_resumes.py remplit la
 colonne resume en français. Tant qu'un résumé n'est pas traduit, le site affiche l'anglais.
@@ -105,7 +106,8 @@ def classement_mal(cle):
     animes = []
     for offset in range(0, A_RECUPERER, 500):
         donnees = requete("GET", URL_MAL, headers={"X-MAL-CLIENT-ID": cle}, params={
-            "ranking_type": "bypopularity", "limit": 500, "offset": offset, "fields": CHAMPS_MAL})
+            "ranking_type": "bypopularity", "limit": 500, "offset": offset, "fields": CHAMPS_MAL,
+            "nsfw": "true"})
         animes += [d["node"] for d in donnees["data"]]
         print(f"MyAnimeList : {len(animes)} entrées")
         time.sleep(1)
@@ -218,8 +220,8 @@ def genres_mal(a):
 
 
 def est_gardable(a):
-    """Entrée utilisable dans le jeu : il faut une affiche et une date."""
-    return bool(a.get("main_picture") and a.get("start_date"))
+    """Entrée utilisable dans le jeu : une affiche, une date, et pas un animé pour adultes."""
+    return bool(a.get("main_picture") and a.get("start_date")) and a.get("nsfw") != "black"
 
 
 def nettoyer_resume(texte):
@@ -241,7 +243,7 @@ def preparer(animes, liens):
     for groupe in series(animes, liens):
         candidats = [a for a in groupe if est_gardable(a)]
         plus_connu = max(groupe, key=lambda c: c["num_list_users"])
-        if not candidats:
+        if not candidats or plus_connu.get("nsfw") == "black":
             continue
         rang_format = lambda c: FORMATS_PREFERES.index(c["media_type"]) if c["media_type"] in FORMATS_PREFERES else 9
         a = min(candidats, key=lambda c: (rang_format(c), bool(saison.search(titre_de(c))),
