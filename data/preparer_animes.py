@@ -15,7 +15,7 @@ Les résumés sont ceux de MyAnimeList, en anglais (colonne resume_en) ; traduir
 colonne resume en français. Tant qu'un résumé n'est pas traduit, le site affiche l'anglais.
 
 Utilisation (Python 3 + pandas + requests), depuis le dossier data/ :
-  python preparer_animes.py            (environ 20 minutes la première fois)
+  python preparer_animes.py            (environ 25 minutes la première fois)
   python traduire_resumes.py <dossier du modèle> animes.csv.gz   (résumés pas encore traduits)
   python ajouter_alias.py              (surnoms des fans et de Wikidata)
 Puis npm run dev pour voir le résultat.
@@ -32,7 +32,7 @@ FICHIER = "animes.csv.gz"
 URL_MAL = "https://api.myanimelist.net/v2/anime/ranking"
 CHAMPS_MAL = "alternative_titles,start_date,synopsis,mean,num_list_users,media_type,genres,studios,nsfw,rating"
 URL_DETAIL = "https://api.myanimelist.net/v2/anime/{}"
-PAUSE = 0.35            # secondes entre deux requêtes de détail, pour ne pas surcharger MyAnimeList
+PAUSE = 0.5             # secondes entre deux requêtes de détail, pour ne pas surcharger MyAnimeList
 CACHE_LIENS = os.path.join("tmp", "liens_mal.json")
 
 # Genres et thèmes MyAnimeList -> genres de Qulture (mêmes noms que pour les films et les jeux)
@@ -75,9 +75,16 @@ def cle_mal():
 
 
 def requete(methode, url, **options):
-    """Requête HTTP qui réessaie si le site demande d'attendre (429) ou a un souci passager (5xx)."""
-    for essai in range(6):
-        r = requests.request(methode, url, timeout=60, **options)
+    """Requête HTTP qui réessaie si le site demande d'attendre (429), a un souci passager (5xx), ou si la
+    connexion est coupée ou trop lente (le site ferme parfois la connexion quand on va trop vite)."""
+    for essai in range(8):
+        try:
+            r = requests.request(methode, url, timeout=30, **options)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            attente = 5 * 2 ** min(essai, 4)                  # 5 s, 10 s, 20 s, 40 s, 80 s...
+            print(f"  connexion coupée, nouvel essai dans {attente} s", flush=True)
+            time.sleep(attente)
+            continue
         if r.status_code == 429:
             time.sleep(int(r.headers.get("Retry-After", 30)) + 1)
             continue
@@ -116,15 +123,22 @@ def liens_mal(ids_mal, cle):
         with open(CACHE_LIENS, encoding="utf-8") as f:
             liens = {int(k): v for k, v in json.load(f).items()}
     a_faire = [i for i in ids_mal if i not in liens]
-    for n, id_mal in enumerate(a_faire, 1):
-        donnees = requete("GET", URL_DETAIL.format(id_mal), headers={"X-MAL-CLIENT-ID": cle},
-                          params={"fields": "related_anime"})
-        liens[id_mal] = [(r["relation_type"], r["node"]["id"]) for r in donnees.get("related_anime") or []]
-        if n % 100 == 0 or n == len(a_faire):
-            print(f"Liens entre saisons : {n} / {len(a_faire)}", flush=True)
-            with open(CACHE_LIENS, "w", encoding="utf-8") as f:
-                json.dump(liens, f)
-        time.sleep(PAUSE)
+
+    def sauver():
+        with open(CACHE_LIENS, "w", encoding="utf-8") as f:
+            json.dump(liens, f)
+
+    try:
+        for n, id_mal in enumerate(a_faire, 1):
+            donnees = requete("GET", URL_DETAIL.format(id_mal), headers={"X-MAL-CLIENT-ID": cle},
+                              params={"fields": "related_anime"})
+            liens[id_mal] = [(r["relation_type"], r["node"]["id"]) for r in donnees.get("related_anime") or []]
+            if n % 100 == 0 or n == len(a_faire):
+                print(f"Liens entre saisons : {n} / {len(a_faire)}", flush=True)
+                sauver()
+            time.sleep(PAUSE)
+    finally:
+        sauver()   # même si le script s'arrête (erreur, Ctrl+C) : relancer reprend ici
     return liens
 
 
