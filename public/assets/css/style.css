@@ -1245,3 +1245,32 @@ h1 {
   margin-top: 0.25rem;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Comptes (connexion, inscription, Mon compte) ---------- */
+
+.carte-compte {
+  max-width: 28rem;
+  border-radius: var(--bs-border-radius-lg);
+}
+.compte {
+  max-width: 60rem;
+}
+/* "ou" entre les boutons Google / Discord / Twitch et le formulaire */
+.separateur-ou {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.separateur-ou::before,
+.separateur-ou::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--bs-border-color);
+}
+/* Pseudo du joueur connecté dans le menu : coupé s'il est long */
+.lien-compte {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

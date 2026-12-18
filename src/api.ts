@@ -5,11 +5,13 @@
 //   GET  /api/manche/image   image de la manche en cours (solo)
 
 import { type Context, Hono } from "hono";
+import { type Variables, comptes } from "./comptes/session";
 import { details, type Env } from "./details";
+import { CATEGORIES, INDEX } from "./donnees";
 import { type Issue, ecrire_partie, lire_partie, ouverte, points, temps_reponse } from "./partie";
 import { verifier_reponse } from "./validation/catalogue";
 
-export const api = new Hono<{ Bindings: Env }>();
+export const api = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const ISSUES: Issue[] = ["gagne", "perdu", "temps"];
 const arrondi = (secondes: number) => Math.round(secondes * 10) / 10;
@@ -70,6 +72,9 @@ api.post("/resultat", async (c) => {
     manche.temps = Number.isFinite(temps) ? arrondi(Math.min(Math.max(temps, 0), 600)) : 0;
   }
   await ecrire_partie(c, partie);
+  // Statistiques du joueur (page Profil)
+  await comptes(c.env).enregistrer_manche(partie.compte, CATEGORIES[INDEX.categorie[manche.id - 1]], issue === "gagne",
+    issue === "gagne" ? manche.temps : null, manche.points, false);
   return c.json({ ok: true });
 });
 

@@ -21,6 +21,7 @@ import { details, type Env } from "../details";
 import { traducteur } from "../i18n";
 import { miniature } from "../pages/fin";
 import { autres_titres, nom_categorie, nom_createurs, resume_oeuvre, source_oeuvre, texte_autres_titres } from "../pages/oeuvre";
+import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
   type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, lancer, manche_actuelle, mettre_a_jour,
@@ -201,8 +202,39 @@ export class SalonDO extends DurableObject<Env> {
   }
 
   private async apres_changement() {
+    this.noter_stats();
     await this.sauver();
     await this.diffuser();
+  }
+
+  // Statistiques des joueurs (page Profil) : chaque manche finie, puis la partie finie, une seule fois.
+  // Le jeton d'un joueur est "compte-<numéro du compte>" (donné par le worker, voir index.ts).
+  private noter_stats() {
+    const etat = this.etat;
+    if (!etat || (etat.phase !== "resultat" && etat.phase !== "fin")) return;
+    const stub = this.env.COMPTES.get(this.env.COMPTES.idFromName("comptes"));
+    const compte = (jeton: string) => Number(/^compte-(\d+)$/.exec(jeton)?.[1] ?? NaN);
+    const a_joue = (id: string, m: { essais: Record<string, unknown> }) => id in m.essais;
+    while (etat.notees < etat.manches.length) {
+      const m = etat.manches[etat.notees];
+      const categorie = CATEGORIES[INDEX.categorie[m.id - 1]];
+      for (const j of etat.joueurs) {
+        // Compte pour ceux qui étaient là (connectés, ou qui ont répondu)
+        if (!Number.isFinite(compte(j.jeton)) || !(j.connecte || a_joue(j.id, m))) continue;
+        const e = m.essais[j.id];
+        this.ctx.waitUntil(stub.enregistrer_manche(compte(j.jeton), categorie, Boolean(e?.trouve), e?.trouve ? e.temps : null, e?.points ?? 0, true));
+      }
+      etat.notees++;
+    }
+    if (etat.phase === "fin" && !etat.partie_notee) {
+      etat.partie_notee = true;
+      for (const j of etat.joueurs) {
+        const jouees = etat.manches.filter((m) => a_joue(j.id, m) || j.connecte);
+        if (!Number.isFinite(compte(j.jeton)) || jouees.length === 0) continue;
+        const trouvees = etat.manches.filter((m) => m.essais[j.id]?.trouve).length;
+        this.ctx.waitUntil(stub.enregistrer_partie(compte(j.jeton), j.score, trouvees, etat.manches.length, true));
+      }
+    }
   }
 
   // Envoie à chaque joueur connecté sa vue du salon (avec la fiche de l'œuvre une fois la manche finie)

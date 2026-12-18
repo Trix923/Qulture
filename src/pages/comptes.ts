@@ -1,0 +1,185 @@
+// Pages des comptes : connexion, inscription, choix du pseudo (après Google / Discord / Twitch), Mon compte.
+import type { Fournisseur } from "../comptes/logique";
+import { MDP_MIN, PSEUDO_MAX, PSEUDO_MIN } from "../comptes/logique";
+import { nom_fournisseur } from "../comptes/oauth";
+import type { Traduire } from "../i18n";
+import { esc } from "./layout";
+
+const alerte = (t: Traduire, erreur: string | null, type = "warning") =>
+  erreur ? `<div class="alert alert-${type}" role="alert">${t("compte.erreur." + erreur)}</div>` : "";
+
+const champ_pseudo = (t: Traduire, valeur = "") => `
+          <label class="form-label fw-bold" for="pseudo">${t("compte.pseudo")}</label>
+          <input type="text" class="form-control form-control-lg" id="pseudo" name="pseudo" value="${esc(valeur)}"
+                 minlength="${PSEUDO_MIN}" maxlength="${PSEUDO_MAX}" autocomplete="nickname" required>
+          <p class="form-text mb-3">${t("compte.pseudo_aide", { min: PSEUDO_MIN, max: PSEUDO_MAX })}</p>`;
+
+// Boutons "Continuer avec Google / Discord / Twitch" (seulement les services configurés)
+function boutons_fournisseurs(t: Traduire, fournisseurs: Fournisseur[], retour: string): string {
+  if (fournisseurs.length === 0) return "";
+  return `
+        <div class="d-grid gap-2 mb-3">${fournisseurs.map((f) => `
+          <a class="btn btn-contour btn-lg bouton-fournisseur bouton-${f}" href="/connexion/${f}?retour=${encodeURIComponent(retour)}">
+            ${t("compte.continuer_avec", { service: nom_fournisseur(f) })}
+          </a>`).join("")}
+        </div>
+        <div class="separateur-ou text-body-secondary small mb-3"><span>${t("compte.ou")}</span></div>`;
+}
+
+const cadre_carte = (contenu: string) => `
+<section class="hero py-5">
+  <div class="container">
+    <div class="card carte-compte mx-auto">
+      <div class="card-body p-4">${contenu}
+      </div>
+    </div>
+  </div>
+</section>
+`;
+
+export interface InfosConnexion {
+  erreur: string | null;
+  email: string;
+  retour: string;
+  fournisseurs: Fournisseur[];
+}
+
+export const page_connexion = (t: Traduire, { erreur, email, retour, fournisseurs }: InfosConnexion) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.connexion_titre")}</h1>
+        <p class="text-body-secondary mb-4">${t("compte.connexion_sous_titre")}</p>
+        ${alerte(t, erreur)}
+        ${boutons_fournisseurs(t, fournisseurs, retour)}
+        <form method="post" action="/connexion">
+          <input type="hidden" name="retour" value="${esc(retour)}">
+          <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
+          <input type="email" class="form-control form-control-lg mb-3" id="email" name="email" value="${esc(email)}" autocomplete="email" required>
+          <label class="form-label fw-bold" for="mdp">${t("compte.mdp")}</label>
+          <input type="password" class="form-control form-control-lg mb-4" id="mdp" name="mdp" autocomplete="current-password" required>
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.se_connecter")}</button>
+        </form>
+        <p class="text-center mt-4 mb-0">${t("compte.pas_de_compte")} <a href="/inscription?retour=${encodeURIComponent(retour)}">${t("compte.creer_compte")}</a></p>`);
+
+export const page_inscription = (t: Traduire, { erreur, email, retour, fournisseurs, pseudo }: InfosConnexion & { pseudo: string }) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.inscription_titre")}</h1>
+        <p class="text-body-secondary mb-4">${t("compte.inscription_sous_titre")}</p>
+        ${alerte(t, erreur)}
+        ${boutons_fournisseurs(t, fournisseurs, retour)}
+        <form method="post" action="/inscription">
+          <input type="hidden" name="retour" value="${esc(retour)}">
+          ${champ_pseudo(t, pseudo)}
+          <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
+          <input type="email" class="form-control form-control-lg mb-3" id="email" name="email" value="${esc(email)}" autocomplete="email" required>
+          <label class="form-label fw-bold" for="mdp">${t("compte.mdp")}</label>
+          <input type="password" class="form-control form-control-lg" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
+          <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
+          <label class="form-label fw-bold" for="mdp2">${t("compte.mdp_confirmation")}</label>
+          <input type="password" class="form-control form-control-lg mb-3" id="mdp2" name="mdp2" minlength="${MDP_MIN}" autocomplete="new-password" required>
+          <p class="small text-body-secondary mb-4">${t("compte.sans_email")}</p>
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.creer_compte")}</button>
+        </form>
+        <p class="text-center mt-4 mb-0">${t("compte.deja_compte")} <a href="/connexion?retour=${encodeURIComponent(retour)}">${t("compte.se_connecter")}</a></p>`);
+
+// Première connexion avec Google / Discord / Twitch : il reste à choisir un pseudo
+export const page_choix_pseudo = (t: Traduire, { erreur, pseudo, fournisseur }: { erreur: string | null; pseudo: string; fournisseur: Fournisseur }) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.bienvenue")}</h1>
+        <p class="text-body-secondary mb-4">${t("compte.choix_pseudo", { service: nom_fournisseur(fournisseur) })}</p>
+        ${alerte(t, erreur)}
+        <form method="post" action="/inscription/pseudo">
+          ${champ_pseudo(t, pseudo)}
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.creer_compte")}</button>
+        </form>
+        <p class="text-center mt-4 mb-0"><a href="/connexion">${t("compte.annuler")}</a></p>`);
+
+export interface InfosCompte {
+  pseudo: string;
+  email: string | null;
+  a_mdp: boolean;
+  lies: Fournisseur[];
+  disponibles: Fournisseur[];
+  message: string | null;     // "pseudo", "mdp", "lie", "delie" : action réussie
+  erreur: string | null;
+}
+
+export function page_compte(t: Traduire, i: InfosCompte): string {
+  const lignes_services = i.disponibles.map((f) => {
+    const lie = i.lies.includes(f);
+    return `
+          <li class="list-group-item d-flex align-items-center gap-2">
+            <span class="fw-bold">${nom_fournisseur(f)}</span>
+            <span class="small text-body-secondary">${t(lie ? "compte.lie" : "compte.non_lie")}</span>
+            ${lie
+              ? `<form method="post" action="/compte/delier/${f}" class="ms-auto"><button type="submit" class="btn btn-sm btn-contour">${t("compte.delier")}</button></form>`
+              : `<a class="btn btn-sm btn-contour ms-auto" href="/connexion/${f}?lier=1">${t("compte.lier")}</a>`}
+          </li>`;
+  }).join("");
+
+  return `
+<section class="hero py-5">
+  <div class="container compte">
+    <h1 class="fw-bold mb-1">${t("compte.titre")}</h1>
+    <p class="text-body-secondary mb-4">${t("compte.sous_titre", { pseudo: esc(i.pseudo) })}</p>
+    ${i.message ? `<div class="alert alert-success" role="status">${t("compte.ok." + i.message)}</div>` : ""}
+    ${alerte(t, i.erreur)}
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-3">${t("compte.pseudo")}</h2>
+          <form method="post" action="/compte/pseudo">
+            ${champ_pseudo(t, i.pseudo)}
+            <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
+          </form>
+        </div></div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-3">${t(i.a_mdp ? "compte.changer_mdp" : "compte.ajouter_mdp")}</h2>
+          ${i.email ? `<p class="small text-body-secondary">${t("compte.ton_email", { email: esc(i.email) })}</p>` : `<p class="small text-body-secondary">${t("compte.ajouter_mdp_aide")}</p>`}
+          <form method="post" action="/compte/mdp">
+            ${i.email ? "" : `
+            <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
+            <input type="email" class="form-control mb-3" id="email" name="email" autocomplete="email" required>`}
+            ${i.a_mdp ? `
+            <label class="form-label fw-bold" for="ancien">${t("compte.ancien_mdp")}</label>
+            <input type="password" class="form-control mb-3" id="ancien" name="ancien" autocomplete="current-password" required>` : ""}
+            <label class="form-label fw-bold" for="mdp">${t("compte.nouveau_mdp")}</label>
+            <input type="password" class="form-control" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
+            <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
+            <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
+          </form>
+        </div></div>
+      </div>
+
+      ${i.disponibles.length > 0 ? `
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-1">${t("compte.services")}</h2>
+          <p class="small text-body-secondary mb-3">${t("compte.services_aide")}</p>
+          <ul class="list-group">${lignes_services}
+          </ul>
+        </div></div>
+      </div>` : ""}
+
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-3">${t("compte.session")}</h2>
+          <form method="post" action="/deconnexion" class="mb-4">
+            <button type="submit" class="btn btn-contour">${t("compte.se_deconnecter")}</button>
+          </form>
+          <h2 class="h5 fw-bold mb-2 text-danger-emphasis">${t("compte.supprimer_titre")}</h2>
+          <p class="small text-body-secondary">${t("compte.supprimer_aide")}</p>
+          <form method="post" action="/compte/supprimer">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="confirmer" name="confirmer" value="1" required>
+              <label class="form-check-label" for="confirmer">${t("compte.supprimer_confirmer")}</label>
+            </div>
+            <button type="submit" class="btn btn-danger">${t("compte.supprimer")}</button>
+          </form>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+`;
+}

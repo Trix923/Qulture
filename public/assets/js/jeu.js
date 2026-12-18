@@ -148,16 +148,7 @@ function enregistrer_resultat(issue, gain, t) {
     donnees.append("points", gain);
     donnees.append("temps", t.toFixed(1));
 
-    // Statistiques du joueur (page Profil), gardées dans le navigateur par stats.js
-    if (typeof QultureStats !== "undefined") {
-        // 1re manche : on repart d'une partie vide (une partie abandonnée en cours de route ne doit pas
-        // s'ajouter au score de celle-ci)
-        if (canvas.dataset.manche === "1") {
-            QultureStats.nouvellePartie();
-        }
-        QultureStats.enregistrerManche(canvas.dataset.categorie, issue === "gagne", t, gain);
-    }
-
+    // Les statistiques du joueur (page Profil) sont enregistrées par le serveur avec le résultat
     const lien = document.getElementById("lien-suivant");
     fetch("/api/resultat", { method: "POST", body: donnees })
         .catch(function () {})   // en cas d'erreur réseau, on laisse quand même continuer

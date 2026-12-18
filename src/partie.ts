@@ -33,6 +33,8 @@ export interface Manche {
 
 export interface Partie {
   version: string;           // version des données : une partie commencée avec d'autres données est abandonnée
+  compte: number;            // joueur connecté (un autre compte sur le même navigateur ne la reprend pas)
+  notee?: boolean;           // déjà comptée dans les statistiques du joueur (écran de fin)
   filtres: string;           // réglages de la partie ("type=film&niveau=connu&..."), pour rejouer avec les mêmes
   manches: Manche[];
 }
@@ -73,7 +75,8 @@ export async function lire_partie(c: Context): Promise<Partie | null> {
     const [iv, donnees] = valeur.split(".").map(de_base64);
     const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await cle(secret_de(c)), donnees);
     const partie = JSON.parse(decodeur.decode(clair)) as Partie;
-    return partie.version === INDEX.version ? partie : null;
+    const joueur = c.get("joueur") as { id: number } | null | undefined;
+    return partie.version === INDEX.version && partie.compte === joueur?.id ? partie : null;
   } catch {
     return null;   // cookie modifié, ou chiffré avec une autre clé : pas de partie
   }
@@ -90,8 +93,8 @@ export async function ecrire_partie(c: Context, partie: Partie) {
 
 // ---------- Règles ----------
 
-export function nouvelle_partie(filtres: string): Partie {
-  return { version: INDEX.version, filtres, manches: [] };
+export function nouvelle_partie(filtres: string, compte: number): Partie {
+  return { version: INDEX.version, compte, filtres, manches: [] };
 }
 
 export function nouvelle_manche(id: number, maintenant: number): Manche {

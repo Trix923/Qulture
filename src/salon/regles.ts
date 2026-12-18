@@ -61,6 +61,8 @@ export interface EtatSalon {
   echeance: number | null;   // prochaine étape automatique (fin de manche, manche suivante)
   controle: number | null;   // revérifier si tout le monde a fini (après le départ d'un joueur)
   activite: number;       // dernière action d'un joueur
+  notees: number;         // manches déjà comptées dans les statistiques des joueurs (voir objet.ts)
+  partie_notee: boolean;  // partie déjà comptée
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -68,7 +70,7 @@ export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: str
 export function creer_salon(code: string, maintenant: number): EtatSalon {
   return {
     version: INDEX.version, code, phase: "attente", hote: null, joueurs: [], filtres: `type=${CATEGORIES_PRESENTES[0]}&niveau=grand_public`,
-    manches: [], echeance: null, controle: null, activite: maintenant,
+    manches: [], echeance: null, controle: null, activite: maintenant, notees: 0, partie_notee: false,
   };
 }
 
@@ -85,6 +87,8 @@ function revenir_attente(etat: EtatSalon) {
   etat.manches = [];
   etat.echeance = null;
   etat.controle = null;
+  etat.notees = 0;
+  etat.partie_notee = false;
   for (const j of etat.joueurs) j.score = 0;
   etat.joueurs = etat.joueurs.filter((j) => j.connecte);
   choisir_hote(etat);

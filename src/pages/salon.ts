@@ -3,14 +3,9 @@
 //   /salon/CODE    le salon : salle d'attente, manches, classement final. Tout est mis à jour par
 //                  assets/js/salon.js à partir des messages du serveur (WebSocket, voir src/salon/objet.ts).
 import type { Traduire } from "../i18n";
-import { MAX_JOUEURS, LONGUEUR_PSEUDO } from "../salon/regles";
+import { MAX_JOUEURS } from "../salon/regles";
 import { esc } from "./layout";
 import { champs_reglages } from "./mode";
-
-const champ_pseudo = (t: Traduire, id: string) => `
-          <label class="form-label fw-bold" for="${id}">${t("salons.pseudo")}</label>
-          <input type="text" class="form-control form-control-lg mb-3 champ-pseudo" id="${id}"
-                 maxlength="${LONGUEUR_PSEUDO}" autocomplete="nickname" required>`;
 
 export function page_salons(t: Traduire, erreur: string | null): string {
   return `
@@ -27,7 +22,6 @@ export function page_salons(t: Traduire, erreur: string | null): string {
         <form class="card h-100 carte-salon" action="/salon/creer" method="post" id="form-creer">
           <div class="card-body d-flex flex-column">
             <h2 class="h4 fw-bold mb-3">${t("salons.creer_titre")}</h2>
-            ${champ_pseudo(t, "pseudo-creer")}
             <p class="small text-body-secondary">${t("salons.creer_aide")}</p>
             <button type="submit" class="btn btn-primary btn-lg w-100 mt-auto btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salons.creer")}</button>
           </div>
@@ -37,7 +31,6 @@ export function page_salons(t: Traduire, erreur: string | null): string {
         <form class="card h-100 carte-salon" action="/salon/rejoindre" method="get" id="form-rejoindre">
           <div class="card-body d-flex flex-column">
             <h2 class="h4 fw-bold mb-3">${t("salons.rejoindre_titre")}</h2>
-            ${champ_pseudo(t, "pseudo-rejoindre")}
             <label class="form-label fw-bold" for="code-salon">${t("salons.code")}</label>
             <input type="text" class="form-control form-control-lg mb-2 code-saisie" id="code-salon" name="code"
                    maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
@@ -62,17 +55,6 @@ export function page_salon(t: Traduire, code: string): string {
     <div id="ecran-connexion" class="ecran text-center py-5">
       <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
       <p class="text-body-secondary" id="texte-connexion">${t("salon.connexion")}</p>
-    </div>
-
-    <!-- Choix du pseudo (première visite) -->
-    <div id="ecran-pseudo" class="ecran d-none">
-      <form id="form-pseudo" class="card carte-salon mx-auto" style="max-width: 28rem;">
-        <div class="card-body">
-          <h1 class="h4 fw-bold mb-3">${t("salon.pseudo_titre", { code: esc(code) })}</h1>
-          ${champ_pseudo(t, "pseudo-salon")}
-          <button type="submit" class="btn btn-primary btn-lg w-100">${t("salon.entrer")}</button>
-        </div>
-      </form>
     </div>
 
     <!-- Erreur (salon introuvable, plein...) -->

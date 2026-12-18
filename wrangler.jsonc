@@ -15,8 +15,15 @@
   // Salons multijoueur : un Durable Object par salon (src/salon/objet.ts), stockage SQLite (offert dans
   // l'offre gratuite de Cloudflare)
   "durable_objects": {
-    "bindings": [{ "name": "SALONS", "class_name": "SalonDO" }]
+    "bindings": [
+      { "name": "SALONS", "class_name": "SalonDO" },
+      // Comptes des joueurs : un seul Durable Object, avec sa base SQLite (src/comptes/objet.ts)
+      { "name": "COMPTES", "class_name": "ComptesDO" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SalonDO"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SalonDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["ComptesDO"] }
+  ],
   "observability": { "enabled": true }
 }

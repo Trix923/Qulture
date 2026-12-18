@@ -1,5 +1,6 @@
 // Cadre commun des pages : <head>, barre de navigation, pied de page avec les crédits, scripts.
 
+import type { Joueur } from "../comptes/logique";
 import { textes_js, type Traduire } from "../i18n";
 import type { Langue } from "../types";
 import assets from "../generated/assets.json";
@@ -25,6 +26,7 @@ export interface Cadre {
   url: URL;                     // adresse de la page, pour la pastille FR / EN
   scripts?: string[];           // scripts de la page (dans assets/js)
   nonce: string;                // autorise le script écrit dans la page (politique de sécurité, voir index.ts)
+  joueur?: Joueur | null;       // joueur connecté (menu : son pseudo, sinon "Connexion")
   contenu: string;              // HTML de la page
 }
 
@@ -36,7 +38,7 @@ const LIENS: [Page, string, string][] = [
   ["profil", "/profil", "nav.profil"],
 ];
 
-export function cadre({ t, langue, titre, page, url, scripts = [], nonce, contenu }: Cadre): string {
+export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur = null, contenu }: Cadre): string {
   const autre = langue === "fr" ? "en" : "fr";
   // Pastille FR / EN : la même page, avec ?lang=... (les autres paramètres sont gardés)
   const params = new URLSearchParams(url.search);
@@ -110,6 +112,10 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, conten
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+          <!-- Compte : pseudo du joueur connecté (vers Mon compte), sinon bouton de connexion -->
+          ${joueur
+            ? `<a class="btn btn-sm btn-contour lien-compte" href="/compte" title="${t("nav.mon_compte")}">${esc(joueur.pseudo)}</a>`
+            : `<a class="btn btn-sm btn-primary" href="/connexion">${t("nav.connexion")}</a>`}
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">

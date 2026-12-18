@@ -17,18 +17,7 @@
     const VIES = 3;
     const DUREE_REVELATION = 1.5;   // fin de manche : temps pour dépixelliser ce qui reste (en s)
 
-    // ---------- Identité du joueur ----------
-    // Le jeton reste dans le navigateur : en revenant (page rechargée, connexion coupée), on retrouve sa
-    // place et son score. Le pseudo est celui choisi sur la page /salon (ou ici, à la première visite).
-    function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
-    function ecrire(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) {} }
-    let jeton = lire("qulture_jeton");
-    if (!jeton || !/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) {
-        jeton = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)),
-            function (n) { return n.toString(16).padStart(2, "0"); }).join(""));
-        ecrire("qulture_jeton", jeton);
-    }
-    let pseudo = (lire("qulture_pseudo") || "").trim();
+    // Le joueur est celui du compte connecté : le serveur connaît son identité et son pseudo (cookie de session)
 
     // ---------- Écrans ----------
     const $ = function (id) { return document.getElementById(id); };
@@ -52,7 +41,7 @@
 
     function connecter() {
         const protocole = location.protocol === "https:" ? "wss://" : "ws://";
-        const params = new URLSearchParams({ jeton: jeton, pseudo: pseudo, lang: QULTURE_LANGUE });
+        const params = new URLSearchParams({ lang: QULTURE_LANGUE });
         ws = new WebSocket(protocole + location.host + "/salon/" + CODE + "/ws?" + params.toString());
         decalage = null;
         ws.onopen = function () { essais = 0; };
@@ -76,7 +65,7 @@
     // Garde la connexion ouverte (certains réseaux coupent une connexion silencieuse)
     setInterval(function () { envoyer({ type: "ping" }); }, 30000);
 
-    const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton"];
+    const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton", "pseudo"];
     function recevoir(message) {
         if (message.type === "etat") {
             // Heure du serveur : le message met un peu de temps à arriver, l'écart le plus grand est le plus juste
@@ -94,11 +83,7 @@
     }
 
     function recevoir_erreur(erreur) {
-        if (erreur === "pseudo") {
-            arret = true;
-            if (ws) ws.close();
-            demander_pseudo();
-        } else if (ERREURS_DEFINITIVES.indexOf(erreur) !== -1) {
+        if (ERREURS_DEFINITIVES.indexOf(erreur) !== -1) {
             arret = true;
             arreter_manche();
             texte($("texte-erreur"), T("salon.erreur." + erreur));
@@ -110,24 +95,6 @@
         }
         // Les autres refus (réponse arrivée après la fin, pas l'hôte...) ne demandent rien
     }
-
-    // ---------- Pseudo ----------
-    function demander_pseudo() {
-        montrer("ecran-pseudo");
-        const champ = $("pseudo-salon");
-        champ.value = pseudo;
-        champ.focus();
-    }
-    $("form-pseudo").addEventListener("submit", function (e) {
-        e.preventDefault();
-        const valeur = $("pseudo-salon").value.trim();
-        if (!valeur) return;
-        pseudo = valeur;
-        ecrire("qulture_pseudo", pseudo);
-        arret = false;
-        montrer("ecran-connexion");
-        connecter();
-    });
 
     // ---------- Joueurs ----------
     const moi = function () { return etat.joueurs.find(function (j) { return j.id === etat.toi; }); };
@@ -548,6 +515,5 @@
     $("bouton-reglages").addEventListener("click", function () { fin_affichee = false; reglages_recus = false; envoyer({ type: "attente" }); });
 
     // ---------- C'est parti ----------
-    if (pseudo) connecter();
-    else demander_pseudo();
+    connecter();
 })();

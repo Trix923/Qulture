@@ -5,6 +5,7 @@ A web quiz where movie, TV series, video game and anime covers slowly depixelate
 - Movies and TV series (TMDB), video games, anime (MyAnimeList): the most popular of each, by level
 - 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round
 - Multiplayer: create a room, share its link or 4-letter code, up to 8 players guess the same images live
+- Player accounts (email and password, or Google / Discord / Twitch): stats follow the player on every device
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones
 
@@ -22,6 +23,7 @@ src/               the server (TypeScript, Hono framework)
   index.ts         pages and routes
   api.ts           game API (start of a round, answer check, result, image)
   salon/           multiplayer: room rules (regles.ts) and the Durable Object that runs a room (objet.ts)
+  comptes/         accounts: rules and storage (logique.ts, objet.ts), sessions, Google / Discord / Twitch login
   pages/           HTML of each page
   validation/      answer checking (typos, acronyms, numbered titles...)
   partie.ts        game in progress (encrypted cookie) and its rules: timing, points, end of rounds
@@ -37,10 +39,15 @@ test/              tests (answer checking, game rules, multiplayer rules)
   server so its address does not give the title away.
 - **Points are computed by the server** from the time it measured, so they cannot be faked from the browser.
   Reloading the page resumes the round where it was (same timer, same lives).
-- **The game in progress lives in a cookie** encrypted with AES-GCM: no database, nothing stored about players.
+- **The game in progress lives in a cookie** encrypted with AES-GCM.
+- **Accounts** are needed to play. They live in one Durable Object with its SQLite database: passwords hashed
+  with PBKDF2 (100,000 iterations), sessions stored as SHA-256 hashes of a random token kept in an HttpOnly
+  cookie, login blocked for 15 minutes after 10 wrong passwords, forms only accepted from the site itself.
+  Google / Discord / Twitch only give the account id and name (not the email). No email is sent yet, so a
+  forgotten password can't be reset.
 - **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
   per-page nonce), and images only come from the site and the three data sources.
-- **Player stats** (Profile page) stay in the browser (`localStorage`).
+- **Player stats** (Profile page) are recorded by the server on the account, for solo and multiplayer games.
 - **Multiplayer rooms** are [Durable Objects](https://developers.cloudflare.com/durable-objects/) (one small
   instance per room code, free plan): they keep the room state and the players' WebSocket connections, run the
   rounds on the server clock (everyone sees the same image at the same time), check the answers and count the
@@ -80,6 +87,20 @@ then deployment to Cloudflare. It needs three secrets in the GitHub repository
 | `CLOUDFLARE_ACCOUNT_ID` | [dash.cloudflare.com](https://dash.cloudflare.com) > Workers & Pages: "Account ID" on the right |
 | `CLOUDFLARE_API_TOKEN` | My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
 | `QULTURE_SECRET` | any long random text (key of the game cookie) |
+
+Optional, for "Continue with Google / Discord / Twitch" (a service without keys is simply not offered):
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`,
+`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Each service needs an app with this redirect URL
+(and `http://localhost:8787/connexion/<service>/retour` to test locally):
+`https://qulture.<your-subdomain>.workers.dev/connexion/<service>/retour` (`google`, `discord` or `twitch`).
+
+| Service | Where to create the app |
+|---|---|
+| Google | [console.cloud.google.com](https://console.cloud.google.com) > APIs & Services > Credentials > OAuth client ID (Web application) |
+| Discord | [discord.com/developers/applications](https://discord.com/developers/applications) > New Application > OAuth2 |
+| Twitch | [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) > Register Your Application |
+
+To test them locally, put the same keys in `.dev.vars`.
 
 The site is then at `https://qulture.<your-subdomain>.workers.dev`.
 
