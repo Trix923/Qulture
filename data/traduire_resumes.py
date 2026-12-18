@@ -63,6 +63,14 @@ if __name__ == "__main__":
     original = donnees["resume_en"].fillna("").astype(str).str.strip() != ""
     a_faire = ~deja & original
     donnees["resume"] = donnees["resume"].fillna("").astype(str)
-    donnees.loc[a_faire, "resume"] = traduire(donnees.loc[a_faire, "resume_en"].tolist())
+    traductions = traduire(donnees.loc[a_faire, "resume_en"].tolist())
+    donnees.loc[a_faire, "resume"] = traductions
+    vides = sum(1 for t in traductions if not t.strip())
     donnees.to_csv(fichier, index=False)
-    print(a_faire.sum(), "résumés traduits en", round(time.time() - debut), "s")
+    # Vérification : on relit le fichier écrit
+    relu = pd.read_csv(fichier)
+    manquants = int(((relu["resume"].fillna("").astype(str).str.strip() == "")
+                     & (relu["resume_en"].fillna("").astype(str).str.strip() != "")).sum())
+    print(a_faire.sum(), "résumés traduits en", round(time.time() - debut), "s", f"(pandas {pd.__version__})")
+    if vides or manquants:
+        raise SystemExit(f"Problème : {vides} traductions vides, {manquants} résumés sans français dans {fichier}")
