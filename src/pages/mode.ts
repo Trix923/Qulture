@@ -22,7 +22,8 @@ export const nom_genre = (t: Traduire, id: number) => {
 const cache_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " d-none");
 const desactive_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " disabled");
 
-export function page_mode(t: Traduire): string {
+// Les 4 étapes des réglages (catégorie, popularité, période, genres) : page Mode et salle d'attente multijoueur
+export function champs_reglages(t: Traduire): string {
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
                  value="${cle}"${cle === "grand_public" ? " checked" : ""}>
@@ -71,16 +72,6 @@ export function page_mode(t: Traduire): string {
   const descriptions = Object.fromEntries(NIVEAUX.map((cle) => [cle, t(`niveau.${cle}.description`)]));
 
   return `
-<section class="hero py-5">
-  <div class="container mode">
-    <div class="text-center mb-4">
-      <h1 class="display-6 fw-bold mb-2">${t("mode.titre")}</h1>
-      <p class="text-body-secondary mb-0">${t("mode.sous_titre")}</p>
-    </div>
-
-    <form action="/jeu" method="get" id="form-mode">
-      <input type="hidden" name="nouvelle" value="1">
-
       <!-- 1. Catégorie : films, séries, jeux ou animés -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_type")}</h2>
       <div class="row g-3 mb-4">${CATEGORIES_PRESENTES.map((c, n) => carte_type(c, n === 0)).join("")}
@@ -91,7 +82,7 @@ export function page_mode(t: Traduire): string {
       <div class="d-flex flex-wrap gap-2 mb-2">${niveaux}
       </div>
       <!-- Description du niveau choisi, écrite par mode.js (descriptions de tous les niveaux dans data-descriptions) -->
-      <p class="small text-body-secondary mb-4" id="niveau-description" data-descriptions="${esc(JSON.stringify(descriptions))}"></p>
+      <p class="small text-body-secondary mb-4 niveau-description" data-descriptions="${esc(JSON.stringify(descriptions))}"></p>
 
       <!-- 3. Période -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_periode")}</h2>
@@ -100,7 +91,22 @@ export function page_mode(t: Traduire): string {
 
       <!-- 4. Genres -->
       <h2 class="h5 fw-bold mb-1">${t("mode.etape_genres")}</h2>
-      <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}
+      <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}`;
+}
+
+export function page_mode(t: Traduire): string {
+  return `
+<section class="hero py-5">
+  <div class="container mode">
+    <div class="text-center mb-4">
+      <h1 class="display-6 fw-bold mb-2">${t("mode.titre")}</h1>
+      <p class="text-body-secondary mb-2">${t("mode.sous_titre")}</p>
+      <a href="/salon" class="small">${t("mode.multijoueur")}</a>
+    </div>
+
+    <form action="/jeu" method="get" id="form-mode" class="form-reglages">
+      <input type="hidden" name="nouvelle" value="1">
+${champs_reglages(t)}
 
       <button type="submit" class="btn btn-primary btn-lg w-100 btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("mode.lancer")}</button>
     </form>

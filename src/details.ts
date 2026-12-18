@@ -8,6 +8,7 @@ import type { DetailOeuvre } from "./types";
 export interface Env {
   ASSETS: Fetcher;
   SECRET: string;
+  SALONS: DurableObjectNamespace<import("./salon/objet").SalonDO>;   // un Durable Object par salon multijoueur
 }
 
 // Fichiers déjà lus par cette instance du worker (chaque fichier est petit et ne change pas pour une

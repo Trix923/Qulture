@@ -1,0 +1,196 @@
+// Pages du multijoueur :
+//   /salon         créer un salon ou en rejoindre un avec son code
+//   /salon/CODE    le salon : salle d'attente, manches, classement final. Tout est mis à jour par
+//                  assets/js/salon.js à partir des messages du serveur (WebSocket, voir src/salon/objet.ts).
+import type { Traduire } from "../i18n";
+import { MAX_JOUEURS, LONGUEUR_PSEUDO } from "../salon/regles";
+import { esc } from "./layout";
+import { champs_reglages } from "./mode";
+
+const champ_pseudo = (t: Traduire, id: string) => `
+          <label class="form-label fw-bold" for="${id}">${t("salons.pseudo")}</label>
+          <input type="text" class="form-control form-control-lg mb-3 champ-pseudo" id="${id}"
+                 maxlength="${LONGUEUR_PSEUDO}" autocomplete="nickname" required>`;
+
+export function page_salons(t: Traduire, erreur: string | null): string {
+  return `
+<section class="hero py-5">
+  <div class="container salons">
+    <div class="text-center mb-4">
+      <h1 class="display-6 fw-bold mb-2">${t("salons.titre")}</h1>
+      <p class="text-body-secondary mb-0">${t("salons.sous_titre", { max: MAX_JOUEURS })}</p>
+    </div>
+    ${erreur ? `<div class="alert alert-warning text-center" role="alert">${t("salons.erreur_" + erreur)}</div>` : ""}
+
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <form class="card h-100 carte-salon" action="/salon/creer" method="post" id="form-creer">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h4 fw-bold mb-3">${t("salons.creer_titre")}</h2>
+            ${champ_pseudo(t, "pseudo-creer")}
+            <p class="small text-body-secondary">${t("salons.creer_aide")}</p>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-auto btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salons.creer")}</button>
+          </div>
+        </form>
+      </div>
+      <div class="col-md-6 col-lg-5">
+        <form class="card h-100 carte-salon" action="/salon/rejoindre" method="get" id="form-rejoindre">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h4 fw-bold mb-3">${t("salons.rejoindre_titre")}</h2>
+            ${champ_pseudo(t, "pseudo-rejoindre")}
+            <label class="form-label fw-bold" for="code-salon">${t("salons.code")}</label>
+            <input type="text" class="form-control form-control-lg mb-2 code-saisie" id="code-salon" name="code"
+                   maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+            <p class="small text-body-secondary">${t("salons.code_aide")}</p>
+            <button type="submit" class="btn btn-contour btn-lg w-100 mt-auto">${t("salons.rejoindre")}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+`;
+}
+
+// Le salon : tous les écrans sont dans la page, salon.js montre celui qui correspond à l'état reçu
+export function page_salon(t: Traduire, code: string): string {
+  return `
+<section class="hero py-3 py-md-4">
+  <div class="container salon" id="salon" data-code="${esc(code)}">
+
+    <!-- Connexion en cours / perdue -->
+    <div id="ecran-connexion" class="ecran text-center py-5">
+      <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+      <p class="text-body-secondary" id="texte-connexion">${t("salon.connexion")}</p>
+    </div>
+
+    <!-- Choix du pseudo (première visite) -->
+    <div id="ecran-pseudo" class="ecran d-none">
+      <form id="form-pseudo" class="card carte-salon mx-auto" style="max-width: 28rem;">
+        <div class="card-body">
+          <h1 class="h4 fw-bold mb-3">${t("salon.pseudo_titre", { code: esc(code) })}</h1>
+          ${champ_pseudo(t, "pseudo-salon")}
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("salon.entrer")}</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Erreur (salon introuvable, plein...) -->
+    <div id="ecran-erreur" class="ecran d-none text-center py-5">
+      <h1 class="h3 fw-bold mb-3" id="texte-erreur"></h1>
+      <a href="/salon" class="btn btn-primary btn-lg">${t("salon.retour_salons")}</a>
+    </div>
+
+    <!-- Salle d'attente -->
+    <div id="ecran-attente" class="ecran d-none">
+      <div class="text-center mb-4">
+        <p class="text-body-secondary mb-1">${t("salon.code")}</p>
+        <h1 class="code-salon mb-2">${esc(code)}</h1>
+        <p class="text-body-secondary mb-2">${t("salon.inviter")}</p>
+        <div class="input-group mx-auto lien-salon">
+          <input type="text" class="form-control" id="lien-salon" readonly aria-label="${t("salon.lien")}">
+          <button class="btn btn-contour" type="button" id="bouton-copier">${t("salon.copier")}</button>
+        </div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <h2 class="h5 fw-bold mb-3">${t("salon.joueurs")} <span class="text-body-secondary fw-normal" id="nombre-joueurs"></span></h2>
+          <ul class="list-group liste-joueurs" id="liste-attente"></ul>
+        </div>
+        <div class="col-lg-8">
+          <h2 class="h5 fw-bold mb-1">${t("salon.reglages")}</h2>
+          <p class="small text-body-secondary mb-3" id="aide-reglages">${t("salon.reglages_hote")}</p>
+          <form id="form-salon" class="form-reglages">
+            <fieldset id="champs-salon">
+${champs_reglages(t)}
+            </fieldset>
+          </form>
+          <p class="text-danger small d-none" id="erreur-lancer" role="alert"></p>
+          <button type="button" class="btn btn-primary btn-lg w-100 d-none btn-brillant" id="bouton-lancer"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salon.lancer")}</button>
+          <p class="text-center text-body-secondary fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manche (et résultat de la manche) -->
+    <div id="ecran-jeu" class="ecran d-none">
+      <div class="row g-4">
+        <div class="col-lg-8 jeu">
+          <div class="text-center mb-3" aria-live="polite">
+            <span class="badge text-bg-primary mb-2" id="numero-manche"></span>
+            <h1 class="display-6 fw-bold mb-2" id="titre-manche">${t("jeu.question")}</h1>
+            <p class="text-body-secondary mb-0" id="sous-titre-manche">${t("jeu.sous_titre")}</p>
+          </div>
+          <figure class="ecran-jeu mb-3">
+            <canvas id="canvas-quiz" role="img" aria-label="${t("jeu.image_alt")}"></canvas>
+            <div id="compte-rebours" class="ecran-depart d-none"><span class="compte-rebours" id="chiffre-rebours"></span></div>
+          </figure>
+          <div class="ligne-jeu mb-2">
+            <span id="vies" class="d-flex align-items-center gap-1" role="img"></span>
+            <div class="timer" id="timer" aria-hidden="true">30 s</div>
+            <span class="fs-5 fw-bold ligne-jeu-score">
+              ${t("jeu.score")} <span id="score">0</span>
+              <span id="gain" class="gain" aria-live="polite"></span>
+            </span>
+          </div>
+          <div class="progress mb-3" role="progressbar" aria-label="${t("jeu.temps_restant")}" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+            <div id="barre-temps" class="progress-bar barre-temps" style="width: 100%"></div>
+          </div>
+          <p id="annonce" class="visually-hidden" aria-live="assertive"></p>
+          <form id="form-reponse" class="d-flex gap-2">
+            <input type="text" id="input-reponse" class="form-control form-control-lg" placeholder="${t("jeu.placeholder")}"
+                   autocomplete="off" aria-label="${t("jeu.ta_reponse")}" disabled>
+            <button type="submit" class="btn btn-primary btn-lg" data-son="aucun" disabled>${t("jeu.valider")}</button>
+          </form>
+          <!-- Fin de manche : la réponse, remplie par salon.js -->
+          <div id="fin-manche" class="d-none">
+            <div class="card fiche-oeuvre mb-3">
+              <div class="card-body">
+                <div class="mb-2"><span class="badge text-bg-primary" id="fiche-categorie"></span></div>
+                <h2 class="h4 fw-bold mb-1"><span id="fiche-titre"></span> <span class="fw-normal text-body-secondary" id="fiche-annee"></span></h2>
+                <p class="small text-body-secondary mb-1" id="fiche-autres"></p>
+                <p class="small mb-2" id="fiche-createurs"></p>
+                <p class="card-text text-body-secondary mb-2" id="fiche-resume"></p>
+                <p class="small text-body-secondary fst-italic mb-0" id="fiche-source"></p>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span class="text-body-secondary" id="texte-suivante"></span>
+              <button type="button" class="btn btn-primary ms-auto d-none" id="bouton-passer">${t("salon.manche_suivante")}</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <h2 class="h5 fw-bold mb-3">${t("salon.classement")}</h2>
+          <ol class="list-group list-group-numbered liste-joueurs" id="classement"></ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Classement final -->
+    <div id="ecran-fin" class="ecran d-none">
+      <div class="text-center mb-4">
+        <h1 class="display-6 fw-bold mb-2">${t("salon.fin_titre")}</h1>
+        <p class="fs-5 mb-0" id="texte-gagnant"></p>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <ol class="list-group list-group-numbered liste-joueurs" id="classement-final"></ol>
+          <div class="d-grid gap-2 mt-3">
+            <button type="button" class="btn btn-primary btn-lg d-none" id="bouton-rejouer">${t("salon.rejouer")}</button>
+            <button type="button" class="btn btn-contour d-none" id="bouton-reglages">${t("salon.modifier")}</button>
+            <p class="text-center text-body-secondary d-none" id="attente-hote-fin">${t("salon.attente_hote")}</p>
+            <a href="/salon" class="btn btn-link">${t("salon.quitter")}</a>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <h2 class="h5 fw-bold mb-3">${t("salon.oeuvres")}</h2>
+          <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-2" id="recap-oeuvres"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+`;
+}

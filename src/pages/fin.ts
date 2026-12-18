@@ -7,7 +7,7 @@ import { autres_titres, nom_categorie, nom_createurs, resume_oeuvre, texte_autre
 
 // Petite image pour la liste : version réduite de l'affiche (TMDB : w185 au lieu de w780 ; IGDB : cover_big
 // au lieu de cover_big_2x ; AniList : medium au lieu de large ; MyAnimeList : "1234.jpg" au lieu de "1234l.jpg")
-const miniature = (image: string) => image
+export const miniature = (image: string) => image
   .replace("/w780/", "/w185/")
   .replace("/t_cover_big_2x/", "/t_cover_big/")
   .replace("/cover/large/", "/cover/medium/")

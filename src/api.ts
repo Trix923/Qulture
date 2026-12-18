@@ -2,7 +2,7 @@
 //   POST /api/manche/debut   l'image commence à se dépixelliser (départ du chrono)
 //   POST /api/verifier       vérifie une réponse -> {"bonne": true, "points": 873, "temps": 4.2}
 //   POST /api/resultat       fin de la manche (gagnée, perdue, temps écoulé)
-//   GET  /api/manche/image   image de la manche en cours
+//   GET  /api/manche/image   image de la manche en cours (solo)
 
 import { type Context, Hono } from "hono";
 import { details, type Env } from "./details";
@@ -81,12 +81,22 @@ api.get("/manche/image", async (c) => {
   if (!manche) return c.notFound();
   const oeuvre = (await details(c.env, [manche.id])).get(manche.id);
   if (!oeuvre) return c.notFound();
+  return relayer_image(c, oeuvre.image);
+});
 
+// Relaie une image (gardée dans le cache de Cloudflare), sous une adresse qui ne dit rien de l'œuvre.
+// Aussi utilisé pour les manches multijoueur (index.ts).
+export async function relayer_image(c: Context, adresse: string): Promise<Response> {
   const cache = caches.default;
-  const cle = new Request(oeuvre.image);
+  const cle = new Request(adresse);
   let image = await cache.match(cle);
   if (!image) {
-    const origine = await fetch(oeuvre.image, { headers: { "User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)" } });
+    let origine: Response;
+    try {
+      origine = await fetch(adresse, { headers: { "User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)" } });
+    } catch {
+      return c.body(null, 502);   // site d'origine injoignable : le jeu réessaie une fois, puis passe la manche
+    }
     if (!origine.ok) return c.body(null, 502);
     image = new Response(origine.body, {
       headers: { "Content-Type": origine.headers.get("Content-Type") ?? "image/jpeg", "Cache-Control": "public, max-age=2592000" },
@@ -97,4 +107,4 @@ api.get("/manche/image", async (c) => {
   return new Response(image.body, {
     headers: { "Content-Type": image.headers.get("Content-Type") ?? "image/jpeg", "Cache-Control": "private, no-store" },
   });
-});
+}

@@ -1,9 +1,10 @@
 # Qulture
 
-A web quiz where movie, video game and anime covers slowly depixelate, and you guess the title as fast as you can.
+A web quiz where movie, TV series, video game and anime covers slowly depixelate, and you guess the title as fast as you can.
 
-- 17,041 works: 6,973 movies, 8,832 video games, 1,236 anime
+- Movies and TV series (TMDB), video games, anime (MyAnimeList): the most popular of each, by level
 - 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round
+- Multiplayer: create a room, share its link or 4-letter code, up to 8 players guess the same images live
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones
 
@@ -20,6 +21,7 @@ public/            static files, served directly by Cloudflare
 src/               the server (TypeScript, Hono framework)
   index.ts         pages and routes
   api.ts           game API (start of a round, answer check, result, image)
+  salon/           multiplayer: room rules (regles.ts) and the Durable Object that runs a room (objet.ts)
   pages/           HTML of each page
   validation/      answer checking (typos, acronyms, numbered titles...)
   partie.ts        game in progress (encrypted cookie) and its rules: timing, points, end of rounds
@@ -27,7 +29,7 @@ src/               the server (TypeScript, Hono framework)
   i18n/            texts in French and English
 data/              the works (.csv.gz) and the Python scripts that built them
 scripts/           build-data.ts: turns data/ into what the server uses
-test/              tests (answer checking, game rules)
+test/              tests (answer checking, game rules, multiplayer rules)
 ```
 
 - **Answers are checked by the server**, against every work of the category: an answer must point to the
@@ -39,6 +41,10 @@ test/              tests (answer checking, game rules)
 - **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
   per-page nonce), and images only come from the site and the three data sources.
 - **Player stats** (Profile page) stay in the browser (`localStorage`).
+- **Multiplayer rooms** are [Durable Objects](https://developers.cloudflare.com/durable-objects/) (one small
+  instance per room code, free plan): they keep the room state and the players' WebSocket connections, run the
+  rounds on the server clock (everyone sees the same image at the same time), check the answers and count the
+  points. Connections use hibernation, so an idle room costs nothing; an empty room is deleted after an hour.
 
 ## Run it locally
 
@@ -59,21 +65,28 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | runs the tests (267 answer verdicts that must not change, game rules) |
+| `npm test` | runs the tests (answer verdicts that must not change, game rules, multiplayer rules) |
 | `npm run typecheck` | checks the TypeScript types |
 | `npm run build:data` | rebuilds `src/generated/` and `public/_d/` from `data/*.csv.gz` |
 
 ## Put it online (free)
 
-1. Create a free account on [cloudflare.com](https://dash.cloudflare.com/sign-up).
-2. Log in from the terminal (opens the browser): `npx wrangler login`
-3. Deploy: `npm run deploy`
-4. Give the server its secret key (once, paste a long random text when asked):
-   `npx wrangler secret put SECRET`
+The site is deployed by GitHub Actions (`.github/workflows/deploy.yml`) at every push on `main`: tests first,
+then deployment to Cloudflare. It needs three secrets in the GitHub repository
+(Settings > Secrets and variables > Actions > New repository secret):
 
-The site is then at `https://qulture.<your-account>.workers.dev`. Run `npm run deploy` again after each change.
+| Secret | Where to find it |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | [dash.cloudflare.com](https://dash.cloudflare.com) > Workers & Pages: "Account ID" on the right |
+| `CLOUDFLARE_API_TOKEN` | My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
+| `QULTURE_SECRET` | any long random text (key of the game cookie) |
 
-Free plan limits: 100,000 requests per day for the server (a full game uses about 60), static files unlimited.
+The site is then at `https://qulture.<your-subdomain>.workers.dev`.
+
+To deploy by hand instead: `npx wrangler login`, then `npm run deploy`, and once `npx wrangler secret put SECRET`.
+
+Free plan limits: 100,000 requests per day for the server (a full game uses about 60), static files unlimited;
+Durable Objects (multiplayer): 100,000 requests per day, a WebSocket message counting as 1/20 of a request.
 
 ## Credits
 

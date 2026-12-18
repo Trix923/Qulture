@@ -15,7 +15,7 @@ export function esc(texte: string | number | null | undefined): string {
 // et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
 
-export type Page = "accueil" | "mode" | "faq" | "profil" | null;
+export type Page = "accueil" | "mode" | "salon" | "faq" | "profil" | null;
 
 export interface Cadre {
   t: Traduire;
@@ -31,6 +31,7 @@ export interface Cadre {
 const LIENS: [Page, string, string][] = [
   ["accueil", "/", "nav.accueil"],
   ["mode", "/mode", "nav.jouer"],
+  ["salon", "/salon", "nav.multijoueur"],
   ["faq", "/faq", "nav.faq"],
   ["profil", "/profil", "nav.profil"],
 ];

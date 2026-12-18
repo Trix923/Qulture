@@ -1157,3 +1157,91 @@ h1 {
   position: absolute;
   transform-origin: 50% 100%;   /* elles s'ouvrent depuis la pointe du cœur */
 }
+
+/* ---------- Multijoueur (pages /salon) ---------- */
+
+.salons {
+  max-width: 60rem;
+}
+.carte-salon {
+  border-radius: var(--bs-border-radius-lg);
+}
+/* Code du salon : grandes lettres espacées, faciles à lire à voix haute */
+.code-salon {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;   /* compense l'espace ajouté après la dernière lettre : le code reste centré */
+}
+.code-saisie {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-weight: 700;
+}
+.lien-salon {
+  max-width: 32rem;
+}
+.salon .jeu {
+  max-width: none;
+}
+
+/* Listes de joueurs (salle d'attente, classement de la manche, classement final) */
+.liste-joueurs .list-group-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+.joueur-pseudo {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.joueur-etiquette {
+  font-size: 0.8em;
+  color: var(--bs-secondary-color);
+}
+.joueur-score {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.joueur-statut {
+  flex-basis: 100%;
+  font-size: 0.85em;
+  color: var(--bs-secondary-color);
+}
+.joueur-statut.trouve {
+  color: var(--bs-success-text-emphasis);
+}
+.joueur-statut.perdu {
+  color: var(--bs-danger-text-emphasis);
+}
+.joueur-moi {
+  background-color: var(--bs-tertiary-bg);
+}
+.joueur-parti {
+  opacity: 0.55;
+}
+
+/* Compte à rebours posé sur l'image avant chaque manche */
+.compte-rebours {
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Œuvres de la partie (classement final) */
+.recap-oeuvre img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-secondary-bg);
+}
+.recap-titre {
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}

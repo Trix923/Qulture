@@ -1,0 +1,45 @@
+# Mise en ligne automatique : à chaque push sur main, les tests, puis le déploiement sur Cloudflare Workers.
+# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) : CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID et QULTURE_SECRET (voir le README).
+name: Déploiement
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un seul déploiement à la fois ; un push qui arrive pendant un déploiement attend son tour
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Tests (construit aussi les données du site)
+        run: npm test
+
+      - name: Déploiement sur Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          secrets: |
+            SECRET
+        env:
+          SECRET: ${{ secrets.QULTURE_SECRET }}

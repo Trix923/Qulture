@@ -12,5 +12,11 @@
     // ...sauf les fichiers de détails des œuvres, que seul le worker peut lire
     "run_worker_first": ["/_d/*"]
   },
+  // Salons multijoueur : un Durable Object par salon (src/salon/objet.ts), stockage SQLite (offert dans
+  // l'offre gratuite de Cloudflare)
+  "durable_objects": {
+    "bindings": [{ "name": "SALONS", "class_name": "SalonDO" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SalonDO"] }],
   "observability": { "enabled": true }
 }

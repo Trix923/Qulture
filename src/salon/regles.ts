@@ -1,0 +1,353 @@
+// Règles d'une partie multijoueur (un « salon »), sans rien de propre à Cloudflare : ce fichier ne fait que
+// transformer l'état du salon. Le Durable Object (objet.ts) le garde, reçoit les messages des joueurs et
+// envoie à chacun sa vue de l'état. Tout est testé dans test/salon.test.ts.
+//
+// Déroulement :
+//   attente  : les joueurs arrivent avec le code du salon ; le créateur (l'hôte) choisit les réglages et lance.
+//   manche   : même image pour tous (départ après un compte à rebours) ; chacun peut trouver et marque selon
+//              sa vitesse, comme en solo (3 vies par manche). La manche finit quand tous les joueurs connectés
+//              ont trouvé ou perdu leurs vies, ou quand le temps est écoulé.
+//   resultat : la réponse et les points de la manche, quelques secondes (l'hôte peut passer), puis la suivante.
+//   fin      : classement après les 10 manches ; l'hôte peut relancer une partie avec les mêmes joueurs.
+
+import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
+import { NB_MANCHES, T_TOTAL, VIES, points } from "../partie";
+import { lire_reglages, texte_filtres, tirer_oeuvre } from "../tirage";
+import { verifier_reponse } from "../validation/catalogue";
+
+export const MAX_JOUEURS = 8;
+export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque manche (le temps de charger l'image)
+export const PAUSE_RESULTAT = 8_000;         // affichage de la réponse avant la manche suivante
+const FIN_MANCHE = DELAI_DEPART + T_TOTAL * 1000 + 1_000;   // une seconde de plus pour les réponses en route
+const MARGE_RESEAU = 1;                      // écart toléré (s) entre le temps du navigateur et celui du serveur
+const ABANDON = 60 * 60_000;                 // salon vide depuis une heure : effacé
+export const RETOUR = 10_000;                // un joueur déconnecté en pleine manche (page rechargée, réseau)
+                                             // a 10 s pour revenir avant qu'on finisse la manche sans lui
+export const LONGUEUR_PSEUDO = 20;
+const MAX_INSCRITS = 32;                     // joueurs gardés en mémoire (ceux partis en cours de partie compris)
+
+export type Phase = "attente" | "manche" | "resultat" | "fin";
+
+export interface Joueur {
+  jeton: string;          // secret du navigateur du joueur (jamais envoyé aux autres)
+  id: string;             // identifiant public (liste des joueurs, hôte)
+  pseudo: string;
+  score: number;
+  connecte: boolean;
+  parti: number | null;   // heure de sa déconnexion
+}
+
+export interface Essai {
+  trouve: boolean;
+  temps: number | null;   // secondes mises pour trouver
+  points: number;
+  erreurs: number;
+}
+
+export interface MancheSalon {
+  id: number;             // œuvre à deviner
+  debut: number;          // fin du compte à rebours : l'image commence à se dépixelliser (ms)
+  essais: Record<string, Essai>;   // par identifiant public de joueur
+}
+
+export interface EtatSalon {
+  version: string;        // version des données : un salon créé avec d'autres données repart de zéro
+  code: string;
+  phase: Phase;
+  hote: string | null;    // identifiant public de l'hôte
+  joueurs: Joueur[];
+  filtres: string;        // réglages, comme dans l'adresse de /jeu ("type=film&niveau=connu&...")
+  manches: MancheSalon[];
+  echeance: number | null;   // prochaine étape automatique (fin de manche, manche suivante)
+  controle: number | null;   // revérifier si tout le monde a fini (après le départ d'un joueur)
+  activite: number;       // dernière action d'un joueur
+}
+
+export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
+
+export function creer_salon(code: string, maintenant: number): EtatSalon {
+  return {
+    version: INDEX.version, code, phase: "attente", hote: null, joueurs: [], filtres: `type=${CATEGORIES_PRESENTES[0]}&niveau=grand_public`,
+    manches: [], echeance: null, controle: null, activite: maintenant,
+  };
+}
+
+// Données changées depuis la création du salon (nouvelle version du site) : les œuvres n'ont plus les mêmes
+// numéros, la partie en cours est abandonnée et tout le monde revient dans la salle d'attente.
+export function mettre_a_jour(etat: EtatSalon) {
+  if (etat.version === INDEX.version) return;
+  etat.version = INDEX.version;
+  revenir_attente(etat);
+}
+
+function revenir_attente(etat: EtatSalon) {
+  etat.phase = "attente";
+  etat.manches = [];
+  etat.echeance = null;
+  etat.controle = null;
+  for (const j of etat.joueurs) j.score = 0;
+  etat.joueurs = etat.joueurs.filter((j) => j.connecte);
+  choisir_hote(etat);
+}
+
+// Pseudo affichable : sans caractères de contrôle ni espaces en trop, 20 caractères au plus
+export function nettoyer_pseudo(brut: string): string {
+  return [...brut.replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim()].slice(0, LONGUEUR_PSEUDO).join("").trim();
+}
+
+const nouvel_id = () => crypto.randomUUID().slice(0, 8);
+const joueur_de = (etat: EtatSalon, jeton: string) => etat.joueurs.find((j) => j.jeton === jeton);
+export const est_hote = (etat: EtatSalon, jeton: string) => joueur_de(etat, jeton)?.id === etat.hote && etat.hote !== null;
+
+// L'hôte reste le même tant qu'il est connecté ; sinon, le joueur connecté arrivé le plus tôt
+function choisir_hote(etat: EtatSalon) {
+  const actuel = etat.joueurs.find((j) => j.id === etat.hote);
+  if (actuel?.connecte) return;
+  etat.hote = etat.joueurs.find((j) => j.connecte)?.id ?? null;
+}
+
+// Un joueur arrive (ou revient : même jeton, il retrouve son score)
+export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, maintenant: number): Resultat<{ joueur: Joueur }> {
+  const pseudo = nettoyer_pseudo(pseudo_brut);
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) return { ok: false, erreur: "jeton" };
+  if (pseudo === "") return { ok: false, erreur: "pseudo" };
+  let joueur = joueur_de(etat, jeton);
+  if (!joueur) {
+    // Les joueurs partis pendant l'attente ne gardent pas de place
+    if (etat.phase === "attente") etat.joueurs = etat.joueurs.filter((j) => j.connecte);
+    if (etat.joueurs.filter((j) => j.connecte).length >= MAX_JOUEURS || etat.joueurs.length >= MAX_INSCRITS) {
+      return { ok: false, erreur: "plein" };
+    }
+    joueur = { jeton, id: nouvel_id(), pseudo: "", score: 0, connecte: true, parti: null };
+    etat.joueurs.push(joueur);
+  }
+  joueur.connecte = true;
+  joueur.parti = null;
+  joueur.pseudo = pseudo_unique(etat, joueur, pseudo);
+  etat.activite = maintenant;
+  choisir_hote(etat);
+  return { ok: true, joueur };
+}
+
+// Deux joueurs ne peuvent pas avoir le même pseudo : "Léa", "Léa 2"...
+function pseudo_unique(etat: EtatSalon, joueur: Joueur, pseudo: string): string {
+  const pris = new Set(etat.joueurs.filter((j) => j !== joueur).map((j) => j.pseudo.toLowerCase()));
+  if (!pris.has(pseudo.toLowerCase())) return pseudo;
+  for (let n = 2; ; n++) {
+    const essai = [...pseudo].slice(0, LONGUEUR_PSEUDO - String(n).length - 1).join("") + " " + n;
+    if (!pris.has(essai.toLowerCase())) return essai;
+  }
+}
+
+// Le joueur a fermé sa page ou perdu la connexion
+export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
+  const joueur = joueur_de(etat, jeton);
+  if (!joueur) return;
+  joueur.connecte = false;
+  joueur.parti = maintenant;
+  if (etat.phase === "attente") etat.joueurs = etat.joueurs.filter((j) => j !== joueur);
+  choisir_hote(etat);
+  etat.activite = maintenant;
+  // S'il ne revient pas, ceux qui restent ont peut-être tous fini la manche : on regarde dans 10 s
+  if (etat.phase === "manche") etat.controle = maintenant + RETOUR;
+}
+
+// L'hôte change les réglages pendant l'attente (même format que l'adresse de /jeu, vérifié par lire_reglages)
+export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (etat.phase !== "attente" && etat.phase !== "fin") return { ok: false, erreur: "phase" };
+  if (filtres.length > 2000) return { ok: false, erreur: "reglages" };
+  const params = new URLSearchParams(filtres);
+  const r = lire_reglages(params);
+  // On ne garde que des valeurs vérifiées
+  const propres = new URLSearchParams({ type: r.categorie, niveau: r.niveau });
+  if (params.get("annee_min")) propres.set("annee_min", String(r.annee_min));
+  if (params.get("annee_max")) propres.set("annee_max", String(r.annee_max));
+  for (const g of new Set(r.genres)) {
+    if (INDEX.genres_par_categorie[r.categorie].includes(g)) propres.append("genres[]", String(g));
+  }
+  etat.filtres = texte_filtres(propres);
+  return { ok: true };
+}
+
+export function lancer(etat: EtatSalon, jeton: string, maintenant: number): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (etat.phase !== "attente" && etat.phase !== "fin") return { ok: false, erreur: "phase" };
+  revenir_attente(etat);
+  if (!nouvelle_manche(etat, maintenant)) return { ok: false, erreur: "aucune_oeuvre" };
+  etat.activite = maintenant;
+  return { ok: true };
+}
+
+// Tire l'œuvre de la manche suivante ; false s'il n'en reste plus pour ces réglages
+function nouvelle_manche(etat: EtatSalon, maintenant: number): boolean {
+  const id = tirer_oeuvre(lire_reglages(new URLSearchParams(etat.filtres)), etat.manches.map((m) => m.id));
+  if (id === null) return false;
+  etat.manches.push({ id, debut: maintenant + DELAI_DEPART, essais: {} });
+  etat.phase = "manche";
+  etat.echeance = maintenant + FIN_MANCHE;
+  return true;
+}
+
+export const manche_actuelle = (etat: EtatSalon) => etat.manches.at(-1);
+
+function essai_de(manche: MancheSalon, id: string): Essai {
+  return (manche.essais[id] ??= { trouve: false, temps: null, points: 0, erreurs: 0 });
+}
+
+const a_fini = (essai: Essai | undefined) => Boolean(essai && (essai.trouve || essai.erreurs >= VIES));
+// Tous les joueurs de la manche (connectés, ou partis depuis moins de 10 s) ont-ils trouvé ou perdu ?
+function tous_ont_fini(etat: EtatSalon, maintenant: number): boolean {
+  const manche = manche_actuelle(etat);
+  const en_jeu = etat.joueurs.filter((j) => j.connecte || (j.parti !== null && maintenant - j.parti < RETOUR));
+  return Boolean(manche) && en_jeu.length > 0 && en_jeu.every((j) => a_fini(manche!.essais[j.id]));
+}
+
+export interface Verdict {
+  bonne: boolean;
+  points: number;
+  temps: number | null;
+  vies: number;
+}
+
+// Réponse d'un joueur. temps_navigateur : secondes écoulées selon son navigateur (gardées si elles sont
+// proches de celles du serveur : le délai du réseau ne le pénalise pas ; jamais plus d'une seconde de mieux).
+export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_navigateur: number, maintenant: number): Resultat<{ verdict: Verdict }> {
+  const joueur = joueur_de(etat, jeton);
+  const manche = manche_actuelle(etat);
+  const reponse = texte.trim();
+  if (!joueur || !manche || etat.phase !== "manche") return { ok: false, erreur: "phase" };
+  if (maintenant < manche.debut - 500) return { ok: false, erreur: "pas_commence" };
+  if (reponse === "" || reponse.length > 400) return { ok: false, erreur: "reponse" };
+  const essai = essai_de(manche, joueur.id);
+  if (a_fini(essai)) return { ok: false, erreur: "fini" };
+
+  const serveur = Math.max(0, (maintenant - manche.debut) / 1000);
+  const bonne = verifier_reponse(manche.id, reponse);
+  if (bonne) {
+    const proche = Number.isFinite(temps_navigateur) && Math.abs(temps_navigateur - serveur) <= MARGE_RESEAU;
+    const temps = Math.min(T_TOTAL, Math.max(0, proche ? temps_navigateur : serveur - MARGE_RESEAU));
+    essai.trouve = true;
+    essai.temps = Math.round(temps * 10) / 10;
+    essai.points = points(temps);
+    joueur.score += essai.points;
+  } else {
+    essai.erreurs++;
+  }
+  etat.activite = maintenant;
+  if (tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
+  return { ok: true, verdict: { bonne, points: essai.points, temps: essai.temps, vies: VIES - essai.erreurs } };
+}
+
+function finir_manche(etat: EtatSalon, maintenant: number) {
+  etat.phase = "resultat";
+  etat.controle = null;
+  etat.echeance = maintenant + PAUSE_RESULTAT;
+}
+
+function manche_suivante(etat: EtatSalon, maintenant: number) {
+  if (etat.manches.length >= NB_MANCHES || !nouvelle_manche(etat, maintenant)) {
+    etat.phase = "fin";
+    etat.echeance = null;
+  }
+}
+
+// L'hôte passe l'écran de résultat sans attendre
+export function passer(etat: EtatSalon, jeton: string, maintenant: number): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (etat.phase !== "resultat") return { ok: false, erreur: "phase" };
+  manche_suivante(etat, maintenant);
+  return { ok: true };
+}
+
+// L'hôte ramène tout le monde dans la salle d'attente (après la fin, ou pour arrêter la partie)
+export function retour_attente(etat: EtatSalon, jeton: string): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  revenir_attente(etat);
+  return { ok: true };
+}
+
+// Étapes automatiques arrivées à échéance (appelé par l'alarme du Durable Object) ; renvoie true si l'état
+// a changé
+export function avancer(etat: EtatSalon, maintenant: number): boolean {
+  if (etat.controle !== null && maintenant >= etat.controle) {
+    etat.controle = null;
+    if (etat.phase === "manche" && tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
+    return true;
+  }
+  if (etat.echeance === null || maintenant < etat.echeance) return false;
+  if (etat.phase === "manche") finir_manche(etat, maintenant);
+  else if (etat.phase === "resultat") manche_suivante(etat, maintenant);
+  else etat.echeance = null;
+  return true;
+}
+
+// Le salon peut-il être effacé ? (plus personne depuis une heure)
+export const abandonne = (etat: EtatSalon, maintenant: number) =>
+  etat.joueurs.every((j) => !j.connecte) && maintenant - etat.activite >= ABANDON;
+
+// Quand réveiller le salon : prochaine étape, sinon moment où il pourra être effacé
+export const prochain_reveil = (etat: EtatSalon) =>
+  Math.min(etat.controle ?? Infinity, etat.echeance ?? Infinity, etat.echeance === null && etat.controle === null ? etat.activite + ABANDON : Infinity);
+
+// ---------- Ce que voit chaque joueur ----------
+
+export interface JoueurVu {
+  id: string;
+  pseudo: string;
+  score: number;
+  connecte: boolean;
+  statut: "cherche" | "trouve" | "perdu" | null;   // pendant et après une manche
+  points: number;                                  // points de la manche en cours
+  temps: number | null;
+}
+
+export interface VueSalon {
+  code: string;
+  phase: Phase;
+  toi: string | null;         // ton identifiant public
+  hote: string | null;
+  joueurs: JoueurVu[];        // classés par score (puis ordre d'arrivée)
+  filtres: string;
+  numero: number;             // numéro de la manche (0 avant la première)
+  total: number;
+  debut: number | null;       // début de la manche en cours (heure du serveur, ms)
+  fin: number | null;         // fin automatique de l'étape en cours (heure du serveur, ms)
+  vies: number;               // tes vies dans la manche en cours
+  oeuvre: number | null;      // œuvre de la manche, seulement une fois la manche finie
+  oeuvres: number[];          // œuvres déjà révélées (écran de fin)
+}
+
+export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
+  const manche = manche_actuelle(etat);
+  const moi = jeton ? joueur_de(etat, jeton) : undefined;
+  const revelee = etat.phase === "resultat" || etat.phase === "fin";
+  const joueurs = etat.joueurs
+    .map((j, rang) => {
+      const essai = manche?.essais[j.id];
+      const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
+        : essai?.trouve ? "trouve" : (essai && essai.erreurs >= VIES) ? "perdu" : "cherche";
+      return { rang, vu: { id: j.id, pseudo: j.pseudo, score: j.score, connecte: j.connecte, statut,
+        points: essai?.points ?? 0, temps: essai?.temps ?? null } };
+    })
+    // Pendant l'attente, les joueurs partis n'apparaissent plus ; ensuite, ils gardent leur place au classement
+    .filter(({ vu }) => vu.connecte || etat.phase !== "attente")
+    .sort((a, b) => b.vu.score - a.vu.score || a.rang - b.rang)
+    .map(({ vu }) => vu);
+  const essai = manche && moi ? manche.essais[moi.id] : undefined;
+  return {
+    code: etat.code,
+    phase: etat.phase,
+    toi: moi?.id ?? null,
+    hote: etat.hote,
+    joueurs,
+    filtres: etat.filtres,
+    numero: etat.phase === "attente" ? 0 : etat.manches.length,
+    total: NB_MANCHES,
+    debut: etat.phase === "attente" ? null : manche?.debut ?? null,
+    fin: etat.echeance,
+    vies: VIES - (essai?.erreurs ?? 0),
+    oeuvre: revelee && manche ? manche.id : null,
+    oeuvres: etat.phase === "fin" ? etat.manches.map((m) => m.id) : [],
+  };
+}

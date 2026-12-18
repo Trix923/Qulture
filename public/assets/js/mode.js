@@ -1,39 +1,39 @@
-// Page "mode" : n'affiche que les réglages du type choisi (films, jeux ou animés).
-// Les réglages cachés sont aussi DÉSACTIVÉS : un champ désactivé n'est pas envoyé
-// avec le formulaire, donc la page de jeu ne reçoit que les genres et années du bon type.
+// Réglages d'une partie (page Mode, et salle d'attente du multijoueur) : n'affiche que les réglages de la
+// catégorie choisie (films et séries, jeux ou animés). Les réglages cachés sont aussi DÉSACTIVÉS : un champ
+// désactivé n'est pas envoyé avec le formulaire, donc la partie ne reçoit que les genres et années du bon type.
+// QultureMode.maj(formulaire) refait l'affichage (après que salon.js a changé les choix).
 
-const formMode = document.getElementById("form-mode");
-const descriptionNiveau = document.getElementById("niveau-description");
-// Description de chaque niveau de popularité, donnée par le serveur dans la page
-const DESCRIPTIONS_NIVEAUX = JSON.parse(descriptionNiveau.dataset.descriptions);
+const QultureMode = (function () {
+    function majReglages(form) {
+        const choisi = form.querySelector("input[name=type]:checked");
+        if (!choisi) return;
+        form.querySelectorAll("[data-pour]").forEach(function (bloc) {
+            const visible = bloc.dataset.pour === choisi.value;
+            bloc.classList.toggle("d-none", !visible);
+            bloc.querySelectorAll("input").forEach(function (champ) {
+                champ.disabled = !visible;
+            });
+        });
+    }
 
-function typeChoisi() {
-  return formMode.querySelector("input[name=type]:checked").value;
-}
+    // Description du niveau de popularité choisi (descriptions de tous les niveaux données par le serveur)
+    function majDescription(form) {
+        const zone = form.querySelector(".niveau-description");
+        const niveau = form.querySelector("input[name=niveau]:checked");
+        if (zone && niveau) zone.textContent = JSON.parse(zone.dataset.descriptions)[niveau.value];
+    }
 
-function majReglages() {
-  const type = typeChoisi();
-  formMode.querySelectorAll("[data-pour]").forEach(function (bloc) {
-    const visible = bloc.dataset.pour === type;
-    bloc.classList.toggle("d-none", !visible);
-    bloc.querySelectorAll("input").forEach(function (champ) {
-      champ.disabled = !visible;
+    function maj(form) {
+        majReglages(form);
+        majDescription(form);
+    }
+
+    document.querySelectorAll(".form-reglages").forEach(function (form) {
+        form.querySelectorAll("input[name=type], input[name=niveau]").forEach(function (bouton) {
+            bouton.addEventListener("change", function () { maj(form); });
+        });
+        maj(form);
     });
-  });
-}
 
-function majDescription() {
-  const niveau = formMode.querySelector("input[name=niveau]:checked").value;
-  descriptionNiveau.textContent = DESCRIPTIONS_NIVEAUX[niveau];
-}
-
-if (formMode) {
-  formMode.querySelectorAll("input[name=type]").forEach(function (bouton) {
-    bouton.addEventListener("change", majReglages);
-  });
-  formMode.querySelectorAll("input[name=niveau]").forEach(function (bouton) {
-    bouton.addEventListener("change", majDescription);
-  });
-  majReglages();
-  majDescription();
-}
+    return { maj: maj };
+})();

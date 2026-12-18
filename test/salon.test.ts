@@ -1,0 +1,183 @@
+// Règles du multijoueur (src/salon/regles.ts), sans Cloudflare : l'état du salon est un simple objet.
+import { describe, expect, it } from "vitest";
+import { INDEX } from "../src/donnees";
+import { NB_MANCHES, T_TOTAL, VIES } from "../src/partie";
+import {
+  DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
+} from "../src/salon/regles";
+
+const jeton = (n: number) => "jeton-de-test-numero-" + String(n).padStart(4, "0");
+// Bonne réponse : le titre principal de l'œuvre, tel que la validation le connaît
+const titre = (id: number) => INDEX.noms[id - 1].split("|")[0];
+
+function salon_avec(n: number, t = 0) {
+  const etat = creer_salon("ABCD", t);
+  for (let i = 1; i <= n; i++) expect(arriver(etat, jeton(i), "Joueur " + i, t).ok).toBe(true);
+  return etat;
+}
+
+describe("arrivée des joueurs", () => {
+  it("le premier arrivé est l'hôte", () => {
+    const etat = salon_avec(3);
+    expect(vue(etat, jeton(1)).hote).toBe(vue(etat, jeton(1)).toi);
+    expect(vue(etat, jeton(2)).hote).not.toBe(vue(etat, jeton(2)).toi);
+  });
+  it("pseudos nettoyés, jamais deux fois le même", () => {
+    expect(nettoyer_pseudo("  Léa\u0000  la   grande \n")).toBe("Léa la grande");
+    expect(nettoyer_pseudo("x".repeat(50))).toHaveLength(20);
+    const etat = creer_salon("ABCD", 0);
+    arriver(etat, jeton(1), "Léa", 0);
+    arriver(etat, jeton(2), "léa", 0);
+    expect(etat.joueurs.map((j) => j.pseudo)).toEqual(["Léa", "léa 2"]);
+    expect(arriver(etat, jeton(3), "   ", 0)).toEqual({ ok: false, erreur: "pseudo" });
+    expect(arriver(etat, "court", "Bob", 0)).toEqual({ ok: false, erreur: "jeton" });
+  });
+  it(`${MAX_JOUEURS} joueurs au plus`, () => {
+    const etat = salon_avec(MAX_JOUEURS);
+    expect(arriver(etat, jeton(99), "En trop", 0)).toEqual({ ok: false, erreur: "plein" });
+  });
+  it("le jeton est secret : les autres ne voient que l'identifiant public", () => {
+    const etat = salon_avec(2);
+    expect(JSON.stringify(vue(etat, jeton(2)))).not.toContain(jeton(1));
+  });
+  it("si l'hôte part, le joueur suivant devient hôte", () => {
+    const etat = salon_avec(3);
+    const id2 = vue(etat, jeton(2)).toi;
+    partir(etat, jeton(1), 0);
+    expect(etat.hote).toBe(id2);
+    expect(vue(etat, jeton(2)).joueurs).toHaveLength(2);   // parti pendant l'attente : n'apparaît plus
+  });
+});
+
+describe("réglages", () => {
+  it("seul l'hôte les change, et seules des valeurs valides sont gardées", () => {
+    const etat = salon_avec(2);
+    expect(changer_reglages(etat, jeton(2), "type=jeu").ok).toBe(false);
+    expect(changer_reglages(etat, jeton(1), "type=anime&niveau=connu&genres[]=999999&pirate=1").ok).toBe(true);
+    expect(etat.filtres).toBe("type=anime&niveau=connu");
+  });
+});
+
+describe("partie", () => {
+  it("lancer : une manche pour tous, après le compte à rebours", () => {
+    const etat = salon_avec(2, 1000);
+    expect(lancer(etat, jeton(2), 1000).ok).toBe(false);   // pas l'hôte
+    expect(lancer(etat, jeton(1), 1000).ok).toBe(true);
+    const v = vue(etat, jeton(2));
+    expect(v).toMatchObject({ phase: "manche", numero: 1, debut: 1000 + DELAI_DEPART, vies: VIES, oeuvre: null });
+    // On ne peut pas répondre avant que l'image apparaisse
+    expect(repondre(etat, jeton(1), "x", 0, 1000).ok).toBe(false);
+  });
+
+  it("chacun marque selon sa vitesse ; la manche finit quand tous ont fini", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    const t0 = manche.debut;
+    // Joueur 1 : trouve en 2 s -> 1000 points
+    const r1 = repondre(etat, jeton(1), titre(manche.id), 2, t0 + 2000);
+    expect(r1).toMatchObject({ ok: true, verdict: { bonne: true, points: 1000 } });
+    expect(etat.phase).toBe("manche");   // le joueur 2 cherche encore
+    expect(vue(etat, jeton(2)).oeuvre).toBeNull();   // la réponse n'est pas révélée aux autres
+    // Joueur 2 : trois mauvaises réponses
+    for (let i = 1; i <= VIES; i++) {
+      const r = repondre(etat, jeton(2), "zzzz qqqq wwww", 5, t0 + 5000);
+      expect(r).toMatchObject({ ok: true, verdict: { bonne: false, vies: VIES - i } });
+    }
+    expect(etat.phase).toBe("resultat");
+    const v = vue(etat, jeton(2));
+    expect(v.oeuvre).toBe(manche.id);
+    expect(v.joueurs.map((j) => [j.statut, j.score])).toEqual([["trouve", 1000], ["perdu", 0]]);
+    // Plus de réponse possible
+    expect(repondre(etat, jeton(2), titre(manche.id), 6, t0 + 6000).ok).toBe(false);
+  });
+
+  it("un temps envoyé trop beau n'est pas cru", () => {
+    const etat = salon_avec(1, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    const r = repondre(etat, jeton(1), titre(manche.id), 0.5, manche.debut + 12_000);
+    expect(r).toMatchObject({ ok: true, verdict: { temps: 11 } });
+  });
+
+  it("temps écoulé, résultat, manche suivante... jusqu'à la fin", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    let t = 0;
+    for (let n = 1; n <= NB_MANCHES; n++) {
+      expect(vue(etat, jeton(1))).toMatchObject({ phase: "manche", numero: n });
+      t = etat.echeance!;
+      expect(t - manche_actuelle(etat)!.debut).toBeGreaterThanOrEqual(T_TOTAL * 1000);
+      expect(avancer(etat, t)).toBe(true);
+      expect(etat.phase).toBe("resultat");
+      t += PAUSE_RESULTAT;
+      avancer(etat, t);
+    }
+    const v = vue(etat, jeton(2));
+    expect(v.phase).toBe("fin");
+    expect(new Set(v.oeuvres).size).toBe(NB_MANCHES);   // jamais deux fois la même œuvre
+    expect(avancer(etat, t + 60_000)).toBe(false);
+  });
+
+  it("l'hôte peut passer le résultat, puis relancer une partie avec les mêmes joueurs", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    partir(etat, jeton(2), manche.debut + 1500);   // le dernier qui cherchait s'en va...
+    expect(etat.phase).toBe("manche");             // ...il a 10 s pour revenir
+    avancer(etat, manche.debut + 1500 + RETOUR);   // il n'est pas revenu : fin de manche
+    expect(etat.phase).toBe("resultat");
+    expect(passer(etat, jeton(1), manche.debut + 2000).ok).toBe(true);
+    expect(vue(etat, jeton(1)).numero).toBe(2);
+    expect(retour_attente(etat, jeton(1)).ok).toBe(true);
+    expect(vue(etat, jeton(1))).toMatchObject({ phase: "attente", numero: 0 });
+    expect(etat.joueurs.every((j) => j.score === 0)).toBe(true);
+  });
+
+  it("une page rechargée ne termine pas la manche des autres", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    partir(etat, jeton(2), manche.debut + 2000);
+    arriver(etat, jeton(2), "Joueur 2", manche.debut + 3000);
+    avancer(etat, manche.debut + 2000 + RETOUR);
+    expect(etat.phase).toBe("manche");
+  });
+
+  it("un joueur qui revient retrouve son score", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(2), titre(manche.id), 1, manche.debut + 1000);
+    partir(etat, jeton(2), manche.debut + 2000);
+    arriver(etat, jeton(2), "Joueur 2", manche.debut + 3000);
+    expect(etat.joueurs.find((j) => j.jeton === jeton(2))!.score).toBe(1000);
+  });
+
+  it("aucune œuvre pour ces réglages : la partie ne démarre pas", () => {
+    const etat = salon_avec(1, 0);
+    changer_reglages(etat, jeton(1), "type=film&annee_min=1800&annee_max=1801");
+    expect(lancer(etat, jeton(1), 0)).toEqual({ ok: false, erreur: "aucune_oeuvre" });
+    expect(etat.phase).toBe("attente");
+  });
+});
+
+describe("entretien", () => {
+  it("salon vide depuis une heure : effaçable", () => {
+    const etat = salon_avec(1, 0);
+    partir(etat, jeton(1), 0);
+    expect(abandonne(etat, 30 * 60_000)).toBe(false);
+    expect(abandonne(etat, 60 * 60_000)).toBe(true);
+  });
+  it("nouvelles données : retour à la salle d'attente", () => {
+    const etat = salon_avec(1, 0);
+    lancer(etat, jeton(1), 0);
+    etat.version = "ancienne";
+    mettre_a_jour(etat);
+    expect(etat.phase).toBe("attente");
+    expect(etat.manches).toEqual([]);
+  });
+});

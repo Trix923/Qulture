@@ -1,0 +1,553 @@
+// Qulture : un salon multijoueur (page /salon/CODE).
+//
+// La page garde une connexion WebSocket avec le salon (src/salon/objet.ts). À chaque changement, le serveur
+// envoie l'état du salon vu par ce joueur ({type: "etat"}) ; ce script affiche l'écran qui correspond :
+//   attente   salle d'attente (joueurs, réglages choisis par l'hôte, bouton "Lancer")
+//   manche    l'image qui se dépixellise (même moteur que le solo : manche.js), vies, réponses
+//   resultat  la réponse, le classement de la manche, puis la manche suivante
+//   fin       le classement final et les œuvres de la partie
+// Le temps de la manche vient du serveur (heure de départ "debut") : tout le monde voit la même image au
+// même moment, et c'est le serveur qui vérifie les réponses et compte les points.
+
+(function () {
+    const racine = document.getElementById("salon");
+    if (!racine) return;
+    const CODE = racine.dataset.code;
+    const T_TOTAL = QultureManche.T_TOTAL;
+    const VIES = 3;
+    const DUREE_REVELATION = 1.5;   // fin de manche : temps pour dépixelliser ce qui reste (en s)
+
+    // ---------- Identité du joueur ----------
+    // Le jeton reste dans le navigateur : en revenant (page rechargée, connexion coupée), on retrouve sa
+    // place et son score. Le pseudo est celui choisi sur la page /salon (ou ici, à la première visite).
+    function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
+    function ecrire(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) {} }
+    let jeton = lire("qulture_jeton");
+    if (!jeton || !/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) {
+        jeton = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            function (n) { return n.toString(16).padStart(2, "0"); }).join(""));
+        ecrire("qulture_jeton", jeton);
+    }
+    let pseudo = (lire("qulture_pseudo") || "").trim();
+
+    // ---------- Écrans ----------
+    const $ = function (id) { return document.getElementById(id); };
+    function montrer(id) {
+        racine.querySelectorAll(".ecran").forEach(function (e) { e.classList.toggle("d-none", e.id !== id); });
+    }
+    function texte(element, valeur) { if (element) element.textContent = valeur; }
+    function jouer_son(nom) { if (typeof QultureSons !== "undefined") QultureSons.jouer(nom); }
+    function musique(lancer) { if (typeof QultureSons !== "undefined") QultureSons.musique(lancer); }
+
+    // ---------- Connexion ----------
+    let ws = null;
+    let arret = false;          // erreur définitive (salon introuvable...) : on ne se reconnecte plus
+    let essais = 0;
+    let decalage = null;        // heure du serveur - heure du navigateur (ms)
+    let etat = null;            // dernier état reçu
+    let fiche = null;           // fiche de l'œuvre de la manche (une fois finie)
+    let recap = [];             // œuvres de la partie (écran de fin)
+
+    function heure_serveur() { return Date.now() + (decalage || 0); }
+
+    function connecter() {
+        const protocole = location.protocol === "https:" ? "wss://" : "ws://";
+        const params = new URLSearchParams({ jeton: jeton, pseudo: pseudo, lang: QULTURE_LANGUE });
+        ws = new WebSocket(protocole + location.host + "/salon/" + CODE + "/ws?" + params.toString());
+        decalage = null;
+        ws.onopen = function () { essais = 0; };
+        ws.onmessage = function (e) {
+            let message;
+            try { message = JSON.parse(e.data); } catch (err) { return; }
+            recevoir(message);
+        };
+        ws.onclose = function () {
+            if (arret) return;
+            texte($("texte-connexion"), T("salon.connexion_perdue"));
+            if (etat) montrer("ecran-connexion");
+            arreter_manche();
+            manche_affichee = 0;   // à la reconnexion, la manche en cours est réaffichée depuis le début
+            setTimeout(connecter, Math.min(10000, 500 * Math.pow(2, essais++)));
+        };
+    }
+    function envoyer(message) {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+    }
+    // Garde la connexion ouverte (certains réseaux coupent une connexion silencieuse)
+    setInterval(function () { envoyer({ type: "ping" }); }, 30000);
+
+    const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton"];
+    function recevoir(message) {
+        if (message.type === "etat") {
+            // Heure du serveur : le message met un peu de temps à arriver, l'écart le plus grand est le plus juste
+            const ecart = message.maintenant - Date.now();
+            decalage = decalage === null ? ecart : Math.max(decalage, ecart);
+            etat = message.salon;
+            fiche = message.oeuvre || null;
+            recap = message.oeuvres || [];
+            afficher_etat();
+        } else if (message.type === "verdict") {
+            recevoir_verdict(message);
+        } else if (message.type === "erreur") {
+            recevoir_erreur(message.erreur);
+        }
+    }
+
+    function recevoir_erreur(erreur) {
+        if (erreur === "pseudo") {
+            arret = true;
+            if (ws) ws.close();
+            demander_pseudo();
+        } else if (ERREURS_DEFINITIVES.indexOf(erreur) !== -1) {
+            arret = true;
+            arreter_manche();
+            texte($("texte-erreur"), T("salon.erreur." + erreur));
+            montrer("ecran-erreur");
+        } else if (erreur === "aucune_oeuvre") {
+            const zone = $("erreur-lancer");
+            texte(zone, T("salon.erreur.aucune_oeuvre"));
+            zone.classList.remove("d-none");
+        }
+        // Les autres refus (réponse arrivée après la fin, pas l'hôte...) ne demandent rien
+    }
+
+    // ---------- Pseudo ----------
+    function demander_pseudo() {
+        montrer("ecran-pseudo");
+        const champ = $("pseudo-salon");
+        champ.value = pseudo;
+        champ.focus();
+    }
+    $("form-pseudo").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const valeur = $("pseudo-salon").value.trim();
+        if (!valeur) return;
+        pseudo = valeur;
+        ecrire("qulture_pseudo", pseudo);
+        arret = false;
+        montrer("ecran-connexion");
+        connecter();
+    });
+
+    // ---------- Joueurs ----------
+    const moi = function () { return etat.joueurs.find(function (j) { return j.id === etat.toi; }); };
+    const suis_hote = function () { return etat && etat.toi !== null && etat.toi === etat.hote; };
+
+    // Une ligne de joueur : pseudo (+ hôte / toi), détail (statut de la manche), score. Les pseudos sont
+    // écrits par les joueurs : toujours en textContent, jamais en HTML.
+    function ligne_joueur(j, avec_statut) {
+        const li = document.createElement("li");
+        li.className = "list-group-item" + (j.id === etat.toi ? " joueur-moi" : "") + (j.connecte ? "" : " joueur-parti");
+        const nom = document.createElement("span");
+        nom.className = "joueur-pseudo";
+        nom.textContent = j.pseudo;
+        li.appendChild(nom);
+        const etiquettes = [];
+        if (j.id === etat.hote) etiquettes.push(T("salon.hote"));
+        if (j.id === etat.toi) etiquettes.push(T("salon.toi"));
+        if (!j.connecte) etiquettes.push(T("salon.deconnecte"));
+        if (etiquettes.length) {
+            const e = document.createElement("span");
+            e.className = "joueur-etiquette";
+            e.textContent = etiquettes.join(" · ");
+            li.appendChild(e);
+        }
+        if (avec_statut && j.statut) {
+            const s = document.createElement("span");
+            s.className = "joueur-statut " + j.statut;
+            if (j.statut === "trouve") {
+                s.textContent = T("salon.trouve", { temps: String(j.temps).replace(".", T("decimal")) }) + " · " + T("salon.points", { n: j.points });
+            } else if (j.statut === "perdu") {
+                s.textContent = T("salon.perdu");
+            } else {
+                s.textContent = etat.phase === "manche" ? T("salon.cherche") : T("salon.pas_trouve");
+            }
+            li.appendChild(s);
+        }
+        if (etat.phase !== "attente") {
+            const score = document.createElement("span");
+            score.className = "joueur-score";
+            score.textContent = T("salon.pts", { n: j.score });
+            li.appendChild(score);
+        }
+        return li;
+    }
+    function afficher_joueurs(liste_id, avec_statut) {
+        const liste = $(liste_id);
+        liste.replaceChildren.apply(liste, etat.joueurs.map(function (j) { return ligne_joueur(j, avec_statut); }));
+    }
+
+    // ---------- État reçu -> écran ----------
+    function afficher_etat() {
+        if (etat.phase !== "fin") fin_affichee = false;
+        if (etat.phase === "attente") afficher_attente();
+        else if (etat.phase === "fin") afficher_fin();
+        else afficher_jeu();
+    }
+
+    // ---------- Salle d'attente ----------
+    const form_salon = $("form-salon");
+    let reglages_recus = false;   // l'hôte n'applique les réglages du serveur qu'une fois (sinon ils écraseraient sa saisie)
+
+    function afficher_attente() {
+        arreter_manche();
+        manche_affichee = 0;
+        montrer("ecran-attente");
+        $("lien-salon").value = location.origin + "/salon/" + CODE;
+        afficher_joueurs("liste-attente", false);
+        texte($("nombre-joueurs"), "(" + etat.joueurs.length + ")");
+        const hote = suis_hote();
+        $("champs-salon").disabled = !hote;
+        texte($("aide-reglages"), T(hote ? "salon.reglages_toi" : "salon.reglages_hote"));
+        $("bouton-lancer").classList.toggle("d-none", !hote);
+        $("attente-hote").classList.toggle("d-none", hote);
+        if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
+        reglages_recus = hote;
+    }
+
+    // Met dans le formulaire les réglages choisis par l'hôte
+    function appliquer_reglages(filtres) {
+        const p = new URLSearchParams(filtres);
+        const type = p.get("type");
+        const radio_type = form_salon.querySelector('input[name=type][value="' + CSS.escape(type || "") + '"]');
+        if (radio_type) radio_type.checked = true;
+        const radio_niveau = form_salon.querySelector('input[name=niveau][value="' + CSS.escape(p.get("niveau") || "grand_public") + '"]');
+        if (radio_niveau) radio_niveau.checked = true;
+        form_salon.querySelectorAll("[data-pour]").forEach(function (bloc) {
+            const ce_type = bloc.dataset.pour === type;
+            bloc.querySelectorAll("input[name=annee_min]").forEach(function (c) { c.value = (ce_type && p.get("annee_min")) || c.min; });
+            bloc.querySelectorAll("input[name=annee_max]").forEach(function (c) { c.value = (ce_type && p.get("annee_max")) || c.max; });
+            bloc.querySelectorAll("input[name='genres[]']").forEach(function (c) {
+                c.checked = ce_type && p.getAll("genres[]").indexOf(c.value) !== -1;
+            });
+        });
+        if (typeof QultureMode !== "undefined") QultureMode.maj(form_salon);
+    }
+
+    // L'hôte change un réglage : envoyé au serveur (qui le transmet aux autres) un instant après
+    let minuteur_reglages = null;
+    function envoyer_reglages() {
+        clearTimeout(minuteur_reglages);
+        minuteur_reglages = setTimeout(function () {
+            if (!suis_hote()) return;
+            envoyer({ type: "reglages", filtres: new URLSearchParams(new FormData(form_salon)).toString() });
+        }, 250);
+    }
+    form_salon.addEventListener("change", envoyer_reglages);
+    form_salon.addEventListener("input", envoyer_reglages);
+    form_salon.addEventListener("submit", function (e) { e.preventDefault(); });
+
+    $("bouton-lancer").addEventListener("click", function () {
+        $("erreur-lancer").classList.add("d-none");
+        // Les derniers réglages d'abord, puis le départ (les messages arrivent dans l'ordre)
+        clearTimeout(minuteur_reglages);
+        envoyer({ type: "reglages", filtres: new URLSearchParams(new FormData(form_salon)).toString() });
+        envoyer({ type: "lancer" });
+    });
+
+    $("bouton-copier").addEventListener("click", function () {
+        const champ = $("lien-salon");
+        const bouton = $("bouton-copier");
+        const fini = function () {
+            const avant = bouton.textContent;
+            bouton.textContent = T("salon.copie");
+            setTimeout(function () { bouton.textContent = avant; }, 1500);
+        };
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(champ.value).then(fini, function () { champ.select(); });
+        } else {
+            champ.select();
+        }
+    });
+
+    // ---------- Manche ----------
+    const canvas = $("canvas-quiz");
+    const pixels = QultureManche.pixels(canvas);
+    const chrono = QultureManche.chrono($("barre-temps"), $("timer"));
+    const form = $("form-reponse");
+    const input = $("input-reponse");
+    const zone_vies = $("vies");
+    const affichage_score = $("score");
+    const affichage_gain = $("gain");
+    const titre_manche = $("titre-manche");
+    const sous_titre = $("sous-titre-manche");
+    const fin = $("fin-manche");
+    // Textes d'origine du titre de la manche (remis à chaque nouvelle manche)
+    const TITRE_QUESTION = titre_manche.innerHTML;
+    const SOUS_TITRE_QUESTION = sous_titre.textContent;
+
+    let manche_affichee = 0;    // numéro de la manche à l'écran
+    let image = null;
+    let image_prete = false;
+    let image_nette = false;
+    let animation = null;       // requestAnimationFrame en cours
+    let saisie_ouverte = false;
+    let mon_tour_fini = false;  // j'ai trouvé ou perdu mes vies : j'attends les autres
+    let resultat_affiche = false;
+    let vies = VIES;
+    let animation_score = false;
+
+    function afficher_vies() {
+        zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies));
+        zone_vies.setAttribute("aria-label", T(vies > 1 ? "jeu.vies_restantes" : "jeu.vie_restante", { n: vies }));
+    }
+    function annoncer(message) { texte($("annonce"), message); }
+
+    function ouvrir_saisie(ouverte) {
+        saisie_ouverte = ouverte;
+        input.disabled = !ouverte;
+        form.querySelector("button").disabled = !ouverte;
+        if (ouverte) input.focus({ preventScroll: true });
+    }
+
+    function arreter_manche() {
+        if (animation) cancelAnimationFrame(animation);
+        animation = null;
+        ouvrir_saisie(false);
+        musique(false);
+    }
+
+    function afficher_jeu() {
+        montrer("ecran-jeu");
+        if (etat.numero !== manche_affichee) nouvelle_manche();
+        afficher_joueurs("classement", true);
+        const j = moi();
+        if (j && !animation_score) texte(affichage_score, j.score);
+        if (etat.phase === "resultat") afficher_resultat();
+        else if (etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
+    }
+
+    function nouvelle_manche() {
+        arreter_manche();
+        manche_affichee = etat.numero;
+        image_prete = false;
+        image_nette = false;
+        mon_tour_fini = false;
+        resultat_affiche = false;
+        vies = etat.vies;
+        afficher_vies();
+        texte($("numero-manche"), T("salon.manche", { numero: etat.numero, total: etat.total }));
+        titre_manche.innerHTML = TITRE_QUESTION;
+        texte(sous_titre, SOUS_TITRE_QUESTION);
+        form.classList.remove("d-none", "sortie");
+        fin.classList.add("d-none");
+        fin.classList.remove("entree");
+        input.value = "";
+        chrono.maj(0);
+        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        $("compte-rebours").classList.remove("d-none");
+        texte($("chiffre-rebours"), "");
+
+        // L'image de la manche, relayée par le serveur (son adresse d'origine n'est pas dans la page)
+        const numero = etat.numero;
+        let essais_image = 0;
+        image = new Image();
+        image.onload = function () {
+            if (numero !== manche_affichee) return;
+            canvas.style.setProperty("--ratio", image.naturalWidth / image.naturalHeight);
+            pixels.preparer(image);
+            image_prete = true;
+            if (etat.phase === "resultat") reveler_image();
+            else if (deja_trouve) { pixels.montrer_nette(); image_nette = true; }
+        };
+        image.onerror = function () {
+            if (numero !== manche_affichee || essais_image++ > 0) return;
+            setTimeout(function () { image.src = "/salon/" + CODE + "/image?m=" + numero + "&essai=2"; }, 1000);
+        };
+        image.src = "/salon/" + CODE + "/image?m=" + numero;
+
+        // Retour dans une manche déjà jouée (page rechargée, connexion revenue) : où on en était
+        const j = moi();
+        const deja_trouve = Boolean(j && j.statut === "trouve");
+        if (etat.phase === "manche" && j && (j.statut === "trouve" || j.statut === "perdu")) {
+            mon_tour_fini = true;
+            titre_manche.textContent = T(deja_trouve ? "jeu.bien_joue" : "jeu.perdu");
+            texte(sous_titre, T("salon.attente_autres"));
+        }
+        if (etat.phase === "manche") animation = requestAnimationFrame(boucle);
+    }
+
+    // Boucle d'animation : compte à rebours, puis dépixellisation au rythme de l'heure du serveur
+    function boucle() {
+        animation = null;
+        if (etat.phase !== "manche" || etat.numero !== manche_affichee) return;
+        const t = (heure_serveur() - etat.debut) / 1000;
+        if (t < 0 || !image_prete) {
+            texte($("chiffre-rebours"), t < 0 ? Math.ceil(-t) : "");
+            animation = requestAnimationFrame(boucle);
+            return;
+        }
+        if (!$("compte-rebours").classList.contains("d-none")) {
+            $("compte-rebours").classList.add("d-none");
+            if (!mon_tour_fini) {
+                jouer_son("debut");
+                musique(true);
+                ouvrir_saisie(true);
+            }
+        }
+        chrono.maj(Math.min(t, T_TOTAL));
+        if (!image_nette) image_nette = pixels.dessiner(t);
+        if (t < T_TOTAL) {
+            animation = requestAnimationFrame(boucle);
+        } else if (!mon_tour_fini) {
+            // Temps écoulé : le serveur va annoncer la fin de la manche
+            ouvrir_saisie(false);
+            musique(false);
+        }
+    }
+
+    // ---------- Réponses ----------
+    let verification_en_cours = false;
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const proposition = input.value.trim();
+        if (!saisie_ouverte || mon_tour_fini || verification_en_cours || proposition === "") return;
+        input.value = "";
+        verification_en_cours = true;
+        envoyer({ type: "reponse", texte: proposition, temps: Math.round((heure_serveur() - etat.debut) / 10) / 100 });
+        // Sans réponse du serveur (connexion coupée), on peut réessayer
+        setTimeout(function () { verification_en_cours = false; }, 3000);
+    });
+
+    function recevoir_verdict(v) {
+        verification_en_cours = false;
+        if (etat.phase !== "manche" || mon_tour_fini) return;
+        if (v.bonne) {
+            mon_tour_fini = true;
+            ouvrir_saisie(false);
+            musique(false);
+            jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
+            pixels.montrer_nette();
+            image_nette = true;
+            titre_manche.textContent = T("jeu.bien_joue");
+            texte(sous_titre, T("jeu.trouve_en", { temps: String(v.temps).replace(".", T("decimal")) }) + " " + T("salon.attente_autres"));
+            const ancien = parseInt(affichage_score.textContent, 10) || 0;
+            animation_score = true;
+            QultureManche.animer_gain(affichage_score, affichage_gain, ancien, v.points);
+            setTimeout(function () { animation_score = false; }, 2000);
+            if (v.points === QultureManche.PTS_MAX && typeof lancer_confettis === "function") lancer_confettis();
+        } else {
+            const coeur = zone_vies.lastElementChild;
+            const position = coeur ? coeur.getBoundingClientRect() : null;
+            vies = v.vies;
+            afficher_vies();
+            if (position) QultureManche.briser_coeur(position);
+            if (vies <= 0) {
+                mon_tour_fini = true;
+                ouvrir_saisie(false);
+                musique(false);
+                jouer_son("fin");
+                titre_manche.textContent = T("jeu.perdu");
+                texte(sous_titre, T("salon.attente_autres"));
+            } else {
+                jouer_son("vie-perdue");
+                annoncer(T("jeu.mauvaise_reponse") + " " + T(vies > 1 ? "jeu.vies_restantes" : "jeu.vie_restante", { n: vies }));
+            }
+        }
+    }
+
+    // ---------- Résultat de la manche ----------
+    function afficher_resultat() {
+        if (!resultat_affiche) {
+            resultat_affiche = true;
+            const j = moi();
+            const trouve = j && j.statut === "trouve";
+            if (animation) cancelAnimationFrame(animation);
+            animation = null;
+            $("compte-rebours").classList.add("d-none");
+            ouvrir_saisie(false);
+            musique(false);
+            if (!mon_tour_fini) jouer_son("fin-timer");
+            mon_tour_fini = true;
+            if (!trouve) {
+                titre_manche.textContent = j && j.statut === "perdu" ? T("jeu.perdu") : T("jeu.temps_ecoule");
+                texte(sous_titre, T("jeu.reponse_etait"));
+            } else {
+                texte(sous_titre, T("jeu.trouve_en", { temps: String(j.temps).replace(".", T("decimal")) }));
+            }
+            if (image_prete) reveler_image();
+            remplir_fiche();
+            form.classList.add("d-none");
+            fin.classList.remove("d-none");
+            fin.classList.add("entree");
+        }
+        $("bouton-passer").classList.toggle("d-none", !suis_hote());
+        compte_suivante();
+    }
+
+    function reveler_image() {
+        if (image_nette) pixels.montrer_nette();
+        else pixels.reveler(DUREE_REVELATION, function () { image_nette = true; });
+    }
+
+    function remplir_fiche() {
+        const f = fiche || {};
+        texte($("fiche-categorie"), f.categorie || "");
+        texte($("fiche-titre"), f.titre || "");
+        texte($("fiche-annee"), f.annee ? "(" + f.annee + ")" : "");
+        texte($("fiche-autres"), f.autres || "");
+        texte($("fiche-createurs"), f.createurs || "");
+        texte($("fiche-resume"), f.resume || "");
+        texte($("fiche-source"), f.source || "");
+    }
+
+    // "Manche suivante dans 5 s" (ou "Classement final dans 5 s" après la dernière)
+    let minuteur_suivante = null;
+    function compte_suivante() {
+        clearTimeout(minuteur_suivante);
+        if (etat.phase !== "resultat" || !etat.fin) return;
+        const reste = Math.max(0, Math.ceil((etat.fin - heure_serveur()) / 1000));
+        texte($("texte-suivante"), T(etat.numero >= etat.total ? "salon.derniere" : "salon.suivante_dans", { n: reste }));
+        if (reste > 0) minuteur_suivante = setTimeout(compte_suivante, 250);
+    }
+
+    $("bouton-passer").addEventListener("click", function () { envoyer({ type: "passer" }); });
+
+    // ---------- Fin de partie ----------
+    let fin_affichee = false;
+    function afficher_fin() {
+        arreter_manche();
+        montrer("ecran-fin");
+        afficher_joueurs("classement-final", false);
+        const premier = etat.joueurs[0];
+        const egalite = etat.joueurs.length > 1 && etat.joueurs[1].score === premier.score;
+        texte($("texte-gagnant"), egalite ? T("salon.egalite")
+            : premier.id === etat.toi ? T("salon.gagnant_toi") : T("salon.gagnant", { pseudo: premier.pseudo }));
+        const hote = suis_hote();
+        $("bouton-rejouer").classList.toggle("d-none", !hote);
+        $("bouton-reglages").classList.toggle("d-none", !hote);
+        $("attente-hote-fin").classList.toggle("d-none", hote);
+
+        const grille = $("recap-oeuvres");
+        grille.replaceChildren.apply(grille, recap.map(function (o) {
+            const col = document.createElement("div");
+            col.className = "col";
+            const carte = document.createElement("div");
+            carte.className = "recap-oeuvre";
+            if (o.image) {
+                const img = document.createElement("img");
+                img.src = o.image;
+                img.alt = "";
+                img.loading = "lazy";
+                carte.appendChild(img);
+            }
+            const titre = document.createElement("div");
+            titre.className = "recap-titre";
+            titre.textContent = o.titre + (o.annee ? " (" + o.annee + ")" : "");
+            carte.appendChild(titre);
+            col.appendChild(carte);
+            return col;
+        }));
+        if (!fin_affichee) {
+            fin_affichee = true;
+            manche_affichee = 0;
+            if (premier && premier.id === etat.toi && !egalite && typeof lancer_confettis === "function") lancer_confettis();
+        }
+    }
+    $("bouton-rejouer").addEventListener("click", function () { fin_affichee = false; envoyer({ type: "lancer" }); });
+    $("bouton-reglages").addEventListener("click", function () { fin_affichee = false; reglages_recus = false; envoyer({ type: "attente" }); });
+
+    // ---------- C'est parti ----------
+    if (pseudo) connecter();
+    else demander_pseudo();
+})();

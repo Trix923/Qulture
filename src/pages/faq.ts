@@ -5,8 +5,8 @@ import { esc } from "./layout";
 
 export function page_faq(t: Traduire, langue: Langue): string {
   // En anglais, les résumés ne sont pas traduits : la dernière question n'a pas lieu d'être
-  const nombre = langue === "fr" ? 13 : 12;
-  const questions = Array.from({ length: nombre }, (_, i) => i + 1).map((n) => `
+  const ordre: (number | string)[] = [1, 2, 3, 4, 5, 6, "multi", 7, 8, 9, 10, 11, 12, ...(langue === "fr" ? [13] : [])];
+  const questions = ordre.map((n) => `
           <div class="accordion-item">
             <h2 class="accordion-header">
               <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
