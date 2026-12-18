@@ -53,7 +53,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats): string {
   }).join("");
 
   const lignes = s.historique.length === 0
-    ? `<tr><td colspan="4" class="text-body-secondary">${t("profil.aucune_partie")}</td></tr>`
+    ? `<tr><td colspan="4" class="text-body-secondary">${t("js.profil.aucune_partie")}</td></tr>`
     : s.historique.map((p) => `
               <tr>
                 <td>${date.format(new Date(p.quand))}</td>

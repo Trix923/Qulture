@@ -3,7 +3,7 @@
 // Toutes les règles sont dans logique.ts ; ce fichier ne fait que les exposer.
 
 import { DurableObject } from "cloudflare:workers";
-import type { Env } from "../details";
+import type { Env } from "../env";
 import { Comptes, type Fournisseur } from "./logique";
 
 export class ComptesDO extends DurableObject<Env> {

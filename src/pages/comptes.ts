@@ -8,8 +8,9 @@ import { esc } from "./layout";
 const alerte = (t: Traduire, erreur: string | null, type = "warning") =>
   erreur ? `<div class="alert alert-${type}" role="alert">${t("compte.erreur." + erreur)}</div>` : "";
 
-const champ_pseudo = (t: Traduire, valeur = "") => `
-          <label class="form-label fw-bold" for="pseudo">${t("compte.pseudo")}</label>
+// Champ du pseudo ; etiquette_cachee : quand un titre "Pseudo" est déjà au-dessus (page Mon compte)
+const champ_pseudo = (t: Traduire, valeur = "", etiquette_cachee = false) => `
+          <label class="form-label fw-bold${etiquette_cachee ? " visually-hidden" : ""}" for="pseudo">${t("compte.pseudo")}</label>
           <input type="text" class="form-control form-control-lg" id="pseudo" name="pseudo" value="${esc(valeur)}"
                  minlength="${PSEUDO_MIN}" maxlength="${PSEUDO_MAX}" autocomplete="nickname" required>
           <p class="form-text mb-3">${t("compte.pseudo_aide", { min: PSEUDO_MIN, max: PSEUDO_MAX })}</p>`;
@@ -126,7 +127,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
         <div class="card h-100"><div class="card-body">
           <h2 class="h5 fw-bold mb-3">${t("compte.pseudo")}</h2>
           <form method="post" action="/compte/pseudo">
-            ${champ_pseudo(t, i.pseudo)}
+            ${champ_pseudo(t, i.pseudo, true)}
             <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
           </form>
         </div></div>

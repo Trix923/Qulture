@@ -2,7 +2,7 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import type { Env } from "../details";
+import type { Env } from "../env";
 import type { Joueur } from "./logique";
 
 export type Variables = { joueur: Joueur | null };
@@ -30,16 +30,22 @@ export const session: MiddlewareHandler<{ Bindings: Env; Variables: Variables }>
       joueur = await comptes(c.env).session(jeton);
       if (cache.size > 1000) cache.clear();
       cache.set(jeton, { joueur, jusqua: Date.now() + CACHE_MS });
+      // Le cookie est prolongé comme la session (30 jours après la dernière visite)
+      if (joueur) poser_cookie(c, jeton);
+      else deleteCookie(c, COOKIE, { path: "/", secure: securise(c) });
     }
   }
   c.set("joueur", joueur);
   await next();
 };
 
+const poser_cookie = (c: Context, jeton: string) =>
+  setCookie(c, COOKIE, jeton, { path: "/", httpOnly: true, secure: securise(c), sameSite: "Lax", maxAge: DUREE });
+
 export async function ouvrir_session(c: Ctx, joueur: Joueur) {
   const jeton = await comptes(c.env).ouvrir_session(joueur.id);
   cache.set(jeton, { joueur, jusqua: Date.now() + CACHE_MS });
-  setCookie(c, COOKIE, jeton, { path: "/", httpOnly: true, secure: securise(c), sameSite: "Lax", maxAge: DUREE });
+  poser_cookie(c, jeton);
 }
 
 export async function fermer_session(c: Ctx) {

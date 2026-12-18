@@ -157,10 +157,10 @@
   "faq.r5": "Tu perds une vie. Tu as 3 vies par image, donc 3 propositions au maximum. Une fois tes vies épuisées, tu ne peux plus répondre pour cette image et elle ne rapporte aucun point. Une réponse vide ne coûte pas de vie.",
   "faq.q6": "Peut-on passer une image ?",
   "faq.r6": "Non. Il faut la trouver avant la fin des 30 secondes et avant d'avoir épuisé tes 3 vies.",
-  "faq.q7": "Faut-il créer un compte ?",
-  "faq.r7": "Non. Tes stats sont enregistrées directement dans ton navigateur et visibles dans l'onglet Profil.",
-  "faq.q8": "Pourquoi mes stats ont-elles disparu ?",
-  "faq.r8": "Elles sont liées au navigateur utilisé. Elles ne te suivent pas d'un appareil à l'autre, ne sont pas gardées en navigation privée et disparaissent si tu effaces les données du site.",
+  "faq.q7": "Faut-il un compte ?",
+  "faq.r7": "Oui, pour jouer (en solo comme en multijoueur) : c'est gratuit, avec une adresse et un mot de passe, ou en un clic avec Google, Discord ou Twitch. Tes statistiques sont enregistrées sur ton compte : tu les retrouves sur tous tes appareils, dans l'onglet Profil.",
+  "faq.q8": "J'ai oublié mon mot de passe, que faire ?",
+  "faq.r8": "Le site n'envoie pas encore d'e-mails, donc on ne peut pas le réinitialiser. Si tu as lié Google, Discord ou Twitch à ton compte (page Mon compte), connecte-toi avec. Sinon, il faut créer un nouveau compte.",
   "faq.q9": "Le site fonctionne-t-il sur téléphone ?",
   "faq.r9": "Oui. Le site s'adapte aux téléphones et aux tablettes : sur petit écran, le menu se range derrière le bouton ☰.",
   "faq.q10": "Comment passer en thème clair ou sombre ?",
@@ -254,7 +254,6 @@
   "js.salon.manche": "Manche {numero} / {total}",
   "js.salon.attente_autres": "En attente des autres joueurs…",
   "js.salon.suivante_dans": "Manche suivante dans {n} s",
-  "js.salon.resultat_dans": "Résultat dans {n} s",
   "js.salon.derniere": "Classement final dans {n} s",
   "js.salon.gagnant": "{pseudo} gagne la partie !",
   "js.salon.gagnant_toi": "Tu gagnes la partie !",
@@ -335,5 +334,6 @@
   "compte.erreur.derniere_connexion": "Impossible : c'est ta seule façon de te connecter. Ajoute d'abord une adresse et un mot de passe ou un autre service.",
   "compte.erreur.ancien_mdp": "Le mot de passe actuel est incorrect.",
   "compte.erreur.deja_inscrit": "Ce compte existe déjà.",
-  "compte.erreur.compte": "Compte introuvable."
+  "compte.erreur.compte": "Compte introuvable.",
+  "accueil.multijoueur": "Jouer avec des amis"
 }

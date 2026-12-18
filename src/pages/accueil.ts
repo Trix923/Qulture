@@ -18,10 +18,8 @@ function pixels_fond(): string {
 
 // Texte de présentation de chaque catégorie (clés de src/i18n)
 const TEXTES_CATEGORIES = { film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes" };
-const colonnes = () => (CATEGORIES_PRESENTES.length === 4 ? "col-md-6 col-lg-3" : "col-md-4");
-
 const carte_categorie = (titre: string, texte: string) => `
-      <div class="${colonnes()}">
+      <div class="col-md-4">
         <div class="card h-100 carte-accueil categorie">
           <div class="card-body">
             <h3 class="h5 card-title">${titre}</h3>
@@ -98,10 +96,13 @@ export const page_accueil = (t: Traduire) => `
 <section class="py-5 text-center">
   <div class="container">
     <h2 class="h3 fw-bold mb-4">${t("accueil.appel")}</h2>
-    <a href="/mode" class="btn btn-primary btn-lg btn-brillant btn-appel">
-      <span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>
-      ${t("bouton.commencer")}
-    </a>
+    <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">
+      <a href="/mode" class="btn btn-primary btn-lg btn-brillant btn-appel">
+        <span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>
+        ${t("bouton.commencer")}
+      </a>
+      <a href="/salon" class="btn btn-contour btn-lg btn-appel">${t("accueil.multijoueur")}</a>
+    </div>
   </div>
 </section>
 `;

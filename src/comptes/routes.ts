@@ -7,7 +7,7 @@
 
 import { Hono } from "hono";
 import { afficher } from "../afficher";
-import type { Env } from "../details";
+import type { Env } from "../env";
 import { page_choix_pseudo, page_compte, page_connexion, page_inscription } from "../pages/comptes";
 import { FOURNISSEURS, type Fournisseur, type Joueur } from "./logique";
 import { fournisseurs_actifs, profil_fournisseur, url_autorisation } from "./oauth";

@@ -58,10 +58,9 @@ export function champs_reglages(t: Traduire): string {
         </div>`;
   }).join("");
 
-  // Une carte par catégorie : 3 ou 4 sur une ligne selon leur nombre
-  const colonnes = CATEGORIES_PRESENTES.length === 4 ? "col-sm-6 col-lg-3" : "col-sm-4";
+  // Une carte par catégorie, côte à côte
   const carte_type = (type: Categorie, coche: boolean) => `
-        <div class="${colonnes}">
+        <div class="col-sm-4">
           <input type="radio" class="btn-check" name="type" id="type-${type}" value="${type}"${coche ? " checked" : ""}>
           <label class="carte-choix btn btn-contour w-100" for="type-${type}">
             <span class="fs-4 fw-bold d-block">${t("type." + type)}</span>

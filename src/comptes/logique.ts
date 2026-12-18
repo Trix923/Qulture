@@ -24,7 +24,7 @@ export interface Joueur {
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 
 const ITERATIONS = 100_000;
-const DUREE_SESSION = 30 * 24 * 3600_000;   // 30 jours
+export const DUREE_SESSION = 30 * 24 * 3600_000;   // 30 jours après la dernière visite
 const FENETRE_ESSAIS = 15 * 60_000;
 const MAX_ESSAIS = 10;
 export const PSEUDO_MIN = 3;
@@ -272,10 +272,16 @@ export class Comptes {
     return jeton;
   }
 
+  // Joueur de cette session ; une session utilisée est prolongée (30 jours après la dernière visite,
+  // au plus une écriture par jour)
   async session(jeton: string, maintenant = Date.now()): Promise<Joueur | null> {
     if (!/^[0-9a-f]{64}$/.test(jeton)) return null;
-    const ligne = this.un<{ compte: number; expire: number }>("SELECT compte, expire FROM sessions WHERE empreinte = ?", await empreinte(jeton));
+    const cle = await empreinte(jeton);
+    const ligne = this.un<{ compte: number; expire: number }>("SELECT compte, expire FROM sessions WHERE empreinte = ?", cle);
     if (!ligne || ligne.expire < maintenant) return null;
+    if (ligne.expire < maintenant + DUREE_SESSION - 24 * 3600_000) {
+      this.sql("UPDATE sessions SET expire = ? WHERE empreinte = ?", maintenant + DUREE_SESSION, cle);
+    }
     return this.joueur(ligne.compte);
   }
 

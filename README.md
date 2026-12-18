@@ -13,25 +13,25 @@ Started as a school project at Polytech Paris-Saclay.
 
 ## How it works
 
-The site runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) (free plan) and needs no database:
+The site runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) (free plan), with no separate database to set up (accounts and rooms use the storage built into Durable Objects):
 
 ```
 public/            static files, served directly by Cloudflare
-  assets/          CSS, JavaScript of the game, images, sounds, Bootstrap
+  assets/          CSS, JavaScript (manche.js: depixelation shared by jeu.js and salon.js), images, sounds, Bootstrap
   _d/              details of the works (generated, read by the server only)
 src/               the server (TypeScript, Hono framework)
-  index.ts         pages and routes
-  api.ts           game API (start of a round, answer check, result, image)
-  salon/           multiplayer: room rules (regles.ts) and the Durable Object that runs a room (objet.ts)
-  comptes/         accounts: rules and storage (logique.ts, objet.ts), sessions, Google / Discord / Twitch login
-  pages/           HTML of each page
-  validation/      answer checking (typos, acronyms, numbered titles...)
-  partie.ts        game in progress (encrypted cookie) and its rules: timing, points, end of rounds
+  index.ts         entry point: security headers, solo game pages
+  api.ts           solo game API (start of a round, answer check, result, image)
+  partie.ts        solo game in progress (encrypted cookie) and its rules: timing, points, end of rounds
   tirage.ts        game settings and random draw of the works
+  validation/      answer checking (typos, acronyms, numbered titles...)
+  salon/           multiplayer: room rules (regles.ts), the Durable Object of a room (objet.ts), routes
+  comptes/         accounts: rules and storage (logique.ts, objet.ts), sessions, Google / Discord / Twitch login, routes
+  pages/           HTML of each page
   i18n/            texts in French and English
 data/              the works (.csv.gz) and the Python scripts that built them
 scripts/           build-data.ts: turns data/ into what the server uses
-test/              tests (answer checking, game rules, multiplayer rules)
+test/              tests (answer checking, solo and multiplayer rules, accounts)
 ```
 
 - **Answers are checked by the server**, against every work of the category: an answer must point to the

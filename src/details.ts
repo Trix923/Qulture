@@ -2,22 +2,8 @@
 // et lus grâce au binding ASSETS. Un navigateur ne peut pas les lire directement (/_d/ bloqué dans index.ts).
 
 import { INDEX } from "./donnees";
+import type { Env } from "./env";
 import type { DetailOeuvre } from "./types";
-
-// Variables et bindings du worker (wrangler.jsonc, .dev.vars, wrangler secret put)
-export interface Env {
-  ASSETS: Fetcher;
-  SECRET: string;
-  SALONS: DurableObjectNamespace<import("./salon/objet").SalonDO>;   // un Durable Object par salon multijoueur
-  COMPTES: DurableObjectNamespace<import("./comptes/objet").ComptesDO>;   // les comptes (un seul objet)
-  // Connexion avec Google / Discord / Twitch (facultatif : un service sans clés n'est pas proposé)
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_CLIENT_SECRET?: string;
-  DISCORD_CLIENT_ID?: string;
-  DISCORD_CLIENT_SECRET?: string;
-  TWITCH_CLIENT_ID?: string;
-  TWITCH_CLIENT_SECRET?: string;
-}
 
 // Fichiers déjà lus par cette instance du worker (chaque fichier est petit et ne change pas pour une
 // version des données)

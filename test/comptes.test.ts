@@ -64,12 +64,15 @@ describe("Google / Discord / Twitch", () => {
 });
 
 describe("sessions", () => {
-  it("ouvrir, retrouver, fermer ; expiration au bout de 30 jours", async () => {
+  it("ouvrir, retrouver, fermer ; expiration 30 jours après la dernière visite", async () => {
     const r = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
     if (!r.ok) throw new Error();
+    const jour = 24 * 3600_000;
     const jeton = await comptes.ouvrir_session(r.joueur.id, 0);
     expect(await comptes.session(jeton, 1000)).toMatchObject({ pseudo: "Léa" });
-    expect(await comptes.session(jeton, 31 * 24 * 3600_000)).toBeNull();
+    expect(await comptes.session(jeton, 20 * jour)).not.toBeNull();   // visite au 20e jour : prolongée
+    expect(await comptes.session(jeton, 45 * jour)).not.toBeNull();
+    expect(await comptes.session(jeton, 76 * jour)).toBeNull();       // plus de 30 jours sans visite
     expect(await comptes.session("f".repeat(64), 1000)).toBeNull();
     await comptes.fermer_session(jeton);
     expect(await comptes.session(jeton, 1000)).toBeNull();

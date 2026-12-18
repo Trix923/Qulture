@@ -9,7 +9,7 @@ export type Langue = "fr" | "en";
 // Détails d'une œuvre (public/_d/<n>.json), lus quand une manche est affichée
 export interface DetailOeuvre {
   id: number;
-  source: string;           // tmdb, tgdb, anilist...
+  source: string;           // tmdb, igdb, mal (anciennes données : tgdb, anilist)
   categorie: Categorie;
   sorte: Sorte;
   titre: string;

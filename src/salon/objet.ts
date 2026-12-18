@@ -17,7 +17,8 @@
 //   {type: "erreur", erreur}
 
 import { DurableObject } from "cloudflare:workers";
-import { details, type Env } from "../details";
+import { details } from "../details";
+import type { Env } from "../env";
 import { traducteur } from "../i18n";
 import { miniature } from "../pages/fin";
 import { autres_titres, nom_categorie, nom_createurs, resume_oeuvre, source_oeuvre, texte_autres_titres } from "../pages/oeuvre";

@@ -6,7 +6,8 @@
 
 import { type Context, Hono } from "hono";
 import { type Variables, comptes } from "./comptes/session";
-import { details, type Env } from "./details";
+import { details } from "./details";
+import type { Env } from "./env";
 import { CATEGORIES, INDEX } from "./donnees";
 import { type Issue, ecrire_partie, lire_partie, ouverte, points, temps_reponse } from "./partie";
 import { verifier_reponse } from "./validation/catalogue";

@@ -6,7 +6,7 @@
 // Adresse de retour à déclarer chez chacun : https://<site>/connexion/<service>/retour
 // On ne demande que l'identifiant du compte et son nom (pas l'adresse e-mail).
 
-import type { Env } from "../details";
+import type { Env } from "../env";
 import type { Fournisseur } from "./logique";
 
 interface Config {

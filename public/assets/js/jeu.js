@@ -301,7 +301,11 @@ function verifier_reponse(evenement) {
     // pourraient se croiser et l'une effacer ce que l'autre a enregistré dans le cookie de partie
     depart_enregistre
         .then(function () { return fetch("/api/verifier", { method: "POST", body: donnees }); })
-        .then(function (reponse) { return reponse.json(); })
+        .then(function (reponse) {
+            // Plus connecté (session expirée) : la page renvoie vers la connexion, sans coûter de vie
+            if (reponse.status === 401) { location.reload(); throw new Error("connexion"); }
+            return reponse.json();
+        })
         .then(function (resultat) {
             verification_en_cours = false;
             if (manche_finie) return;   // le temps a pu s'écouler pendant la vérification

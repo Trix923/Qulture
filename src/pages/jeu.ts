@@ -52,7 +52,7 @@ export function page_jeu(t: Traduire, langue: Langue, { oeuvre: o, numero, score
          Ni le titre ni l'adresse d'origine de l'image ne sont dans la page : le serveur vérifie les réponses. -->
     <figure class="ecran-jeu mb-3">
       <canvas id="canvas-quiz" data-src="/api/manche/image?manche=${numero}"
-              data-categorie="${o.categorie}" data-manche="${numero}" data-ecoule="${deja_ecoule}" data-vies="${vies}"
+              data-ecoule="${deja_ecoule}" data-vies="${vies}"
               role="img" aria-label="${t("jeu.image_alt")}"></canvas>
 ${numero === 1 && deja_ecoule === 0 ? `
       <!-- Écran de départ, seulement à la 1re manche : la partie commence au clic (les navigateurs

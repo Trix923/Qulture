@@ -52,6 +52,9 @@
         };
         ws.onclose = function () {
             if (arret) return;
+            // Toujours impossible de se connecter : on recharge la page (si la session a expiré, le serveur
+            // renvoie vers la connexion ; si le salon a disparu, vers la liste des salons)
+            if (essais >= 5) { location.reload(); return; }
             texte($("texte-connexion"), T("salon.connexion_perdue"));
             if (etat) montrer("ecran-connexion");
             arreter_manche();
