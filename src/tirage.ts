@@ -13,6 +13,7 @@ export interface Reglages {
   annee_min: number;
   annee_max: number;
   genres: number[];
+  plateformes: number;    // jeux : familles de consoles cochées (bits, voir INDEX.plateformes_toutes) ; 0 = toutes
 }
 
 // Chaque valeur est vérifiée : on ne fait jamais confiance à ce qui vient du navigateur.
@@ -29,7 +30,11 @@ export function lire_reglages(params: URLSearchParams): Reglages {
   let annee_max = entier(params.get("annee_max")) || 9999;
   if (annee_min > annee_max) [annee_min, annee_max] = [annee_max, annee_min];
   const genres = params.getAll("genres[]").map(entier).filter((g) => g > 0);
-  return { categorie, niveau, annee_min, annee_max, genres };
+  let plateformes = 0;
+  for (const p of params.getAll("plateformes[]")) {
+    if (INDEX.plateformes.includes(p)) plateformes |= 1 << INDEX.plateformes_toutes.indexOf(p);
+  }
+  return { categorie, niveau, annee_min, annee_max, genres, plateformes };
 }
 
 // Réglages sous forme de texte, pour reconnaître la même partie et la rejouer ("nouvelle" et "lang" enlevés :
@@ -60,6 +65,8 @@ export function tirer_oeuvre(reglages: Reglages, deja_jouees: number[]): number 
     if (!dans_niveau(i, reglages.niveau)) continue;
     // L'œuvre doit avoir AU MOINS UN des genres cochés (aucun coché : tous les genres)
     if (reglages.genres.length > 0 && !INDEX.genres_oeuvre[i].some((g) => reglages.genres.includes(g))) continue;
+    // Consoles : le jeu doit être sorti sur TOUTES les familles cochées (aucune cochée : toutes les consoles)
+    if (reglages.plateformes !== 0 && (INDEX.plateformes_oeuvre[i] & reglages.plateformes) !== reglages.plateformes) continue;
     if (exclues.has(i + 1)) continue;   // pas deux fois la même œuvre dans une partie
     candidates.push(i + 1);
   }

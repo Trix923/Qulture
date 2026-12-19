@@ -344,5 +344,13 @@
   "pied.legal": "Mentions légales",
   "compte.accepte": "J'ai lu et j'accepte les {lien}.",
   "compte.accepte_lien": "mentions légales et la politique de confidentialité",
-  "compte.erreur.conditions": "Coche la case pour accepter les mentions légales et la politique de confidentialité."
+  "compte.erreur.conditions": "Coche la case pour accepter les mentions légales et la politique de confidentialité.",
+  "salon.consoles": "Consoles",
+  "salon.consoles_aide": "Seulement les jeux sortis sur toutes les consoles cochées (aucune cochée : toutes).",
+  "plateforme.pc": "PC",
+  "plateforme.playstation": "PlayStation",
+  "plateforme.xbox": "Xbox",
+  "plateforme.nintendo": "Nintendo",
+  "plateforme.mobile": "Mobile",
+  "plateforme.retro": "Sega et rétro"
 }

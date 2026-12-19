@@ -82,6 +82,15 @@ export class SalonDO extends DurableObject<Env> {
     return oeuvre?.image ?? null;
   }
 
+  // Vignette d'une œuvre déjà révélée (écran de fin) : adresse de sa petite image
+  async vignette(numero: number): Promise<string | null> {
+    const etat = this.etat;
+    if (!etat || etat.phase !== "fin" || numero < 1 || numero > etat.manches.length) return null;
+    const id = etat.manches[numero - 1].id;
+    const oeuvre = (await details(this.env, [id])).get(id);
+    return oeuvre ? miniature(oeuvre.image) : null;
+  }
+
   // Connexion d'un joueur (WebSocket) : /salon/CODE/ws?jeton=...&pseudo=...&photo=...&lang=fr
   async fetch(requete: Request): Promise<Response> {
     const url = new URL(requete.url);
@@ -319,7 +328,9 @@ export class SalonDO extends DurableObject<Env> {
         },
         oeuvres: v.oeuvres.map((id) => {
           const r = oeuvres.get(id);
-          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r ? miniature(r.image) : null };
+          // Vignette relayée par le site (les sites d'images n'acceptent pas toujours d'être affichés ailleurs)
+          const numero = etat.manches.findIndex((m) => m.id === id) + 1;
+          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r && numero > 0 ? `/salon/${etat.code}/vignette?m=${numero}` : null };
         }),
       });
     }

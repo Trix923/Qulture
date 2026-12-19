@@ -54,7 +54,12 @@ interface Ligne {
   image: string;
   popularite: string;
   genres: string;
+  plateformes?: string;   // jeux : familles de consoles ("pc|playstation"), voir PLATEFORMES
 }
+
+// Familles de consoles des jeux (filtre "Consoles") : l'œuvre garde un nombre dont le bit i dit si elle est
+// sortie sur PLATEFORMES[i] (0 : inconnu). L'ordre ne doit pas changer (les bits seraient décalés).
+const PLATEFORMES = ["pc", "playstation", "xbox", "nintendo", "mobile", "retro"];
 
 const texte = (v: string | undefined) => {
   const t = decodeHTML(v ?? "");
@@ -69,6 +74,7 @@ function adresse_image(image: string): string {
 
 const genres = new Map<string, number>();   // nom français -> id
 const oeuvres: (DetailOeuvre & { popularite: number })[] = [];
+const plateformes_oeuvre: number[] = [];
 
 for (const fichier of FICHIERS) {
   if (!existsSync(racine + "data/" + fichier)) continue;
@@ -99,6 +105,12 @@ for (const fichier of FICHIERS) {
       genres: ids_genres,
       popularite: Number(l.popularite) || 0,
     });
+    let masque = 0;
+    for (const p of (l.plateformes ?? "").split("|")) {
+      const i = PLATEFORMES.indexOf(p.trim());
+      if (i !== -1) masque |= 1 << i;
+    }
+    plateformes_oeuvre.push(masque);
   }
 }
 
@@ -156,6 +168,10 @@ const index: IndexDonnees = {
   palier,
   annee: oeuvres.map((o) => o.annee ?? 0),
   genres_oeuvre: oeuvres.map((o) => o.genres),
+  // Familles de consoles présentes dans les données (aucune avec les anciennes données de jeux : pas de filtre)
+  plateformes: PLATEFORMES.filter((_, i) => plateformes_oeuvre.some((m) => m & (1 << i))),
+  plateformes_toutes: PLATEFORMES,
+  plateformes_oeuvre,
   noms,
 };
 

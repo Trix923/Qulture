@@ -76,8 +76,7 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
       titre: "Images et informations des œuvres",
       contenu: `<p>Les affiches, jaquettes et informations des œuvres viennent de TMDB, MyAnimeList, IGDB et Wikidata
         (voir les crédits en bas de page) et appartiennent à leurs ayants droit ; elles servent ici seulement
-        d'illustration, sans but commercial. Les vignettes de l'écran de fin de partie sont chargées depuis les sites
-        de ces services, qui voient donc ton adresse IP.</p>`,
+        d'illustration, sans but commercial. Les images sont relayées par le site : ces services ne voient pas ton adresse IP.</p>`,
     },
     {
       titre: "Bonne conduite",
@@ -149,8 +148,7 @@ const EN: typeof FR = {
       titre: "Pictures and information about the works",
       contenu: `<p>Posters, covers and information about the works come from TMDB, MyAnimeList, IGDB and Wikidata (see
         the credits at the bottom of the page) and belong to their rights holders; they are only used here as
-        illustrations, for no commercial purpose. The thumbnails on the end-of-game screen are loaded from these
-        services' websites, which therefore see your IP address.</p>`,
+        illustrations, for no commercial purpose. Images are relayed by the site: these services don't see your IP address.</p>`,
     },
     {
       titre: "Good conduct",

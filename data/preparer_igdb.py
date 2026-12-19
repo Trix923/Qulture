@@ -47,11 +47,34 @@ THEMES = {
     "Thriller": "Thriller", "Romance": "Romance",
 }
 MODES = {"Massively Multiplayer Online (MMO)": "Massivement multijoueur"}
+
+# Plateformes IGDB -> familles de consoles du filtre de Qulture (clés : voir PLATEFORMES dans scripts/build-data.ts)
+FAMILLES = {"PlayStation": "playstation", "Xbox": "xbox", "Nintendo": "nintendo", "Sega": "retro"}
+PLATEFORMES_PC = {"PC (Microsoft Windows)", "Mac", "Linux", "DOS", "PC DOS", "Windows Mobile"}
+PLATEFORMES_MOBILE = {"iOS", "Android"}
+
+
+def familles(plateformes):
+    """Familles de consoles d'un jeu (dans un ordre fixe, sans doublon)."""
+    trouvees = set()
+    for p in plateformes or []:
+        nom = p.get("name", "")
+        famille = (p.get("platform_family") or {}).get("name", "")
+        if famille in FAMILLES:
+            trouvees.add(FAMILLES[famille])
+        elif nom in PLATEFORMES_PC:
+            trouvees.add("pc")
+        elif nom in PLATEFORMES_MOBILE:
+            trouvees.add("mobile")
+        elif nom:
+            trouvees.add("retro")   # Atari, arcade, NEC, SNK, 3DO... et toutes les autres
+    return [f for f in ["pc", "playstation", "xbox", "nintendo", "mobile", "retro"] if f in trouvees]
 THEME_EXCLU = "Erotic"
 
 CHAMPS = ("name,first_release_date,total_rating,total_rating_count,summary,cover.image_id,"
           "genres.name,themes.name,game_modes.name,involved_companies.company.name,involved_companies.developer,"
-          "alternative_names.name,alternative_names.comment,game_localizations.name")
+          "alternative_names.name,alternative_names.comment,game_localizations.name,"
+          "platforms.name,platforms.platform_family.name")
 
 
 def cles():
@@ -150,6 +173,7 @@ def preparer(jeux):
             "popularite": j["total_rating_count"],             # nombre de notes sur IGDB
             "note": round(j["total_rating"]) if j.get("total_rating") else "",
             "genres": "|".join(dict.fromkeys(genres)),
+            "plateformes": "|".join(familles(j.get("platforms"))),
             "resume_en": " ".join((j.get("summary") or "").split()),
         })
     return pd.DataFrame(lignes)

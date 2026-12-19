@@ -34,5 +34,8 @@ export interface IndexDonnees {
   palier: number[];                           // 0 top 100, 1 top 250, 2 top 500, 3 au-delà (moitié films, moitié séries)
   annee: number[];                            // 0 = inconnue
   genres_oeuvre: number[][];
+  plateformes: string[];                      // familles de consoles présentes ("pc", "playstation"...)
+  plateformes_toutes: string[];               // toutes les familles, dans l'ordre des bits de plateformes_oeuvre
+  plateformes_oeuvre: number[];               // jeux : bit i = sorti sur plateformes_toutes[i] (0 : inconnu)
   noms: string[];                             // noms nettoyés : mots séparés par " ", noms par "|"
 }

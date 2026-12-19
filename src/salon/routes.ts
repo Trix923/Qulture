@@ -5,6 +5,7 @@
 //   GET  /salon/CODE         le salon (salle d'attente, manches, classement)
 //   GET  /salon/CODE/ws      connexion WebSocket du joueur, transmise au Durable Object du salon
 //   GET  /salon/CODE/image   image de la manche en cours
+//   GET  /salon/CODE/vignette?m=N   petite image de la N-ième œuvre (écran de fin)
 
 import { type Context, Hono } from "hono";
 import { afficher } from "../afficher";
@@ -69,6 +70,14 @@ routes_salon.get("/:code/image", async (c) => {
   const numero = Number(c.req.query("m"));
   if (!est_code(code) || !Number.isInteger(numero)) return c.notFound();
   const adresse = await salon(c, code).image(numero);
+  return adresse ? relayer_image(c, adresse) : c.notFound();
+});
+
+routes_salon.get("/:code/vignette", async (c) => {
+  const code = c.req.param("code");
+  const numero = Number(c.req.query("m"));
+  if (!est_code(code) || !Number.isInteger(numero)) return c.notFound();
+  const adresse = await salon(c, code).vignette(numero);
   return adresse ? relayer_image(c, adresse) : c.notFound();
 });
 

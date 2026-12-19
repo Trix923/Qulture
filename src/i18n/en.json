@@ -344,5 +344,13 @@
   "pied.legal": "Legal notice",
   "compte.accepte": "I have read and accept the {lien}.",
   "compte.accepte_lien": "legal notice and privacy policy",
-  "compte.erreur.conditions": "Tick the box to accept the legal notice and privacy policy."
+  "compte.erreur.conditions": "Tick the box to accept the legal notice and privacy policy.",
+  "salon.consoles": "Consoles",
+  "salon.consoles_aide": "Only games released on every checked console (none checked: all).",
+  "plateforme.pc": "PC",
+  "plateforme.playstation": "PlayStation",
+  "plateforme.xbox": "Xbox",
+  "plateforme.nintendo": "Nintendo",
+  "plateforme.mobile": "Mobile",
+  "plateforme.retro": "Sega and retro"
 }

@@ -260,6 +260,9 @@ export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string
   for (const g of new Set(r.genres)) {
     if (INDEX.genres_par_categorie[r.categorie].includes(g)) propres.append("genres[]", String(g));
   }
+  if (r.categorie === "jeu") {
+    for (const p of INDEX.plateformes_toutes) if (r.plateformes & (1 << INDEX.plateformes_toutes.indexOf(p))) propres.append("plateformes[]", p);
+  }
   const partie = lire_partie(params);
   propres.set("manches", String(partie.manches));
   propres.set("duree", String(partie.duree));

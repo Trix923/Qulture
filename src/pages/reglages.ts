@@ -59,9 +59,19 @@ export function champs_reglages(t: Traduire): string {
     const boutons = liste.map((id) => `
           <input type="checkbox" class="btn-check" name="genres[]" id="genre-${type}-${id}" value="${id}"${desactive_si(type)}>
           <label class="btn btn-sm btn-contour" for="genre-${type}-${id}">${esc(nom_genre(t, id))}</label>`).join("");
+    // Jeux : filtre par famille de consoles (seulement si les données en ont)
+    const consoles = type === "jeu" && INDEX.plateformes.length > 0 ? `
+        <div class="mb-4${cache_si(type)}" data-pour="${type}">
+          <h3 class="h6 fw-bold mb-1">${t("salon.consoles")}</h3>
+          <p class="small text-body-secondary mb-3">${t("salon.consoles_aide")}</p>
+          <div class="d-flex flex-wrap gap-2">${INDEX.plateformes.map((p) => `
+            <input type="checkbox" class="btn-check" name="plateformes[]" id="plateforme-${p}" value="${p}"${desactive_si(type)}>
+            <label class="btn btn-sm btn-contour" for="plateforme-${p}">${t("plateforme." + p)}</label>`).join("")}
+          </div>
+        </div>` : "";
     return `
         <div class="d-flex flex-wrap gap-2 mb-4${cache_si(type)}" data-pour="${type}">${boutons}
-        </div>`;
+        </div>${consoles}`;
   }).join("");
 
   // Une carte par catégorie, côte à côte

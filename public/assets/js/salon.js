@@ -342,6 +342,9 @@
             bloc.querySelectorAll("input[name='genres[]']").forEach(function (c) {
                 c.checked = ce_type && p.getAll("genres[]").indexOf(c.value) !== -1;
             });
+            bloc.querySelectorAll("input[name='plateformes[]']").forEach(function (c) {
+                c.checked = ce_type && p.getAll("plateformes[]").indexOf(c.value) !== -1;
+            });
         });
         if (typeof QultureReglages !== "undefined") QultureReglages.maj(form_salon);
     }
