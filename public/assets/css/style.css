@@ -2003,7 +2003,7 @@ button.en-ligne:focus-visible {
 /* ---------- En-tête et pied de page sur fond beige ---------- */
 :root,
 [data-bs-theme=light] {
-  --q-beige: #f4e6cd;
+  --q-beige: #ead6b4;
   --q-pastille: #fff;        /* intérieur des pastilles (son, langue, thème) et du bouton logo */
 }
 [data-bs-theme=dark] {
