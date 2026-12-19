@@ -2074,3 +2074,14 @@ button.en-ligne:focus-visible {
     width: 25px;
   }
 }
+
+/* Explications dans les boutons ("Top 100", "Affiches de films et de séries"...) : en beige, avec un
+   fin contour noir pour rester lisibles sur l'orange */
+.sous-bouton,
+.carte-choix .text-body-secondary {
+  color: #fbeedb !important;
+  opacity: 1;
+  font-weight: 800;
+  -webkit-text-stroke: 2.5px #111;
+  paint-order: stroke fill;
+}
