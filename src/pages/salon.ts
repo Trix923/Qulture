@@ -78,18 +78,7 @@ export function page_salon(t: Traduire, code: string): string {
         <div class="col-lg-4">
           <h2 class="h5 fw-bold mb-3">${t("salon.joueurs")} <span class="text-body-secondary fw-normal" id="nombre-joueurs"></span></h2>
           <ul class="list-group liste-joueurs" id="liste-attente"></ul>
-          <!-- Discussion de la salle d'attente -->
-          <h2 class="h5 fw-bold mt-4 mb-2" id="titre-chat">${t("salon.chat")}</h2>
-          <div class="carte-chat">
-            <ol class="list-unstyled chat-messages mb-0" id="chat-messages" aria-labelledby="titre-chat" aria-live="polite"></ol>
-            <p class="chat-vide small text-body-secondary mb-0" id="chat-vide">${t("salon.chat_vide")}</p>
-            <form class="input-group chat-form" id="form-chat" autocomplete="off">
-              <input type="text" class="form-control" id="champ-chat" maxlength="${LONGUEUR_MESSAGE}" enterkeyhint="send"
-                placeholder="${t("salon.chat_ecrire")}" aria-label="${t("salon.chat_ecrire")}">
-              <button class="btn btn-primary" type="submit">${t("salon.chat_envoyer")}</button>
-            </form>
-            <p class="small text-danger mb-0 mt-1 d-none" id="chat-erreur" role="alert">${t("salon.chat_trop_vite")}</p>
-          </div>
+          <div class="place-chat" data-ecran="ecran-attente"></div>
         </div>
         <div class="col-lg-8">
           <h2 class="h5 fw-bold mb-1">${t("salon.reglages")}</h2>
@@ -119,6 +108,8 @@ ${champs_reglages(t)}
           <figure class="ecran-jeu mb-3">
             <canvas id="canvas-quiz" role="img" aria-label="${t("jeu.image_alt")}"></canvas>
             <div id="compte-rebours" class="ecran-depart d-none"><span class="compte-rebours" id="chiffre-rebours"></span></div>
+            <!-- Mauvaises réponses des autres joueurs, affichées quelques secondes sur l'image -->
+            <div class="bulles-ratees" id="bulles-ratees" aria-live="polite"></div>
           </figure>
           <div class="ligne-jeu mb-2">
             <span id="vies" class="d-flex align-items-center gap-1" role="img"></span>
@@ -158,6 +149,7 @@ ${champs_reglages(t)}
         <div class="col-lg-4">
           <h2 class="h5 fw-bold mb-3">${t("salon.classement")}</h2>
           <ol class="list-group list-group-numbered liste-joueurs" id="classement"></ol>
+          <div class="place-chat" data-ecran="ecran-jeu"></div>
         </div>
       </div>
     </div>
@@ -177,11 +169,27 @@ ${champs_reglages(t)}
             <p class="text-center text-body-secondary d-none" id="attente-hote-fin">${t("salon.attente_hote")}</p>
             <a href="/salon" class="btn btn-link">${t("salon.quitter")}</a>
           </div>
+          <div class="place-chat" data-ecran="ecran-fin"></div>
         </div>
         <div class="col-lg-7">
           <h2 class="h5 fw-bold mb-3">${t("salon.oeuvres")}</h2>
           <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-2" id="recap-oeuvres"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- Discussion : affichée à plusieurs, déplacée dans l'écran visible (attente, manche, fin) -->
+    <div id="bloc-chat" class="d-none">
+      <h2 class="h5 fw-bold mt-4 mb-2" id="titre-chat">${t("salon.chat")}</h2>
+      <div class="carte-chat">
+        <ol class="list-unstyled chat-messages mb-0" id="chat-messages" aria-labelledby="titre-chat" aria-live="polite"></ol>
+        <p class="chat-vide small text-body-secondary mb-0" id="chat-vide">${t("salon.chat_vide")}</p>
+        <form class="input-group chat-form" id="form-chat" autocomplete="off">
+          <input type="text" class="form-control" id="champ-chat" maxlength="${LONGUEUR_MESSAGE}" enterkeyhint="send"
+            placeholder="${t("salon.chat_ecrire")}" aria-label="${t("salon.chat_ecrire")}">
+          <button class="btn btn-primary" type="submit">${t("salon.chat_envoyer")}</button>
+        </form>
+        <p class="small text-danger mb-0 mt-1 d-none" id="chat-erreur" role="alert"></p>
       </div>
     </div>
 

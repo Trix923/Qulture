@@ -38,7 +38,8 @@ export const RETOUR = 10_000;                // un joueur déconnecté en pleine
                                              // a 10 s pour revenir avant qu'on finisse la manche sans lui
 export const LONGUEUR_PSEUDO = 20;
 export const LONGUEUR_MESSAGE = 200;        // discussion de la salle d'attente : longueur d'un message
-export const MESSAGES_GARDES = 50;          // derniers messages gardés (montrés à ceux qui arrivent)
+export const MESSAGES_GARDES = 50;
+export const LONGUEUR_RATEE = 60;           // mauvaise réponse montrée aux autres : longueur au plus          // derniers messages gardés (montrés à ceux qui arrivent)
 const MAX_INSCRITS = 32;                     // joueurs gardés en mémoire (ceux partis en cours de partie compris)
 
 export type Phase = "attente" | "manche" | "resultat" | "fin";
@@ -58,6 +59,7 @@ export interface Essai {
   temps: number | null;   // secondes mises pour trouver
   points: number;
   erreurs: number;
+  ratees?: string[];      // ses mauvaises réponses (montrées aux autres joueurs)
 }
 
 export interface MancheSalon {
@@ -66,7 +68,7 @@ export interface MancheSalon {
   essais: Record<string, Essai>;   // par identifiant public de joueur
 }
 
-// Un message de la discussion (salle d'attente). Pseudo et photo : ceux de l'auteur au moment du message.
+// Un message de la discussion du salon. Pseudo et photo : ceux de l'auteur au moment du message.
 export interface MessageChat {
   numero: number;         // croissant : la page n'ajoute que les messages qu'elle n'a pas encore
   joueur: string;         // identifiant public de l'auteur
@@ -89,7 +91,7 @@ export interface EtatSalon {
   activite: number;       // dernière action d'un joueur
   notees: number;         // manches déjà comptées dans les statistiques des joueurs (voir objet.ts)
   partie_notee: boolean;  // partie déjà comptée
-  chat?: MessageChat[];   // discussion de la salle d'attente (absente des salons créés avant elle)
+  chat?: MessageChat[];   // discussion du salon (absente des salons créés avant elle)
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -266,6 +268,8 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
     joueur.score += essai.points;
   } else {
     essai.erreurs++;
+    const texte = Array.from(nettoyer_message(reponse)).slice(0, LONGUEUR_RATEE).join("");
+    (essai.ratees ??= []).push(texte || "?");
   }
   etat.activite = maintenant;
   if (tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
@@ -285,9 +289,12 @@ function manche_suivante(etat: EtatSalon, maintenant: number) {
   }
 }
 
-// L'hôte passe l'écran de résultat sans attendre
+// Seul joueur connecté : il peut passer l'écran de résultat sans attendre (à plusieurs, chacun a le temps de le lire)
+export const seul = (etat: EtatSalon) => etat.joueurs.filter((j) => j.connecte).length <= 1;
+
 export function passer(etat: EtatSalon, jeton: string, maintenant: number): Resultat {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (!seul(etat)) return { ok: false, erreur: "pas_seul" };
   if (etat.phase !== "resultat") return { ok: false, erreur: "phase" };
   manche_suivante(etat, maintenant);
   return { ok: true };
@@ -302,7 +309,7 @@ export function retour_attente(etat: EtatSalon, jeton: string): Resultat {
 
 // Étapes automatiques arrivées à échéance (appelé par l'alarme du Durable Object) ; renvoie true si l'état
 // a changé
-// ---------- Discussion (salle d'attente) ----------
+// ---------- Discussion (salle d'attente, et pendant la partie à plusieurs) ----------
 
 // Texte d'un message : sans caractères de contrôle ni espaces en trop, 200 caractères au plus
 export function nettoyer_message(brut: string): string {
@@ -315,9 +322,11 @@ export function nettoyer_message(brut: string): string {
 export function ecrire(etat: EtatSalon, jeton: string, brut: string, maintenant: number): Resultat<{ message: MessageChat }> {
   const joueur = joueur_de(etat, jeton);
   if (!joueur || !joueur.connecte) return { ok: false, erreur: "jeton" };
-  if (etat.phase !== "attente") return { ok: false, erreur: "pas_attente" };
   const texte = nettoyer_message(brut);
   if (!texte) return { ok: false, erreur: "message_vide" };
+  // Pendant une manche, pas de bonne réponse dans la discussion (on ne souffle pas aux autres)
+  const manche = manche_actuelle(etat);
+  if (etat.phase === "manche" && manche && verifier_reponse(manche.id, texte)) return { ok: false, erreur: "reponse_chat" };
   const chat = (etat.chat ??= []);
   const message: MessageChat = {
     numero: (chat.at(-1)?.numero ?? 0) + 1, joueur: joueur.id, pseudo: joueur.pseudo, photo: joueur.photo ?? null, texte, quand: maintenant,
@@ -360,6 +369,7 @@ export interface JoueurVu {
   statut: "cherche" | "trouve" | "perdu" | null;   // pendant et après une manche
   points: number;                                  // points de la manche en cours
   temps: number | null;
+  ratees: string[];                                // ses mauvaises réponses dans la manche en cours
 }
 
 export interface VueSalon {
@@ -376,7 +386,7 @@ export interface VueSalon {
   vies: number;               // tes vies dans la manche en cours
   oeuvre: number | null;      // œuvre de la manche, seulement une fois la manche finie
   oeuvres: number[];          // œuvres déjà révélées (écran de fin)
-  chat: MessageChat[];        // discussion de la salle d'attente
+  chat: MessageChat[];        // discussion du salon
 }
 
 export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
@@ -389,7 +399,8 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
       const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
         : essai?.trouve ? "trouve" : (essai && essai.erreurs >= VIES) ? "perdu" : "cherche";
       return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, score: j.score, connecte: j.connecte, statut,
-        points: essai?.points ?? 0, temps: essai?.temps ?? null } };
+        points: essai?.points ?? 0, temps: essai?.temps ?? null,
+        ratees: etat.phase === "attente" ? [] : essai?.ratees ?? [] } };
     })
     // Pendant l'attente, les joueurs partis n'apparaissent plus ; ensuite, ils gardent leur place au classement
     .filter(({ vu }) => vu.connecte || etat.phase !== "attente")

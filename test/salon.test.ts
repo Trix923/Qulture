@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
-  ecrire, LONGUEUR_MESSAGE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  ecrire, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
   lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
 } from "../src/salon/regles";
 
@@ -154,6 +154,32 @@ describe("partie", () => {
     expect(etat.joueurs.every((j) => j.score === 0)).toBe(true);
   });
 
+  it("à plusieurs, personne ne peut passer le résultat (il défile tout seul)", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    repondre(etat, jeton(2), titre(manche.id), 2, manche.debut + 2000);
+    expect(etat.phase).toBe("resultat");
+    expect(passer(etat, jeton(1), manche.debut + 2500)).toEqual({ ok: false, erreur: "pas_seul" });
+    expect(vue(etat, jeton(1)).numero).toBe(1);
+  });
+
+  it("les mauvaises réponses de chacun sont montrées à tous pendant la manche", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(2), "  Matrix\n ", 1, manche.debut + 1000);
+    repondre(etat, jeton(2), "x".repeat(300), 2, manche.debut + 2000);
+    repondre(etat, jeton(1), titre(manche.id), 3, manche.debut + 3000);   // la bonne n'est pas montrée
+    const bob = vue(etat, jeton(1)).joueurs.find((j) => j.pseudo === "Joueur 2")!;
+    expect(bob.ratees).toEqual(["Matrix", "x".repeat(LONGUEUR_RATEE)]);
+    expect(vue(etat, jeton(2)).joueurs.find((j) => j.pseudo === "Joueur 1")!.ratees).toEqual([]);
+    avancer(etat, etat.echeance!);
+    retour_attente(etat, jeton(1));
+    expect(vue(etat, jeton(1)).joueurs.every((j) => j.ratees.length === 0)).toBe(true);
+  });
+
   it("une page rechargée ne termine pas la manche des autres", () => {
     const etat = salon_avec(2, 0);
     lancer(etat, jeton(1), 0);
@@ -211,7 +237,7 @@ describe("discussion de la salle d'attente", () => {
     expect(vue(etat, jeton(2)).chat.map((m) => [m.numero, m.texte])).toEqual([[1, "Salut tout le monde !"], [2, "<b>yo</b> 👨‍👩‍👧"]]);
   });
 
-  it("refuse les messages vides, trop tard (partie lancée) ou d'un joueur absent ; coupe les messages trop longs", () => {
+  it("refuse les messages vides, d'un joueur absent ou qui donnent la réponse ; coupe les messages trop longs", () => {
     const etat = creer_salon("ABCD", 0);
     arriver(etat, jeton(1), "Léa", 0);
     expect(ecrire(etat, jeton(1), "   \u200B ", 0)).toEqual({ ok: false, erreur: "message_vide" });
@@ -219,7 +245,10 @@ describe("discussion de la salle d'attente", () => {
     const long = ecrire(etat, jeton(1), "é".repeat(500), 0);
     expect(long.ok && Array.from(long.message.texte).length).toBe(LONGUEUR_MESSAGE);
     expect(lancer(etat, jeton(1), 0).ok).toBe(true);
-    expect(ecrire(etat, jeton(1), "coucou", 0)).toEqual({ ok: false, erreur: "pas_attente" });
+    // Pendant la manche : on peut écrire, mais pas la bonne réponse
+    const manche = manche_actuelle(etat)!;
+    expect(ecrire(etat, jeton(1), "trop dur celle-là", 0).ok).toBe(true);
+    expect(ecrire(etat, jeton(1), titre(manche.id), 0)).toEqual({ ok: false, erreur: "reponse_chat" });
   });
 
   it("ne garde que les 50 derniers messages", () => {

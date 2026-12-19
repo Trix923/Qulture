@@ -1300,3 +1300,58 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 .chat-form {
   margin-top: 0.5rem;
 }
+
+/* Mauvaises réponses des joueurs : barrées dans le classement, et en bulles sur l'image pendant la manche */
+.joueur-ratees {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-left: calc(32px + 0.5rem);
+  margin-top: 0.15rem;
+}
+.ratee {
+  font-size: 0.78rem;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  color: var(--bs-danger-text-emphasis);
+  background-color: var(--bs-danger-bg-subtle);
+  overflow-wrap: anywhere;
+}
+.bulles-ratees {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+.bulle-ratee {
+  max-width: 100%;
+  padding: 0.25rem 0.65rem;
+  border-radius: 1rem;
+  font-size: 0.9rem;
+  color: #fff;
+  background-color: rgba(20, 20, 20, 0.78);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  overflow-wrap: anywhere;
+  animation: bulle-entree 0.2s ease-out;
+  transition: opacity 0.4s;
+}
+.bulle-ratee s {
+  text-decoration-color: #ff6b6b;
+  text-decoration-thickness: 2px;
+}
+.bulle-ratee.sortie {
+  opacity: 0;
+}
+@keyframes bulle-entree {
+  from { opacity: 0; transform: translateY(-0.4rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulle-ratee { animation: none; }
+}

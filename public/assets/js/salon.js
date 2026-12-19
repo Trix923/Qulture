@@ -23,9 +23,24 @@
     const $ = function (id) { return document.getElementById(id); };
     function montrer(id) {
         racine.querySelectorAll(".ecran").forEach(function (e) { e.classList.toggle("d-none", e.id !== id); });
+        placer_chat(id);
+    }
+
+    // La discussion suit l'écran visible, et n'apparaît qu'à plusieurs
+    function placer_chat(id) {
+        const bloc = $("bloc-chat");
+        const place = racine.querySelector('.place-chat[data-ecran="' + id + '"]');
+        if (place && bloc.parentNode !== place) {
+            const en_bas = liste_chat.scrollHeight - liste_chat.scrollTop - liste_chat.clientHeight < 40;
+            place.appendChild(bloc);
+            if (en_bas) liste_chat.scrollTop = liste_chat.scrollHeight;
+        }
+        const plusieurs = etat && etat.joueurs.filter(function (j) { return j.connecte; }).length > 1;
+        bloc.classList.toggle("d-none", !place || !plusieurs);
     }
     function texte(element, valeur) { if (element) element.textContent = valeur; }
-    function jouer_son(nom) { if (typeof QultureSons !== "undefined") QultureSons.jouer(nom); }
+    const liste_chat = $("chat-messages");
+    function jouer_son(nom, vitesse) { if (typeof QultureSons !== "undefined") QultureSons.jouer(nom, null, vitesse); }
     function musique(lancer) { if (typeof QultureSons !== "undefined") QultureSons.musique(lancer); }
 
     // ---------- Connexion ----------
@@ -93,8 +108,9 @@
             arreter_manche();
             texte($("texte-erreur"), T("salon.erreur." + erreur));
             montrer("ecran-erreur");
-        } else if (erreur === "trop_vite") {
+        } else if (erreur === "trop_vite" || erreur === "reponse_chat") {
             const zone = $("chat-erreur");
+            texte(zone, T(erreur === "trop_vite" ? "salon.chat_trop_vite" : "salon.chat_reponse"));
             zone.classList.remove("d-none");
             clearTimeout(zone.minuteur);
             zone.minuteur = setTimeout(function () { zone.classList.add("d-none"); }, 3000);
@@ -158,6 +174,18 @@
             }
             li.appendChild(s);
         }
+        // Ses mauvaises réponses de la manche, barrées
+        if (avec_statut && j.ratees && j.ratees.length) {
+            const r = document.createElement("span");
+            r.className = "joueur-ratees";
+            j.ratees.forEach(function (texte_ratee) {
+                const e = document.createElement("s");
+                e.className = "ratee";
+                e.textContent = texte_ratee;
+                r.appendChild(e);
+            });
+            li.appendChild(r);
+        }
         if (etat.phase !== "attente") {
             const score = document.createElement("span");
             score.className = "joueur-score";
@@ -173,6 +201,7 @@
 
     // ---------- État reçu -> écran ----------
     function afficher_etat() {
+        ajouter_messages(etat.chat || []);
         if (etat.phase !== "fin") fin_affichee = false;
         if (etat.phase === "attente") afficher_attente();
         else if (etat.phase === "fin") afficher_fin();
@@ -197,11 +226,9 @@
         $("attente-hote").classList.toggle("d-none", hote);
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
         reglages_recus = hote;
-        ajouter_messages(etat.chat || []);
     }
 
-    // ---------- Discussion (salle d'attente) ----------
-    const liste_chat = $("chat-messages");
+    // ---------- Discussion (salle d'attente, et pendant la partie à plusieurs) ----------
     let dernier_message = 0;   // numéro du dernier message affiché
 
     function ajouter_messages(messages) {
@@ -352,14 +379,66 @@
         montrer("ecran-jeu");
         if (etat.numero !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
+        montrer_ratees();
+        sons_trouves();
         const j = moi();
         if (j && !arreter_gain) texte(affichage_score, j.score);
         if (etat.phase === "resultat") afficher_resultat();
         else if (etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
     }
 
+    // Mauvaises réponses des autres : une bulle sur l'image pour chaque nouvelle ("Bob : matrix")
+    const bulles = $("bulles-ratees");
+    let ratees_vues = {};   // par joueur : nombre de mauvaises réponses déjà montrées dans cette manche
+    function montrer_ratees() {
+        etat.joueurs.forEach(function (j) {
+            const deja = ratees_vues[j.id] || 0;
+            const nouvelles = (j.ratees || []).slice(deja);
+            ratees_vues[j.id] = deja + nouvelles.length;
+            if (j.id === etat.toi || etat.phase !== "manche") return;
+            nouvelles.forEach(function (texte_ratee) {
+                const b = document.createElement("div");
+                b.className = "bulle-ratee";
+                const qui = document.createElement("strong");
+                qui.textContent = j.pseudo + " : ";
+                const quoi = document.createElement("s");
+                quoi.textContent = texte_ratee;
+                b.append(qui, quoi);
+                bulles.appendChild(b);
+                while (bulles.children.length > 3) bulles.firstElementChild.remove();
+                setTimeout(function () { b.classList.add("sortie"); }, 2600);
+                setTimeout(function () { b.remove(); }, 3000);
+            });
+        });
+    }
+
+    // Un autre joueur vient de trouver : un petit carillon, sur une note propre à chaque joueur
+    const NOTES = [1, 1.125, 1.25, 1.5, 1.6875, 2, 0.75, 0.84];   // gamme pentatonique (rapports de vitesse)
+    let trouves_vus = null;   // joueurs dont on sait déjà qu'ils ont trouvé dans cette manche
+    // Note d'un joueur : d'après son rang parmi les identifiants du salon (jusqu'à 8 joueurs : 8 notes différentes)
+    function note_de(id) {
+        const ids = etat.joueurs.map(function (j) { return j.id; }).sort();
+        return NOTES[Math.max(0, ids.indexOf(id)) % NOTES.length];
+    }
+    function sons_trouves() {
+        const premiere_fois = trouves_vus === null;   // page (re)chargée : pas de son pour ceux d'avant
+        if (premiere_fois) trouves_vus = {};
+        let delai = 0;
+        etat.joueurs.forEach(function (j) {
+            if (j.statut !== "trouve" || trouves_vus[j.id]) return;
+            trouves_vus[j.id] = true;
+            if (premiere_fois || j.id === etat.toi || etat.phase !== "manche") return;
+            const vitesse = note_de(j.id);
+            setTimeout(function () { jouer_son("autre-trouve", vitesse); }, delai);   // plusieurs à la fois : l'un après l'autre
+            delai += 150;
+        });
+    }
+
     function nouvelle_manche() {
         arreter_manche();
+        ratees_vues = {};
+        trouves_vus = etat.phase === "manche" && etat.joueurs.some(function (j) { return j.statut === "trouve"; }) ? null : {};
+        bulles.replaceChildren();
         // Score de départ : celui du serveur (0 au début d'une partie), sans l'animation d'avant
         if (arreter_gain) { arreter_gain(); arreter_gain = null; }
         if (moi()) texte(affichage_score, moi().score);
@@ -426,6 +505,8 @@
                 jouer_son("debut");
                 musique(true);
                 ouvrir_saisie(true);
+            } else {
+                musique_attente();   // page rechargée après avoir trouvé
             }
         }
         chrono.maj(Math.min(t, T_TOTAL));
@@ -437,6 +518,12 @@
             ouvrir_saisie(false);
             musique(false);
         }
+    }
+
+    // Fini avant les autres (trouvé, ou plus de vies) : musique d'attente tant que d'autres cherchent
+    function musique_attente() {
+        const autres = etat.joueurs.some(function (j) { return j.id !== etat.toi && j.connecte && j.statut === "cherche"; });
+        musique(autres ? "attente" : false);
     }
 
     // ---------- Réponses ----------
@@ -458,7 +545,7 @@
         if (v.bonne) {
             mon_tour_fini = true;
             ouvrir_saisie(false);
-            musique(false);
+            musique_attente();
             jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
             // L'image continue de se dépixelliser : on voit où en sont les autres (elle n'est nette qu'au résultat)
             titre_manche.textContent = T("jeu.bien_joue");
@@ -477,7 +564,7 @@
             if (vies <= 0) {
                 mon_tour_fini = true;
                 ouvrir_saisie(false);
-                musique(false);
+                musique_attente();
                 jouer_son("fin");
                 titre_manche.textContent = T("jeu.perdu");
                 texte(sous_titre, T("salon.attente_autres"));
@@ -513,7 +600,9 @@
             fin.classList.remove("d-none");
             fin.classList.add("entree");
         }
-        $("bouton-passer").classList.toggle("d-none", !suis_hote());
+        // Seulement pour un joueur seul : à plusieurs, chacun a le temps de lire la réponse
+        const connectes = etat.joueurs.filter(function (j) { return j.connecte; }).length;
+        $("bouton-passer").classList.toggle("d-none", !suis_hote() || connectes > 1);
         compte_suivante();
     }
 

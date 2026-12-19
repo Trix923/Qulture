@@ -1,7 +1,8 @@
 // Sons de Qulture.
 //  - Sur tout le site : un son au survol et au clic des boutons et des liens du menu.
-//  - Dans le jeu : QultureSons.jouer("debut" | "bonne-reponse" | "vie-perdue" | "fin")
+//  - Dans le jeu : QultureSons.jouer("debut" | "bonne-reponse" | "vie-perdue" | "fin" | "autre-trouve")
 //  - Musique de manche (30 s, comme la manche) : QultureSons.musique(true) / QultureSons.musique(false)
+//  - Musique d'attente (en boucle, quand on a fini sa manche avant les autres) : QultureSons.musique("attente")
 //  - Bouton haut-parleur dans la barre du haut : coupe / remet le son (choix retenu).
 //  - Curseur de volume à côté (visible au survol) : volume général, 50 % par défaut (retenu aussi).
 //    À 50 %, chaque son a exactement le volume réglé dans SONS ; à 100 %, il est 2 fois plus fort.
@@ -22,7 +23,8 @@ const QultureSons = (function () {
     "vie-perdue":    { fichier: "lose-heart.mp3",     volume: 0.37 },
     "fin":           { fichier: "game-over.mp3",      volume: 0.36 },
     "fin-timer":     { fichier: "end-timer.mp3",      volume: 0.50 },
-    "parfait":       { fichier: "success_1000.mp3",   volume: 0.40 }   // 1000 points (5 dB plus faible que valid-answer)
+    "parfait":       { fichier: "success_1000.mp3",   volume: 0.40 },  // 1000 points (5 dB plus faible que valid-answer)
+    "autre-trouve":  { fichier: "autre-trouve.mp3",   volume: 0.12 }   // un autre joueur a trouvé (discret)
   };
 
   // Sur la page de jeu, tous les sons sont préchargés (ils doivent partir sans délai). Ailleurs, seuls
@@ -39,10 +41,19 @@ const QultureSons = (function () {
     audios[nom] = audio;
   }
 
-  // Musique jouée pendant la manche
-  const musiqueManche = new Audio(DOSSIER + "game.mp3");
-  musiqueManche.preload = PAGE_JEU ? "auto" : "none";
-  const VOLUME_MUSIQUE = 0.12;   // musique de fond : environ 15 dB sous les bruitages (volume 0.7)
+  // Musiques : celle de la manche (30 s, comme la manche), et celle de l'attente (en boucle), jouée quand on a
+  // trouvé ou perdu ses vies et que les autres cherchent encore
+  const PISTES = {
+    manche:  { fichier: "game.mp3",    volume: 0.12 },   // environ 15 dB sous les bruitages
+    attente: { fichier: "attente.mp3", volume: 0.10, boucle: true },
+  };
+  const pistes = {};
+  for (const nom in PISTES) {
+    const a = new Audio(DOSSIER + PISTES[nom].fichier);
+    a.preload = PAGE_JEU ? "auto" : "none";
+    a.loop = Boolean(PISTES[nom].boucle);
+    pistes[nom] = a;
+  }
 
   // Volume général choisi avec le curseur, entre 0 et 1 (0.5 si rien n'est retenu)
   function volumeGeneral() {
@@ -56,34 +67,54 @@ const QultureSons = (function () {
     return Math.min(1, base * 2 * volumeGeneral());
   }
 
-  musiqueManche.volume = volumeReel(VOLUME_MUSIQUE);
-  let musiqueEnCours = false;    // la manche veut-elle de la musique en ce moment ?
-  let fondu = null;
-  musiqueManche.addEventListener("ended", function () {
-    musiqueEnCours = false;
+  function volumePiste(nom) { return volumeReel(PISTES[nom].volume); }
+  for (const nom in pistes) pistes[nom].volume = volumePiste(nom);
+
+  let pisteEnCours = null;       // musique que la page veut entendre en ce moment ("manche", "attente" ou null)
+  pistes.manche.addEventListener("ended", function () {
+    if (pisteEnCours === "manche") pisteEnCours = null;
   });
 
-  // musique(true) : lance la musique depuis le début ; musique(false) : l'arrête en fondu
-  function musique(lancer) {
-    clearInterval(fondu);
-    if (lancer) {
-      musiqueEnCours = true;
-      musiqueManche.volume = volumeReel(VOLUME_MUSIQUE);
-      musiqueManche.currentTime = 0;
-      if (sonActive()) musiqueManche.play().catch(function () {});
-    } else {
-      musiqueEnCours = false;
-      // Fondu de 0,3 s pour ne pas couper sèchement
-      const pas = musiqueManche.volume / 10;
-      fondu = setInterval(function () {
-        musiqueManche.volume = Math.max(0, musiqueManche.volume - pas);
-        if (musiqueManche.volume === 0) {
-          clearInterval(fondu);
-          musiqueManche.pause();
-          musiqueManche.volume = volumeReel(VOLUME_MUSIQUE);
-        }
-      }, 30);
+  // Arrête une musique en fondu de 0,3 s (pour ne pas couper sèchement)
+  function arreterPiste(nom) {
+    const a = pistes[nom];
+    clearInterval(a.fondu);
+    if (a.paused) return;
+    const pas = a.volume / 10;
+    a.fondu = setInterval(function () {
+      a.volume = Math.max(0, a.volume - pas);
+      if (a.volume === 0) {
+        clearInterval(a.fondu);
+        a.pause();
+        a.volume = volumePiste(nom);
+      }
+    }, 30);
+  }
+
+  // musique(true) ou musique("manche") : musique de la manche depuis le début ; musique("attente") : musique
+  // d'attente ; musique(false) : plus de musique
+  function musique(choix) {
+    const nom = choix === true ? "manche" : (choix && pistes[choix] ? choix : null);
+    for (const autre in pistes) if (autre !== nom) arreterPiste(autre);
+    pisteEnCours = nom;
+    if (!nom) return;
+    const a = pistes[nom];
+    clearInterval(a.fondu);
+    a.volume = volumePiste(nom);
+    a.currentTime = 0;
+    if (sonActive()) a.play().catch(function () {});
+  }
+
+  // Après un changement du bouton son ou du volume : la musique voulue reprend ou se met en pause
+  function majMusique() {
+    for (const nom in pistes) {
+      clearInterval(pistes[nom].fondu);
+      pistes[nom].volume = volumePiste(nom);
     }
+    if (!pisteEnCours) return;
+    const a = pistes[pisteEnCours];
+    if (sonActive()) a.play().catch(function () {});
+    else a.pause();
   }
 
   // Son actif : pas coupé avec le bouton, et volume au-dessus de 0
@@ -97,7 +128,8 @@ const QultureSons = (function () {
 
   // ensuite (facultatif) : fonction appelée quand le son est fini
   // (ou tout de suite si le son est coupé ou bloqué)
-  function jouer(nom, ensuite) {
+  // vitesse (facultatif) : 1,5 = une quinte plus aigu (une note différente pour chaque joueur, par exemple)
+  function jouer(nom, ensuite, vitesse) {
     if (!sonActive() || !audios[nom]) {
       if (ensuite) ensuite();
       return;
@@ -105,6 +137,10 @@ const QultureSons = (function () {
     // On joue une copie : le même son peut se superposer (survols rapides)
     const copie = audios[nom].cloneNode();
     copie.volume = volumeReel(SONS[nom].volume);
+    if (vitesse) {
+      copie.preservesPitch = copie.mozPreservesPitch = copie.webkitPreservesPitch = false;   // la note change avec la vitesse
+      copie.playbackRate = vitesse;
+    }
     if (ensuite) copie.addEventListener("ended", ensuite, { once: true });
     copie.play().catch(function () {
       // Bloqué par le navigateur (pas encore de clic sur la page) : on passe à la suite
@@ -210,13 +246,7 @@ const QultureSons = (function () {
         }
       } catch (e) {}
       // Musique en cours : on la met en pause ou on la reprend là où elle en était
-      if (musiqueEnCours) {
-        if (sonActive()) {
-          musiqueManche.play().catch(function () {});
-        } else {
-          musiqueManche.pause();
-        }
-      }
+      majMusique();
       majBoutonSon();
     });
   }
@@ -229,12 +259,7 @@ const QultureSons = (function () {
         localStorage.setItem("volume", String(v));
         if (v > 0) localStorage.setItem("sons", "on");   // monter le volume remet le son
       } catch (e) {}
-      clearInterval(fondu);
-      musiqueManche.volume = volumeReel(VOLUME_MUSIQUE);
-      if (musiqueEnCours) {
-        if (sonActive()) musiqueManche.play().catch(function () {});
-        else musiqueManche.pause();
-      }
+      majMusique();
       majBoutonSon();
     });
     // Quand on lâche le curseur : un petit son pour entendre le nouveau volume
