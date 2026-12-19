@@ -1575,8 +1575,9 @@ p.text-center.text-body-secondary {
 /* Titres sur fond orange (dans une carte) : orange comme tous les titres, avec un contour épais et une
    tranche noirs (noirs aussi en thème sombre : c'est ce qui les détache du fond orange). Pas de blanc : le
    blanc est réservé au fond de la page. */
+/* Titres dans les vignettes orange : beige, contour épais et tranche noirs */
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
-  color: var(--q-orange) !important;
+  color: #fbeedb !important;
   -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000 !important;
@@ -2073,14 +2074,4 @@ button.en-ligne:focus-visible {
   .navbar-brand .logo {
     width: 25px;
   }
-}
-
-/* Textes des vignettes orange (accueil, fiche de l'œuvre...) : en beige, avec un fin contour noir
-   pour rester lisibles sur l'orange */
-.card .card-text {
-  color: #fbeedb !important;
-  opacity: 1;
-  font-weight: 700;
-  -webkit-text-stroke: 3px #111;
-  paint-order: stroke fill;
 }
