@@ -392,7 +392,6 @@
             pixels.preparer(image);
             image_prete = true;
             if (etat.phase === "resultat") reveler_image();
-            else if (deja_trouve) { pixels.montrer_nette(); image_nette = true; }
         };
         image.onerror = function () {
             if (numero !== manche_affichee || essais_image++ > 0) return;
@@ -461,8 +460,7 @@
             ouvrir_saisie(false);
             musique(false);
             jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
-            pixels.montrer_nette();
-            image_nette = true;
+            // L'image continue de se dépixelliser : on voit où en sont les autres (elle n'est nette qu'au résultat)
             titre_manche.textContent = T("jeu.bien_joue");
             texte(sous_titre, T("jeu.trouve_en", { temps: String(v.temps).replace(".", T("decimal")) }) + " " + T("salon.attente_autres"));
             const ancien = parseInt(affichage_score.textContent, 10) || 0;
