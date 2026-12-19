@@ -37,6 +37,8 @@ const ABANDON = 60 * 60_000;                 // salon vide depuis une heure : ef
 export const RETOUR = 10_000;                // un joueur déconnecté en pleine manche (page rechargée, réseau)
                                              // a 10 s pour revenir avant qu'on finisse la manche sans lui
 export const LONGUEUR_PSEUDO = 20;
+export const LONGUEUR_MESSAGE = 200;        // discussion de la salle d'attente : longueur d'un message
+export const MESSAGES_GARDES = 50;          // derniers messages gardés (montrés à ceux qui arrivent)
 const MAX_INSCRITS = 32;                     // joueurs gardés en mémoire (ceux partis en cours de partie compris)
 
 export type Phase = "attente" | "manche" | "resultat" | "fin";
@@ -64,6 +66,16 @@ export interface MancheSalon {
   essais: Record<string, Essai>;   // par identifiant public de joueur
 }
 
+// Un message de la discussion (salle d'attente). Pseudo et photo : ceux de l'auteur au moment du message.
+export interface MessageChat {
+  numero: number;         // croissant : la page n'ajoute que les messages qu'elle n'a pas encore
+  joueur: string;         // identifiant public de l'auteur
+  pseudo: string;
+  photo: string | null;
+  texte: string;
+  quand: number;
+}
+
 export interface EtatSalon {
   version: string;        // version des données : un salon créé avec d'autres données repart de zéro
   code: string;
@@ -77,6 +89,7 @@ export interface EtatSalon {
   activite: number;       // dernière action d'un joueur
   notees: number;         // manches déjà comptées dans les statistiques des joueurs (voir objet.ts)
   partie_notee: boolean;  // partie déjà comptée
+  chat?: MessageChat[];   // discussion de la salle d'attente (absente des salons créés avant elle)
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -289,6 +302,32 @@ export function retour_attente(etat: EtatSalon, jeton: string): Resultat {
 
 // Étapes automatiques arrivées à échéance (appelé par l'alarme du Durable Object) ; renvoie true si l'état
 // a changé
+// ---------- Discussion (salle d'attente) ----------
+
+// Texte d'un message : sans caractères de contrôle ni espaces en trop, 200 caractères au plus
+export function nettoyer_message(brut: string): string {
+  const propre = brut
+    .replace(/[\u200B\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")   // espaces invisibles, inversions du sens d'écriture
+    .replace(/[\p{Cc}\u2028\u2029]/gu, " ").replace(/\s+/g, " ").trim();
+  return Array.from(propre).slice(0, LONGUEUR_MESSAGE).join("").trim();
+}
+
+export function ecrire(etat: EtatSalon, jeton: string, brut: string, maintenant: number): Resultat<{ message: MessageChat }> {
+  const joueur = joueur_de(etat, jeton);
+  if (!joueur || !joueur.connecte) return { ok: false, erreur: "jeton" };
+  if (etat.phase !== "attente") return { ok: false, erreur: "pas_attente" };
+  const texte = nettoyer_message(brut);
+  if (!texte) return { ok: false, erreur: "message_vide" };
+  const chat = (etat.chat ??= []);
+  const message: MessageChat = {
+    numero: (chat.at(-1)?.numero ?? 0) + 1, joueur: joueur.id, pseudo: joueur.pseudo, photo: joueur.photo ?? null, texte, quand: maintenant,
+  };
+  chat.push(message);
+  if (chat.length > MESSAGES_GARDES) chat.splice(0, chat.length - MESSAGES_GARDES);
+  etat.activite = maintenant;
+  return { ok: true, message };
+}
+
 export function avancer(etat: EtatSalon, maintenant: number): boolean {
   if (etat.controle !== null && maintenant >= etat.controle) {
     etat.controle = null;
@@ -337,6 +376,7 @@ export interface VueSalon {
   vies: number;               // tes vies dans la manche en cours
   oeuvre: number | null;      // œuvre de la manche, seulement une fois la manche finie
   oeuvres: number[];          // œuvres déjà révélées (écran de fin)
+  chat: MessageChat[];        // discussion de la salle d'attente
 }
 
 export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
@@ -370,5 +410,6 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
     vies: VIES - (essai?.erreurs ?? 0),
     oeuvre: revelee && manche ? manche.id : null,
     oeuvres: etat.phase === "fin" ? etat.manches.map((m) => m.id) : [],
+    chat: etat.chat ?? [],
   };
 }

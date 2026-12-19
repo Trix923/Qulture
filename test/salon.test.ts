@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
-  NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  ecrire, LONGUEUR_MESSAGE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
   lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
 } from "../src/salon/regles";
 
@@ -197,5 +197,46 @@ describe("entretien", () => {
     mettre_a_jour(etat);
     expect(etat.phase).toBe("attente");
     expect(etat.manches).toEqual([]);
+  });
+});
+
+describe("discussion de la salle d'attente", () => {
+  it("ajoute les messages (numérotés, nettoyés) et les montre à tout le monde", () => {
+    const etat = creer_salon("ABCD", 0);
+    arriver(etat, jeton(1), "Léa", 0, "0123456789abcdef01234567");
+    arriver(etat, jeton(2), "Bob", 0);
+    const r = ecrire(etat, jeton(1), "  Salut\n\ttout   le monde \u202E!  ", 5);
+    expect(r).toMatchObject({ ok: true, message: { numero: 1, pseudo: "Léa", photo: "0123456789abcdef01234567", texte: "Salut tout le monde !", quand: 5 } });
+    ecrire(etat, jeton(2), "<b>yo</b> 👨‍👩‍👧", 6);
+    expect(vue(etat, jeton(2)).chat.map((m) => [m.numero, m.texte])).toEqual([[1, "Salut tout le monde !"], [2, "<b>yo</b> 👨‍👩‍👧"]]);
+  });
+
+  it("refuse les messages vides, trop tard (partie lancée) ou d'un joueur absent ; coupe les messages trop longs", () => {
+    const etat = creer_salon("ABCD", 0);
+    arriver(etat, jeton(1), "Léa", 0);
+    expect(ecrire(etat, jeton(1), "   \u200B ", 0)).toEqual({ ok: false, erreur: "message_vide" });
+    expect(ecrire(etat, jeton(9), "coucou", 0)).toEqual({ ok: false, erreur: "jeton" });
+    const long = ecrire(etat, jeton(1), "é".repeat(500), 0);
+    expect(long.ok && Array.from(long.message.texte).length).toBe(LONGUEUR_MESSAGE);
+    expect(lancer(etat, jeton(1), 0).ok).toBe(true);
+    expect(ecrire(etat, jeton(1), "coucou", 0)).toEqual({ ok: false, erreur: "pas_attente" });
+  });
+
+  it("ne garde que les 50 derniers messages", () => {
+    const etat = creer_salon("ABCD", 0);
+    arriver(etat, jeton(1), "Léa", 0);
+    for (let i = 1; i <= MESSAGES_GARDES + 5; i++) ecrire(etat, jeton(1), "message " + i, i);
+    const chat = vue(etat, jeton(1)).chat;
+    expect(chat).toHaveLength(MESSAGES_GARDES);
+    expect(chat[0].numero).toBe(6);
+    expect(chat.at(-1)!.texte).toBe(`message ${MESSAGES_GARDES + 5}`);
+  });
+
+  it("un salon créé avant la discussion n'a pas de messages", () => {
+    const etat = creer_salon("ABCD", 0);
+    delete etat.chat;
+    arriver(etat, jeton(1), "Léa", 0);
+    expect(vue(etat, jeton(1)).chat).toEqual([]);
+    expect(ecrire(etat, jeton(1), "hop", 0)).toMatchObject({ ok: true, message: { numero: 1 } });
   });
 });

@@ -78,6 +78,8 @@
             fiche = message.oeuvre || null;
             recap = message.oeuvres || [];
             afficher_etat();
+        } else if (message.type === "chat") {
+            ajouter_messages([message.message]);
         } else if (message.type === "verdict") {
             recevoir_verdict(message);
         } else if (message.type === "erreur") {
@@ -91,6 +93,11 @@
             arreter_manche();
             texte($("texte-erreur"), T("salon.erreur." + erreur));
             montrer("ecran-erreur");
+        } else if (erreur === "trop_vite") {
+            const zone = $("chat-erreur");
+            zone.classList.remove("d-none");
+            clearTimeout(zone.minuteur);
+            zone.minuteur = setTimeout(function () { zone.classList.add("d-none"); }, 3000);
         } else if (erreur === "aucune_oeuvre") {
             const zone = $("erreur-lancer");
             texte(zone, T("salon.erreur.aucune_oeuvre"));
@@ -190,7 +197,54 @@
         $("attente-hote").classList.toggle("d-none", hote);
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
         reglages_recus = hote;
+        ajouter_messages(etat.chat || []);
     }
+
+    // ---------- Discussion (salle d'attente) ----------
+    const liste_chat = $("chat-messages");
+    let dernier_message = 0;   // numéro du dernier message affiché
+
+    function ajouter_messages(messages) {
+        const nouveaux = messages.filter(function (m) { return m.numero > dernier_message; });
+        if (!nouveaux.length) return;
+        const en_bas = liste_chat.scrollHeight - liste_chat.scrollTop - liste_chat.clientHeight < 40;
+        let de_moi = false;
+        nouveaux.forEach(function (m) {
+            const li = document.createElement("li");
+            li.className = "chat-message" + (m.joueur === etat.toi ? " chat-moi" : "");
+            li.appendChild(avatar(m.photo));
+            const corps = document.createElement("div");
+            corps.className = "chat-corps";
+            const auteur = document.createElement("span");
+            auteur.className = "chat-auteur";
+            auteur.textContent = m.pseudo;
+            const contenu = document.createElement("span");
+            contenu.className = "chat-texte";
+            contenu.textContent = m.texte;   // texte brut : jamais interprété comme du HTML
+            corps.append(auteur, contenu);
+            li.appendChild(corps);
+            // Plusieurs messages de suite du même joueur : photo et pseudo une seule fois
+            const precedent = liste_chat.lastElementChild;
+            if (precedent && precedent.dataset.joueur === m.joueur) li.classList.add("chat-suite");
+            li.dataset.joueur = m.joueur;
+            liste_chat.appendChild(li);
+            if (m.joueur === etat.toi) de_moi = true;
+        });
+        while (liste_chat.children.length > 50) liste_chat.firstElementChild.remove();
+        dernier_message = nouveaux[nouveaux.length - 1].numero;
+        $("chat-vide").classList.add("d-none");
+        if (en_bas || de_moi) liste_chat.scrollTop = liste_chat.scrollHeight;
+    }
+
+    $("form-chat").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const champ = $("champ-chat");
+        const texte = champ.value.trim();
+        if (!texte) return;
+        envoyer({ type: "chat", texte: texte });
+        champ.value = "";
+        champ.focus();
+    });
 
     // Met dans le formulaire les réglages choisis par l'hôte
     function appliquer_reglages(filtres) {

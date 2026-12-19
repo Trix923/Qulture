@@ -11,9 +11,11 @@
 //   {type: "reponse", texte, temps}
 //   {type: "passer"}              l'hôte passe l'écran de résultat
 //   {type: "attente"}             l'hôte ramène tout le monde dans la salle d'attente
+//   {type: "chat", texte}         un message dans la discussion de la salle d'attente
 // Messages envoyés :
 //   {type: "etat", salon, maintenant, oeuvre?, oeuvres?}   à chaque changement, la vue de chaque joueur
 //   {type: "verdict", bonne, points, temps, vies}          réponse à {type: "reponse"}
+//   {type: "chat", message}                               un nouveau message de la discussion, à tous
 //   {type: "erreur", erreur}
 
 import { DurableObject } from "cloudflare:workers";
@@ -24,7 +26,7 @@ import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, 
 import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
-  type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, lancer, manche_actuelle, mettre_a_jour,
+  type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, lancer, manche_actuelle, mettre_a_jour,
   partir, passer, prochain_reveil, repondre, retour_attente, vue,
 } from "./regles";
 
@@ -35,10 +37,13 @@ interface Attache {
 
 const TAILLE_MAX_MESSAGE = 4000;
 const INTERVALLE_REPONSES = 250;   // ms minimum entre deux réponses d'un même joueur
+const CHAT_RAFALE = 5;             // discussion : 5 messages au plus...
+const CHAT_PERIODE = 10_000;       // ... par tranche de 10 secondes, pour chaque joueur
 
 export class SalonDO extends DurableObject<Env> {
   private etat: EtatSalon | null = null;
   private derniere_reponse = new Map<string, number>();
+  private envois_chat = new Map<string, number[]>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -143,6 +148,24 @@ export class SalonDO extends DurableObject<Env> {
         resultat = r;
         break;
       }
+      case "chat": {
+        const recents = (this.envois_chat.get(jeton) ?? []).filter((t) => maintenant - t < CHAT_PERIODE);
+        if (recents.length >= CHAT_RAFALE) {
+          ws.send(JSON.stringify({ type: "erreur", erreur: "trop_vite" }));
+          return;
+        }
+        const r = ecrire(etat, jeton, String(donnees.texte ?? ""), maintenant);
+        if (!r.ok) {
+          ws.send(JSON.stringify({ type: "erreur", erreur: r.erreur }));
+          return;
+        }
+        recents.push(maintenant);
+        this.envois_chat.set(jeton, recents);
+        // Seul le nouveau message est envoyé (pas tout l'état : rien d'autre n'a changé)
+        await this.sauver();
+        this.a_tous({ type: "chat", message: r.message });
+        return;
+      }
       default:
         return;
     }
@@ -234,6 +257,18 @@ export class SalonDO extends DurableObject<Env> {
         if (!Number.isFinite(compte(j.jeton)) || jouees.length === 0) continue;
         const trouvees = etat.manches.filter((m) => m.essais[j.id]?.trouve).length;
         this.ctx.waitUntil(stub.enregistrer_partie(compte(j.jeton), j.score, trouvees, etat.manches.length, true));
+      }
+    }
+  }
+
+  private a_tous(message: object) {
+    const texte = JSON.stringify(message);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (!ws.deserializeAttachment()) continue;
+      try {
+        ws.send(texte);
+      } catch {
+        // connexion en train de se fermer
       }
     }
   }

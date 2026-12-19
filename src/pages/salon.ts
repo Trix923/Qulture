@@ -3,7 +3,7 @@
 //   /salon/CODE    le salon : salle d'attente, manches, classement final. Tout est mis à jour par
 //                  assets/js/salon.js à partir des messages du serveur (WebSocket, voir src/salon/objet.ts).
 import type { Traduire } from "../i18n";
-import { MAX_JOUEURS } from "../salon/regles";
+import { LONGUEUR_MESSAGE, MAX_JOUEURS } from "../salon/regles";
 import { esc } from "./layout";
 import { champs_reglages } from "./reglages";
 
@@ -78,6 +78,18 @@ export function page_salon(t: Traduire, code: string): string {
         <div class="col-lg-4">
           <h2 class="h5 fw-bold mb-3">${t("salon.joueurs")} <span class="text-body-secondary fw-normal" id="nombre-joueurs"></span></h2>
           <ul class="list-group liste-joueurs" id="liste-attente"></ul>
+          <!-- Discussion de la salle d'attente -->
+          <h2 class="h5 fw-bold mt-4 mb-2" id="titre-chat">${t("salon.chat")}</h2>
+          <div class="carte-chat">
+            <ol class="list-unstyled chat-messages mb-0" id="chat-messages" aria-labelledby="titre-chat" aria-live="polite"></ol>
+            <p class="chat-vide small text-body-secondary mb-0" id="chat-vide">${t("salon.chat_vide")}</p>
+            <form class="input-group chat-form" id="form-chat" autocomplete="off">
+              <input type="text" class="form-control" id="champ-chat" maxlength="${LONGUEUR_MESSAGE}" enterkeyhint="send"
+                placeholder="${t("salon.chat_ecrire")}" aria-label="${t("salon.chat_ecrire")}">
+              <button class="btn btn-primary" type="submit">${t("salon.chat_envoyer")}</button>
+            </form>
+            <p class="small text-danger mb-0 mt-1 d-none" id="chat-erreur" role="alert">${t("salon.chat_trop_vite")}</p>
+          </div>
         </div>
         <div class="col-lg-8">
           <h2 class="h5 fw-bold mb-1">${t("salon.reglages")}</h2>

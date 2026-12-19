@@ -1240,3 +1240,63 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   outline: 2px solid var(--bs-focus-ring-color, currentColor);
   outline-offset: 2px;
 }
+
+/* Discussion de la salle d'attente */
+.carte-chat {
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg);
+  padding: 0.5rem;
+}
+.chat-messages {
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-messages:empty {
+  display: none;
+}
+.chat-message {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.3rem 0.25rem 0;
+}
+.chat-message .avatar {
+  width: 24px;
+  height: 24px;
+  margin-top: 0.1rem;
+}
+.chat-corps {
+  min-width: 0;
+  line-height: 1.35;
+}
+.chat-auteur {
+  display: block;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.chat-moi .chat-auteur {
+  color: var(--bs-primary-text-emphasis);
+}
+.chat-texte {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* Messages de suite du même joueur : ni photo ni pseudo répétés */
+.chat-suite {
+  padding-top: 0.1rem;
+}
+.chat-suite .avatar {
+  visibility: hidden;
+  height: 0;
+}
+.chat-suite .chat-auteur {
+  display: none;
+}
+.chat-vide {
+  padding: 0.25rem 0.25rem 0;
+}
+.chat-form {
+  margin-top: 0.5rem;
+}
