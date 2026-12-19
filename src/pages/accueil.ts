@@ -45,7 +45,7 @@ export const page_accueil = (t: Traduire) => `
     ${pixels_fond()}
   </div>
   <div class="container py-lg-4">
-    <div class="row align-items-center g-5">
+    <div class="row align-items-center g-4 g-lg-5">
 
       <div class="col-lg-6">
         <span class="badge text-bg-primary mb-3">${t("accueil.badge")}</span>

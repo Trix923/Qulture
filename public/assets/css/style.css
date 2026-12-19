@@ -2275,3 +2275,24 @@ button.en-ligne:focus-visible {
   --bs-progress-bg: var(--q-champ);
 }
 
+
+/* Écrans tactiles et étroits (téléphones) : pas de curseur de volume. Un toucher "survole" le bouton et le
+   laisserait ouvert, ce qui pousse l'en-tête hors de l'écran ; le bouton coupe et remet le son, le
+   volume se règle avec les boutons du téléphone. */
+@media (hover: none), (pointer: coarse), (max-width: 575.98px) {
+  .controle-son .volume-son,
+  .controle-son:hover .volume-son,
+  .controle-son:has(:focus-visible) .volume-son {
+    display: none;
+  }
+}
+/* Écrans tactiles : un toucher laisse l'élément "survolé" ; pas d'orange ni d'enfoncement collés après coup */
+@media (hover: none) {
+  .controle-son:hover,
+  .lien-langue:hover,
+  .bouton-theme:hover,
+  .navbar-brand:hover {
+    --q-decalage: var(--q-relief);
+    background-color: var(--q-pastille);
+  }
+}
