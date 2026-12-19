@@ -353,5 +353,8 @@
   "plateforme.nintendo": "Nintendo",
   "plateforme.mobile": "Mobile",
   "plateforme.retro": "Sega et rétro",
-  "js.salon.voir_oeuvre": "Voir « {titre} » sur le site de sa source (nouvel onglet)"
+  "js.salon.voir_oeuvre": "Voir « {titre} » sur le site de sa source (nouvel onglet)",
+  "nav.en_ligne": "{n} en ligne",
+  "nav.en_ligne_un": "{n} en ligne",
+  "nav.en_ligne_aide": "Personnes sur le site ces deux dernières minutes"
 }

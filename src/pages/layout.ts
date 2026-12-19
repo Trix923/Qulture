@@ -119,6 +119,9 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu -->
+          <span class="en-ligne d-none" id="en-ligne" title="${t("nav.en_ligne_aide")}"
+                data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}"><span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span></span>
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">
@@ -248,6 +251,7 @@ ${contenu}
   <script src="${v("js/menu.js")}"></script>
   <script src="${v("js/sons.js")}"></script>
   <script src="${v("js/langue.js")}"></script>
+  <script src="${v("js/en-ligne.js")}"></script>
 ${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;

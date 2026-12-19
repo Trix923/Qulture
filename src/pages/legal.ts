@@ -44,6 +44,9 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           Ce sont des cookies nécessaires au fonctionnement du site : ils ne demandent pas de consentement.</li>
           <li><strong>Tes préférences</strong> : la langue dans un cookie « langue » (1 an), le thème, le son et le volume
           dans ton navigateur.</li>
+          <li><strong>Le compteur « en ligne »</strong> : un identifiant au hasard, gardé dans ton navigateur et sans
+          lien avec ton compte, envoyé toutes les 45 secondes pour compter les personnes sur le site ; le serveur
+          l'oublie 2 minutes après ton départ.</li>
         </ul>
         <p>Il n'y a <strong>ni publicité, ni traceur, ni mesure d'audience</strong>. Aucune donnée n'est vendue ni
         partagée.</p>`,
@@ -117,6 +120,9 @@ const EN: typeof FR = {
           needed for the site to work: they don't require consent.</li>
           <li><strong>Your preferences</strong>: the language in a "langue" cookie (1 year), the theme, sound and volume
           in your browser.</li>
+          <li><strong>The "online" counter</strong>: a random identifier, kept in your browser and not linked to your
+          account, sent every 45 seconds to count the people on the site; the server forgets it 2 minutes after you
+          leave.</li>
         </ul>
         <p>There are <strong>no ads, no trackers and no analytics</strong>. No data is sold or shared.</p>`,
     },

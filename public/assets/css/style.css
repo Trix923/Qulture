@@ -988,20 +988,21 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
     4px 4px 0 var(--q-encre), 5px 5px 0 var(--q-encre);
 }
 
-/* Titres de section (h2, h3) : même style, contour de 1 px et tranche de 2 px */
+/* Titres de section (h2, h3) : même style, contour de 1,5 px et tranche de 4 px */
 :is(h2, h3, .h3, .h4):not(h1) {
+  font-weight: 800 !important;
+  color: var(--q-orange);
+  -webkit-text-stroke: 1.5px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
+}
+/* Petits titres (.h5 et plus petits) : contour fin, tranche de 3 px */
+:is(h4, h5, h6, .h5, .h6):not(h1, .h3, .h4) {
   font-weight: 800 !important;
   color: var(--q-orange);
   -webkit-text-stroke: 1px var(--q-encre);
   paint-order: stroke fill;
-  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
-}
-/* Petits titres (.h5 et plus petits) : sans contour (illisible en petit), petite tranche */
-:is(h4, h5, h6, .h5, .h6):not(h1, .h3, .h4) {
-  font-weight: 800 !important;
-  color: var(--q-orange);
-  -webkit-text-stroke: 0;
-  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
 }
 .accordion-header, .modal-title { color: inherit; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 
@@ -1598,7 +1599,7 @@ p.text-center.text-body-secondary {
   color: var(--q-orange) !important;
   -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
-  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000 !important;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000 !important;
   letter-spacing: 1px;
 }
 /* Boutons dans une carte : orange comme partout ; contour et tranche noirs (aussi en thème sombre), qui les
@@ -1804,4 +1805,37 @@ a.recap-oeuvre:hover .recap-titre {
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre) !important;
   letter-spacing: 0.5px;
+}
+
+/* Personnes en ligne (menu) : petite étiquette, point vert qui pulse doucement */
+.en-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 2px solid var(--q-encre);
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-5px, -5px);   /* aligné comme les pastilles : le rectangle de derrière en place */
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre),
+    4px 4px 0 var(--q-encre), 5px 5px 0 var(--q-encre);
+}
+.point-en-ligne {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background-color: #1fd15d;
+  border: 1.5px solid #000;
+  animation: point-en-ligne 2s ease-in-out infinite;
+}
+@keyframes point-en-ligne {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .point-en-ligne { animation: none; }
 }

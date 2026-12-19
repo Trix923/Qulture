@@ -24,6 +24,7 @@ import { prechauffer } from "./validation/catalogue";
 // Les Durable Objects (salons, comptes) doivent être exportés par le worker (voir wrangler.jsonc)
 export { SalonDO } from "./salon/objet";
 export { ComptesDO } from "./comptes/objet";
+export { PresenceDO } from "./presence";
 
 // Les noms de toutes les œuvres sont préparés au démarrage du worker, pas pendant une requête
 prechauffer();
@@ -64,6 +65,14 @@ app.route("/", routes_comptes);
 // ---------- Pages simples ----------
 app.get("/", (c) => afficher(c, "accueil", "titre.accueil", page_accueil, ["apercu.js", "appel.js"]));
 app.get("/faq", (c) => afficher(c, "faq", "titre.faq", page_faq));
+// Personnes en ligne : le navigateur se signale (identifiant au hasard) et reçoit le nombre
+app.post("/en-ligne", async (c) => {
+  const id = c.req.query("id") ?? "";
+  if (!/^[a-z0-9]{16,40}$/.test(id)) return c.json({ erreur: "id" }, 400);
+  const presence = c.env.PRESENCE.get(c.env.PRESENCE.idFromName("presence"));
+  c.header("Cache-Control", "no-store");
+  return c.json({ n: await presence.signaler(id) });
+});
 app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_legal(langue)));
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
