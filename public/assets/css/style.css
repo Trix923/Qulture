@@ -900,7 +900,8 @@ html[lang=en] .langue-icones {
 }
 
 .btn-primary,
-.btn-contour {
+.btn-contour,
+.btn-danger {
   --q-relief: 5px;          /* épaisseur du bouton */
   --q-decalage: var(--q-relief);   /* épaisseur visible actuellement (diminue quand on appuie) */
   border: 2px solid var(--q-encre) !important;
@@ -921,13 +922,15 @@ html[lang=en] .langue-icones {
 
 /* Survol : il s'enfonce à moitié */
 .btn-primary:hover,
-.btn-contour:hover {
+.btn-contour:hover,
+.btn-danger:hover {
   --q-decalage: calc(var(--q-relief) / 2);
 }
 
 /* Clic : il s'enfonce complètement (posé sur son rectangle de derrière) */
 .btn-primary:active,
 .btn-contour:active,
+.btn-danger:active,
 .btn-primary.active,
 .btn-contour.active {
   --q-decalage: 0px;
@@ -935,14 +938,16 @@ html[lang=en] .langue-icones {
 
 /* Focus clavier : on garde un anneau orange visible en plus de l'ombre */
 .btn-primary:focus-visible,
-.btn-contour:focus-visible {
+.btn-contour:focus-visible,
+.btn-danger:focus-visible {
   outline: 3px solid var(--q-orange);
   outline-offset: 3px;
 }
 
 /* Bouton désactivé : il ne bouge pas */
 .btn-primary:disabled,
-.btn-contour:disabled {
+.btn-contour:disabled,
+.btn-danger:disabled {
   --q-decalage: var(--q-relief);
   opacity: 0.55;
 }
@@ -1392,14 +1397,12 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 
 
 /* ---------- Cartes en 3D ----------
-   Cartes, listes (joueurs, classements), FAQ, tableau, discussion, crédits : contour épais et tranche
-   pleine, comme les boutons (mais elles ne s'enfoncent pas : on ne clique pas dessus). */
+   Cartes, listes (joueurs, classements), FAQ, tableau, discussion, crédits : orange comme les boutons,
+   avec un contour épais et une tranche pleine (mais elles ne s'enfoncent pas : on ne clique pas dessus).
+   Dedans, le texte est noir dans les deux thèmes (comme sur les boutons). */
 :root,
-[data-bs-theme=light] {
-  --q-fond-carte: #fff;
-}
-[data-bs-theme=dark] {
-  --q-fond-carte: #141414;
+[data-bs-theme] {
+  --q-fond-carte: var(--q-orange);
 }
 .card,
 .list-group,
@@ -1477,17 +1480,45 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   color: #000 !important;
 }
 
-/* Pastilles du menu (son, langue, thème) : la même tranche que les boutons, plus fine */
+/* Pastilles du menu (son, langue, thème) : en 3D comme les boutons, avec la même épaisseur et le même
+   alignement (le rectangle de derrière à la place normale, le dessus soulevé), et elles s'enfoncent pareil */
 .controle-son,
 .lien-langue,
 .bouton-theme {
+  --q-relief: 5px;
+  --q-decalage: var(--q-relief);
   box-shadow:
-    calc(3px * 1 / 6) calc(3px * 1 / 6) 0 0 var(--q-encre),
-    calc(3px * 2 / 6) calc(3px * 2 / 6) 0 0 var(--q-encre),
-    calc(3px * 3 / 6) calc(3px * 3 / 6) 0 0 var(--q-encre),
-    calc(3px * 4 / 6) calc(3px * 4 / 6) 0 0 var(--q-encre),
-    calc(3px * 5 / 6) calc(3px * 5 / 6) 0 0 var(--q-encre),
-    calc(3px * 6 / 6) calc(3px * 6 / 6) 0 0 var(--q-encre) !important;
+    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 0 var(--q-encre) !important;
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+.controle-son:hover,
+.lien-langue:hover,
+.bouton-theme:hover {
+  --q-decalage: calc(var(--q-relief) / 2);
+}
+.controle-son:active,
+.lien-langue:active,
+.bouton-theme:active {
+  --q-decalage: 0px;
+}
+.controle-son:has(:focus-visible),
+.lien-langue:focus-visible,
+.bouton-theme:focus-visible {
+  outline: 3px solid var(--q-orange);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .controle-son,
+  .lien-langue,
+  .bouton-theme {
+    transition: none;
+  }
 }
 
 /* ---------- Textes d'explication ----------
@@ -1524,7 +1555,10 @@ p.text-center.text-body-secondary {
 /* Barres (temps de la manche, catégories du profil) : contour noir */
 .progress {
   border: 2px solid var(--q-encre);
-  --bs-progress-bg: var(--q-fond-carte);
+  --bs-progress-bg: #fff;
+}
+[data-bs-theme=dark] .progress {
+  --bs-progress-bg: #1e1e1e;
 }
 .jeu .progress {
   height: 0.9rem;
@@ -1533,4 +1567,132 @@ p.text-center.text-body-secondary {
 .recap-oeuvre img {
   border: 2px solid var(--q-encre);
   box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
+}
+
+/* ---------- Dans les cartes orange : texte noir, titres blancs à contour noir, boutons blancs ---------- */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) {
+  --bs-body-color: #000;
+  --bs-body-color-rgb: 0, 0, 0;
+  --bs-emphasis-color: #000;
+  --bs-secondary-color: rgba(0, 0, 0, 0.75);
+  --bs-link-color-rgb: 0, 0, 0;
+  --bs-link-hover-color-rgb: 0, 0, 0;
+  --bs-border-color: rgba(0, 0, 0, 0.25);
+  --bs-table-color: #000;
+  --bs-list-group-color: #000;
+  --bs-card-color: #000;
+  --bs-accordion-color: #000;
+  --bs-accordion-btn-color: #000;
+  --bs-accordion-active-color: #000;
+  --bs-accordion-active-bg: rgba(255, 255, 255, 0.25);
+  color: #000;
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) a:not(.btn) {
+  color: #000;
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .text-body-secondary,
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-text {
+  color: rgba(0, 0, 0, 0.78) !important;
+}
+/* Titres dans une carte : blancs, contour et tranche noirs */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
+  color: #fff !important;
+  -webkit-text-stroke: 1px #000 !important;
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000 !important;
+}
+/* Boutons dans une carte : blancs (un bouton orange sur une carte orange ne se verrait pas) */
+:is(.card, .carte-chat) :is(.btn-primary, .btn-contour) {
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #fff;
+  --bs-btn-hover-bg: #fff3e0;
+  --bs-btn-hover-border-color: #fff3e0;
+  --bs-btn-active-bg: #ffe2b8;
+  --bs-btn-active-border-color: #ffe2b8;
+  --bs-btn-disabled-bg: #fff;
+  --bs-btn-disabled-border-color: #fff;
+  --q-encre: #111;
+}
+/* Le contour et la tranche des cartes suivent le thème (blanc cassé en sombre) ; les champs posés
+   dedans gardent un contour noir, plus lisible sur l'orange */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-control {
+  --q-encre: #111;
+  border-color: #111;
+}
+/* Chiffres des stats du profil, classements, discussion */
+.card .stat-valeur {
+  color: #000;
+}
+.joueur-statut.trouve {
+  color: #0b5a2a;
+}
+.joueur-statut.perdu {
+  color: #8a0f0f;
+}
+.joueur-moi {
+  background-color: rgba(255, 255, 255, 0.3) !important;
+}
+.chat-moi .chat-auteur {
+  color: #000;
+  text-decoration: underline;
+}
+.ratee {
+  color: #7a0b0b;
+  background-color: #ffd9d9;
+}
+.list-group-item {
+  --bs-list-group-active-bg: rgba(255, 255, 255, 0.3);
+}
+/* Petit badge (« Film ») dans une carte orange : blanc */
+.card .badge,
+.card .text-bg-primary {
+  background-color: #fff !important;
+}
+/* Flèche des questions de la FAQ : noire sur l'orange */
+[data-bs-theme] .accordion-item .accordion-button::after {
+  --bs-accordion-btn-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --bs-accordion-btn-active-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+.accordion-button,
+.accordion-button:not(.collapsed) {
+  color: #000;
+  background-color: transparent;
+}
+.accordion-button:not(.collapsed) {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Bouton Connexion / bouton profil du menu : même hauteur que les pastilles (son, langue, thème), pour que
+   tous les rectangles de derrière soient alignés */
+.navbar :is(.btn-primary, .btn-contour) {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Bouton dangereux (supprimer le compte) : rouge, texte blanc, en 3D comme les autres */
+.btn-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #d22f2f;
+  --bs-btn-border-color: #d22f2f;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #e04848;
+  --bs-btn-hover-border-color: #e04848;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #b42222;
+  --bs-btn-active-border-color: #b42222;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #d22f2f;
+  --bs-btn-disabled-border-color: #d22f2f;
+}
+/* Champs posés dans une carte orange : toujours clairs (aussi en thème sombre) */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(.form-control, .form-select) {
+  background-color: #fff3e0;
+  color: #000;
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-control::placeholder {
+  color: rgba(0, 0, 0, 0.45);
+}
+:is(.card, .carte-chat) .btn-danger {
+  --q-encre: #111;
 }
