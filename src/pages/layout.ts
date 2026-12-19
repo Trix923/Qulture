@@ -76,6 +76,9 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <meta property="og:locale" content="${langue === "en" ? "en_US" : "fr_FR"}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${v("img/Logo_qulture.svg")}" type="image/svg+xml">
+  <!-- Ajouter à l'écran d'accueil (téléphone) : nom, couleurs et icônes -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="${v("css/style.css")}" rel="stylesheet">
   <script nonce="${nonce}">

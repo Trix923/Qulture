@@ -1,0 +1,14 @@
+{
+  "name": "Qulture",
+  "short_name": "Qulture",
+  "description": "Une image se dépixellise : trouve le film, la série, le jeu vidéo ou l'animé le plus vite possible.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea8909",
+  "lang": "fr",
+  "icons": [
+    { "src": "/assets/img/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -198,6 +198,21 @@ export class Comptes {
     return { ok: true, joueur: { id, pseudo: p.pseudo, photo: null } };
   }
 
+  // Limite de fréquence (créations de comptes depuis une même adresse IP...) : true si l'action est permise,
+  // et elle est comptée. Au plus max actions par fenêtre (ms) pour une même clé.
+  limiter(cle: string, max: number, fenetre: number, maintenant = Date.now()): boolean {
+    const essais = this.un<{ nombre: number; debut: number }>("SELECT nombre, debut FROM essais WHERE cle = ?", cle);
+    if (essais && maintenant - essais.debut < fenetre) {
+      if (essais.nombre >= max) return false;
+      this.sql("UPDATE essais SET nombre = nombre + 1 WHERE cle = ?", cle);
+    } else {
+      this.sql("INSERT OR REPLACE INTO essais (cle, nombre, debut) VALUES (?, 1, ?)", cle, maintenant);
+    }
+    // Ménage de temps en temps : les compteurs finis depuis longtemps ne servent plus
+    if (Math.random() < 0.05) this.sql("DELETE FROM essais WHERE debut < ?", maintenant - 24 * 3600_000);
+    return true;
+  }
+
   // Connexion avec une adresse et un mot de passe
   async connecter(email_brut: string, mdp: string, maintenant = Date.now()): Promise<Resultat<{ joueur: Joueur }>> {
     const email = nettoyer_email(email_brut);

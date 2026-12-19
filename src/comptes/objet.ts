@@ -27,6 +27,7 @@ export class ComptesDO extends DurableObject<Env> {
   noter_photo_service(f: Fournisseur, sujet: string, photo_url: string | null) { this.c.noter_photo_service(f, sujet, photo_url); }
   photo_service(compte: number, f: Fournisseur) { return this.c.photo_service(compte, f); }
   changer_photo(compte: number, image: Uint8Array) { return this.c.changer_photo(compte, image); }
+  limiter(cle: string, max: number, fenetre: number) { return this.c.limiter(cle, max, fenetre); }
   retirer_photo(compte: number) { this.c.retirer_photo(compte); }
   photo(cle: string) { return this.c.photo(cle); }
   delier(compte: number, f: Fournisseur) { return this.c.delier(compte, f); }

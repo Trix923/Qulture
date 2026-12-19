@@ -354,5 +354,6 @@
   "nav.en_ligne_visiteurs": "and {n} visitors not logged in",
   "nav.en_ligne_visiteur": "and {n} visitor not logged in",
   "nav.en_ligne_chargement": "Loading…",
-  "compte.invitation": "You're invited to room <strong>{code}</strong>: log in, or create your account in 30 seconds, and you'll go straight there."
+  "compte.invitation": "You're invited to room <strong>{code}</strong>: log in, or create your account in 30 seconds, and you'll go straight there.",
+  "compte.erreur.trop_creations": "Too many accounts created from your connection. Try again in an hour."
 }

@@ -11,7 +11,7 @@ import { Hono } from "hono";
 import { afficher } from "../afficher";
 import type { Env } from "../env";
 import { page_choix_pseudo, page_compte, page_connexion, page_inscription } from "../pages/comptes";
-import { FOURNISSEURS, type Fournisseur, type Joueur, PHOTO_MAX } from "./logique";
+import { FOURNISSEURS, type Fournisseur, type Joueur, PHOTO_MAX, empreinte } from "./logique";
 import { fournisseurs_actifs, photo_sure, profil_fournisseur, url_autorisation } from "./oauth";
 import {
   type Ctx, type Variables, comptes, effacer_cookie, ecrire_signe, fermer_session, lire_signe, maj_session, ouvrir_session, retour_sur,
@@ -35,6 +35,14 @@ async function importer_photo(c: Ctx, compte: number, adresse: string | null): P
   } catch {
     return null;
   }
+}
+
+// Au plus 5 comptes créés par heure depuis une même adresse IP (contre les robots). L'adresse n'est pas gardée
+// telle quelle : seulement son empreinte, effacée au bout d'un jour.
+const CREATIONS_PAR_HEURE = 5;
+async function creation_permise(c: Ctx): Promise<boolean> {
+  const ip = c.req.header("CF-Connecting-IP") ?? "local";
+  return comptes(c.env).limiter("creation:" + (await empreinte(ip)), CREATIONS_PAR_HEURE, 3600_000);
 }
 
 async function connecte(c: Ctx, joueur: Joueur, retour: string) {
@@ -74,6 +82,7 @@ routes_comptes.post("/inscription", async (c) => {
   const email = texte(f.email), pseudo = texte(f.pseudo), retour = retour_sur(texte(f.retour));
   // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
   const r = texte(f.accepte) !== "on" ? { ok: false as const, erreur: "conditions" }
+    : !(await creation_permise(c)) ? { ok: false as const, erreur: "trop_creations" }
     : await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
   if (r.ok) return connecte(c, r.joueur, retour);
   c.status(400);
@@ -157,6 +166,7 @@ routes_comptes.post("/inscription/pseudo", async (c) => {
   const stub = comptes(c.env);
   // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
   const r = texte(f.accepte) !== "on" ? { ok: false as const, erreur: "conditions" }
+    : !(await creation_permise(c)) ? { ok: false as const, erreur: "trop_creations" }
     : await stub.inscrire_identite(attente.f, attente.sujet, pseudo, photo_sure(attente.photo));
   if (r.ok) {
     effacer_cookie(c, "inscription");

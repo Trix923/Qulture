@@ -200,3 +200,12 @@ describe("base existante", () => {
     expect(second.joueur(r.joueur.id)).toEqual({ id: r.joueur.id, pseudo: "Léa", photo: null });
   });
 });
+
+describe("limite de fréquence", () => {
+  it("permet max actions par fenêtre, puis de nouveau après", () => {
+    for (let i = 0; i < 5; i++) expect(comptes.limiter("creation:abc", 5, 3600_000, 1000 + i)).toBe(true);
+    expect(comptes.limiter("creation:abc", 5, 3600_000, 2000)).toBe(false);
+    expect(comptes.limiter("creation:autre", 5, 3600_000, 2000)).toBe(true);
+    expect(comptes.limiter("creation:abc", 5, 3600_000, 1000 + 3600_000)).toBe(true);
+  });
+});

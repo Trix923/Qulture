@@ -1,0 +1,9 @@
+# Qulture : les pages publiques peuvent être indexées ; pas les salons, les comptes ni les photos
+User-agent: *
+Disallow: /salon/
+Disallow: /compte
+Disallow: /profil
+Disallow: /photo/
+Disallow: /en-ligne
+Disallow: /connexion/
+Disallow: /_d/
