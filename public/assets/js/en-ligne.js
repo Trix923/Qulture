@@ -65,7 +65,7 @@
     }
     zone.addEventListener("show.bs.dropdown", function () {
         liste.replaceChildren(ligne(liste.dataset.chargement, "text-body-secondary"));
-        fetch("/en-ligne/liste", { credentials: "same-origin" })
+        fetch("/en-ligne/liste?id=" + id, { credentials: "same-origin" })
             .then(function (r) { return r.status === 401 ? { connexion: true } : r.json(); })
             .then(function (d) {
                 if (d.connexion) {
@@ -84,11 +84,14 @@
                     span.append(avatar(j.photo), nom);
                     return ligne(span);
                 });
+                // Le nombre du bouton suit la liste qu'on vient de recevoir
+                const n = d.joueurs.length + d.visiteurs;
+                if (n > 0) texte.textContent = (n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).replace("{n}", n);
                 if (d.visiteurs > 0) {
                     lignes.push(ligne((d.visiteurs > 1 ? liste.dataset.visiteurs : liste.dataset.visiteur).replace("{n}", d.visiteurs), "small text-body-secondary"));
                 }
                 liste.replaceChildren.apply(liste, lignes);
             })
-            .catch(function () { liste.replaceChildren(); });
+            .catch(function () { liste.replaceChildren(ligne(liste.dataset.erreur, "text-body-secondary")); });
     });
 })();

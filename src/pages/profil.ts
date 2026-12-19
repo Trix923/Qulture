@@ -22,8 +22,7 @@ const entete = (t: Traduire, joueur: Joueur) => `
   <div class="d-flex align-items-center gap-3 mb-4 entete-profil">
     ${avatar(joueur.photo, 80)}
     <div class="min-w-0">
-      <h1 class="fw-bold mb-1 pseudo-profil">${esc(joueur.pseudo)}</h1>
-      <p class="text-body-secondary mb-0">${t("profil.sous_titre")} · <a href="/compte#photo">${t("profil.modifier")}</a></p>
+      <h1 class="fw-bold mb-0 pseudo-profil">${esc(joueur.pseudo)}</h1>
     </div>
   </div>`;
 

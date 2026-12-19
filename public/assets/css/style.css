@@ -1850,7 +1850,7 @@ button.en-ligne[aria-expanded=true] {
   box-shadow: none;
 }
 button.en-ligne:focus-visible {
-  outline: 3px solid var(--q-orange);
+  outline: 2px solid var(--q-encre);
   outline-offset: 3px;
 }
 /* Liste des personnes en ligne */

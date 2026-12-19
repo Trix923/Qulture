@@ -152,8 +152,6 @@
   "faq.r13": "The original summaries are in English and were automatically translated. The translation is usually correct, but it can sometimes get things wrong, especially with proper names or wordplay.",
   "faq.titre": "Frequently asked questions",
   "faq.sous_titre": "Everything you need to know before starting a game.",
-  "profil.sous_titre": "Your stats are saved on your account: you get them on all your devices.",
-  "profil.modifier": "Change photo or nickname",
   "profil.vide_titre": "No stats yet",
   "profil.vide_texte": "Play your first game to fill your profile.",
   "profil.parties": "Games played",
@@ -354,6 +352,7 @@
   "nav.en_ligne_visiteurs": "and {n} visitors not logged in",
   "nav.en_ligne_visiteur": "and {n} visitor not logged in",
   "nav.en_ligne_chargement": "Loading…",
+  "nav.en_ligne_erreur": "List unavailable, try again",
   "compte.invitation": "You're invited to room <strong>{code}</strong>: log in, or create your account in 30 seconds, and you'll go straight there.",
   "compte.erreur.trop_creations": "Too many accounts created from your connection. Try again in an hour."
 }

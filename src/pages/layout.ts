@@ -142,7 +142,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </button>
             <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
                  data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
-                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"></div>
+                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
+                 data-erreur="${t("nav.en_ligne_erreur")}"></div>
           </div>
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->

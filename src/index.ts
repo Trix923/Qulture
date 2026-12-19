@@ -76,6 +76,10 @@ app.post("/en-ligne", async (c) => {
 app.get("/en-ligne/liste", async (c) => {
   c.header("Cache-Control", "no-store");
   if (!c.get("joueur")) return c.json({ erreur: "connexion" }, 401);
+  // Celui qui ouvre la liste se signale d'abord : il y figure toujours, même juste après une mise à jour
+  // du site (qui vide la liste gardée en mémoire)
+  const id = c.req.query("id") ?? "";
+  if (/^[a-z0-9]{16,40}$/.test(id)) await presence(c).signaler(id, c.get("joueur") ?? null);
   return c.json(await presence(c).liste());
 });
 app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_legal(langue)));
