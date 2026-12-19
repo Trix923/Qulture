@@ -552,42 +552,59 @@ input[type=number]::-webkit-outer-spin-button {
   flex: 1 1 auto;
 }
 .champ-nombre input {
-  padding-right: 2.1rem;            /* place pour les chevrons */
+  padding-right: 2.6rem;            /* place pour les deux petits boutons */
 }
+/* Les deux petits boutons + / − : orange en 3D comme les autres boutons (contour et tranche noirs,
+   le dessus soulevé vers le haut à gauche ; ils s'enfoncent au survol et au clic) */
 .pas-nombre {
+  --q-relief: 2px;
+  --q-decalage: var(--q-relief);
   position: absolute;
-  right: 0.35rem;
+  right: 0.4rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: calc(50% - 0.2rem);
+  width: 1.55rem;
+  height: calc(50% - 0.3rem);
   padding: 0;
-  border: 0;
-  border-radius: 0.35rem;
-  background: transparent;
-  color: var(--q-orange-texte);
+  border: 1.5px solid var(--q-encre);
+  border-radius: 0.3rem;
+  background-color: var(--q-orange);
+  color: #111;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  box-shadow:
+    calc(var(--q-decalage) / 2) calc(var(--q-decalage) / 2) 0 0 var(--q-encre),
+    var(--q-decalage) var(--q-decalage) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 .pas-nombre:hover {
-  background-color: rgba(234, 137, 9, 0.2);
+  --q-decalage: calc(var(--q-relief) / 2);
 }
 .pas-nombre:active {
-  background-color: rgba(234, 137, 9, 0.35);
+  --q-decalage: 0px;
+}
+.pas-nombre:focus-visible {
+  outline: 2px solid var(--q-encre);
+  outline-offset: 2px;
+}
+.pas-nombre:disabled {
+  --q-decalage: var(--q-relief);
+  opacity: 0.55;
+  cursor: default;
 }
 .pas-plus {
-  top: 0.2rem;
+  top: 0.28rem;
 }
 .pas-moins {
-  bottom: 0.2rem;
+  bottom: 0.18rem;
 }
 .pas-nombre svg {
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 0.75rem;
+  height: 0.75rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.5;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
