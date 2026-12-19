@@ -135,7 +135,8 @@ ${champs_reglages(t)}
           <p id="annonce" class="visually-hidden" aria-live="assertive"></p>
           <form id="form-reponse" class="d-flex gap-2">
             <input type="text" id="input-reponse" class="form-control form-control-lg" placeholder="${t("jeu.placeholder")}"
-                   autocomplete="off" aria-label="${t("jeu.ta_reponse")}" disabled>
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
+                   aria-label="${t("jeu.ta_reponse")}" disabled>
             <button type="submit" class="btn btn-primary btn-lg" data-son="aucun" disabled>${t("jeu.valider")}</button>
           </form>
           <!-- Fin de manche : la réponse, remplie par salon.js -->

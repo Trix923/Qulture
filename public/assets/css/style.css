@@ -1912,3 +1912,8 @@ button.en-ligne:focus-visible {
   border-width: 2px;
   font-weight: 600;
 }
+
+/* Photos de profil : fin contour noir (blanc cassé en sombre), comme le reste du site */
+.avatar {
+  border: 2px solid var(--q-encre);
+}
