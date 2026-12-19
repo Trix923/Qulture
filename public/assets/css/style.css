@@ -1029,17 +1029,15 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
     drop-shadow(0 1.5px 0 var(--q-encre))
     drop-shadow(0 -1.5px 0 var(--q-encre))
     drop-shadow(1px 1px 0 var(--q-encre))
-    drop-shadow(1px 1px 0 var(--q-encre))
-    drop-shadow(1px 1px 0 var(--q-encre))
     drop-shadow(1px 1px 0 var(--q-encre));
 }
-/* "ulture" : contour noir et même tranche de 4 px que le Q */
+/* "ulture" : contour noir et même tranche de 2 px que le Q */
 .navbar-brand span {
   font-weight: 900;
   color: var(--q-orange);
   -webkit-text-stroke: 3px var(--q-encre);
   paint-order: stroke fill;
-  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
   letter-spacing: 0.01em;
 }
 
@@ -1372,17 +1370,6 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   .bulle-ratee { animation: none; }
 }
 
-/* Logo Qulture = bouton Accueil : il grossit un peu au survol */
-.navbar-brand {
-  transition: transform 0.15s ease;
-}
-.navbar-brand:hover,
-.navbar-brand:focus-visible {
-  transform: scale(1.05);
-}
-@media (prefers-reduced-motion: reduce) {
-  .navbar-brand { transition: none; }
-}
 
 
 /* ---------- Cartes en 3D ----------
@@ -2006,5 +1993,84 @@ button.en-ligne:focus-visible {
   .carte-score {
     font-size: 1rem;
     padding: 0.15rem 0.55rem;
+  }
+}
+
+/* ---------- En-tête et pied de page sur fond beige ---------- */
+:root,
+[data-bs-theme=light] {
+  --q-beige: #f4e6cd;
+  --q-pastille: #fff;        /* intérieur des pastilles (son, langue, thème) et du bouton logo */
+}
+[data-bs-theme=dark] {
+  --q-beige: #211910;
+  --q-pastille: #141414;
+}
+.navbar.bg-body-tertiary {
+  background-color: var(--q-beige) !important;
+  border-bottom: 2px solid var(--q-encre) !important;
+}
+.pied {
+  background-color: var(--q-beige);
+  border-top: 2px solid var(--q-encre) !important;
+}
+/* Pastilles : intérieur blanc (noir en thème sombre), pour ressortir sur le beige */
+.controle-son,
+.lien-langue,
+.bouton-theme {
+  background-color: var(--q-pastille);
+}
+.controle-son:hover,
+.lien-langue:hover,
+.bouton-theme:hover {
+  background-color: color-mix(in srgb, var(--q-orange) 20%, var(--q-pastille));
+}
+
+/* Logo Qulture = bouton Accueil, en 3D comme les pastilles : il s'enfonce au survol et au clic */
+.navbar-brand {
+  --q-relief: 5px;
+  --q-decalage: var(--q-relief);
+  padding: 0.1rem 0.7rem 0.2rem 0.55rem;
+  border: 2px solid var(--q-encre);
+  border-radius: 0.75rem;
+  background-color: var(--q-pastille);
+  box-shadow:
+    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  font-size: 1.6rem !important;
+  line-height: 1.2;
+}
+.navbar-brand .logo {
+  width: 30px;
+  height: auto;
+}
+.navbar-brand:hover,
+.navbar-brand:focus-visible {
+  --q-decalage: calc(var(--q-relief) / 2);
+  background-color: color-mix(in srgb, var(--q-orange) 20%, var(--q-pastille));
+}
+.navbar-brand:active {
+  --q-decalage: 0px;
+}
+.navbar-brand:focus-visible {
+  outline: 3px solid var(--q-orange);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar-brand { transition: none; }
+}
+@media (max-width: 575.98px) {
+  .navbar-brand {
+    font-size: 1.35rem !important;
+    padding: 0.05rem 0.5rem 0.15rem 0.4rem;
+  }
+  .navbar-brand .logo {
+    width: 25px;
   }
 }
