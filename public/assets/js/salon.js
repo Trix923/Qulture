@@ -54,12 +54,29 @@
     let ws = null;
     let arret = false;          // erreur définitive (salon introuvable...) : on ne se reconnecte plus
     let essais = 0;
-    let decalage = null;        // heure du serveur - heure du navigateur (ms)
+    // Heure du serveur = performance.now() + decalage. performance.now() ne recule ni ne saute jamais, même si
+    // l'heure du téléphone est corrigée pendant qu'on est sur une autre application (avec Date.now(), un saut
+    // d'horloge faisait croire la manche presque finie : image toute nette alors qu'il restait du temps).
+    let decalage = null;        // heure du serveur - performance.now() (ms)
     let etat = null;            // dernier état reçu
     let fiche = null;           // fiche de l'œuvre de la manche (une fois finie)
     let recap = [];             // œuvres de la partie (écran de fin)
 
-    function heure_serveur() { return Date.now() + (decalage || 0); }
+    function heure_serveur() { return decalage === null ? Date.now() : performance.now() + decalage; }
+    // L'heure d'un message du serveur : il met un peu de temps à arriver, l'écart le plus grand est le plus juste
+    let heure_a_refaire = false;   // de retour sur l'onglet : la prochaine heure reçue remplace l'ancienne
+    function noter_heure(maintenant) {
+        const ecart = maintenant - performance.now();
+        decalage = decalage === null || heure_a_refaire ? ecart : Math.max(decalage, ecart);
+        heure_a_refaire = false;
+    }
+    // De retour sur l'onglet : le navigateur a pu être mis en pause (performance.now() aussi, sur certains
+    // téléphones) : on redemande l'heure du serveur, qui remplacera l'estimation d'avant
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden || !ws || ws.readyState !== WebSocket.OPEN) return;
+        heure_a_refaire = true;
+        envoyer({ type: "heure" });
+    });
 
     function connecter() {
         const protocole = location.protocol === "https:" ? "wss://" : "ws://";
@@ -93,13 +110,13 @@
     const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton", "pseudo", "exclu", "verrouille"];
     function recevoir(message) {
         if (message.type === "etat") {
-            // Heure du serveur : le message met un peu de temps à arriver, l'écart le plus grand est le plus juste
-            const ecart = message.maintenant - Date.now();
-            decalage = decalage === null ? ecart : Math.max(decalage, ecart);
+            noter_heure(message.maintenant);
             etat = message.salon;
             fiche = message.oeuvre || null;
             recap = message.oeuvres || [];
             afficher_etat();
+        } else if (message.type === "heure") {
+            noter_heure(message.maintenant);
         } else if (message.type === "chat") {
             ajouter_messages([message.message]);
         } else if (message.type === "verdict") {
@@ -409,7 +426,6 @@
     const fin = $("fin-manche");
     // Textes d'origine du titre de la manche (remis à chaque nouvelle manche)
     const TITRE_QUESTION = titre_manche.innerHTML;
-    const SOUS_TITRE_QUESTION = sous_titre.textContent;
 
     let manche_affichee = 0;    // numéro de la manche à l'écran
     let image = null;
@@ -530,7 +546,7 @@
         // Catégorie de la partie (Films et séries, Jeux vidéo, Animés), à côté du numéro de la manche
         texte($("categorie-manche"), CATEGORIES[new URLSearchParams(etat.filtres).get("type")] || "");
         titre_manche.innerHTML = TITRE_QUESTION;
-        texte(sous_titre, SOUS_TITRE_QUESTION);
+        texte(sous_titre, "");
         form.classList.remove("d-none", "sortie");
         fin.classList.add("d-none");
         fin.classList.remove("entree");
@@ -592,7 +608,7 @@
             }
         }
         chrono.maj(Math.min(t, etat.duree));
-        if (!image_nette) image_nette = pixels.dessiner(t);
+        image_nette = pixels.dessiner(t);   // toujours : l'image suit le temps, même après une pause
         if (t < etat.duree) {
             animation = requestAnimationFrame(boucle);
         } else if (!mon_tour_fini) {
@@ -676,7 +692,7 @@
             mon_tour_fini = true;
             if (!trouve) {
                 titre_manche.textContent = j && j.statut === "perdu" ? T("jeu.perdu") : T("jeu.temps_ecoule");
-                texte(sous_titre, T("jeu.reponse_etait"));
+                texte(sous_titre, "");
             } else {
                 texte(sous_titre, T("jeu.trouve_en", { temps: String(j.temps).replace(".", T("decimal")) }));
             }

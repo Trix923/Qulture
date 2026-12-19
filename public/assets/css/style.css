@@ -2318,3 +2318,8 @@ button.en-ligne:focus-visible {
 .liste-joueurs.list-group-numbered .joueur-ratees {
   padding-left: calc(32px + 1.5rem + 0.5rem);   /* sous le pseudo : après le numéro et la photo */
 }
+
+/* Sous le titre de la manche : rien la plupart du temps (on sait déjà quoi faire) ; pas d'espace vide */
+#sous-titre-manche:empty {
+  display: none;
+}

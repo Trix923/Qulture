@@ -40,6 +40,7 @@ const QultureManche = (function () {
         let img, W, H, S;
         let cols_affiche = 0;    // nombre de colonnes actuellement dessinées (0 = rien encore)
         let image_nette = false; // passe à true quand la dépixellisation est terminée
+        let revelee = false;     // montrée en entier à la fin de la manche (montrer_nette, reveler)
 
         // ---------- Image intégrale ----------
         // S contient, pour chaque coin (x, y) de la grille de pixels, la somme des couleurs
@@ -171,6 +172,7 @@ const QultureManche = (function () {
         // Dépixellise ce qui reste en "duree" secondes : la taille des blocs passe linéairement
         // de sa valeur actuelle à 0 (même principe que la transition de fin). Appelle ensuite() à la fin.
         function reveler(duree, ensuite) {
+            revelee = true;
             if (image_nette || cols_affiche === 0) {   // déjà nette (ou rien encore dessiné) : rien à animer
                 dessiner_nette();
                 image_nette = true;
@@ -208,6 +210,7 @@ const QultureManche = (function () {
             canvas.height = H;
             cols_affiche = 0;
             image_nette = false;
+            revelee = false;
 
             // On lit les pixels de l'image une seule fois, dans un canvas temporaire.
             const tmp = document.createElement("canvas");
@@ -225,10 +228,17 @@ const QultureManche = (function () {
             preparer: preparer,
             // Dessine l'image à l'instant t (en s) ; renvoie true quand elle est nette
             dessiner: function (t) {
+                if (revelee) return true;
+                // Nette alors qu'il reste du temps (heure mal estimée un instant) : on repixellise au bon niveau
+                if (image_nette && t < t_nette - 0.25) {
+                    image_nette = false;
+                    cols_affiche = 0;
+                }
                 if (!image_nette) image_nette = pixeliser(t);
                 return image_nette;
             },
             montrer_nette: function () {
+                revelee = true;
                 dessiner_nette();
                 image_nette = true;
             },

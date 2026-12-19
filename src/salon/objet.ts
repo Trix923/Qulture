@@ -135,6 +135,11 @@ export class SalonDO extends DurableObject<Env> {
       return;
     }
     const maintenant = Date.now();
+    // Retour sur l'onglet : le navigateur redemande l'heure du serveur (son horloge a pu changer entre-temps)
+    if (donnees.type === "heure") {
+      ws.send(JSON.stringify({ type: "heure", maintenant }));
+      return;
+    }
     const { jeton } = attache;
     let resultat: { ok: boolean; erreur?: string };
 

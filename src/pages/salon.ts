@@ -113,7 +113,7 @@ ${champs_reglages(t)}
               <span class="badge text-bg-primary" id="categorie-manche"></span>
             </div>
             <h1 class="display-6 fw-bold mb-2" id="titre-manche">${t("jeu.question")}</h1>
-            <p class="text-body-secondary mb-0" id="sous-titre-manche">${t("jeu.sous_titre")}</p>
+            <p class="text-body-secondary mb-0" id="sous-titre-manche"></p>
           </div>
           <figure class="ecran-jeu mb-3">
             <canvas id="canvas-quiz" role="img" aria-label="${t("jeu.image_alt")}"></canvas>
