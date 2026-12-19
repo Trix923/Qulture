@@ -1600,16 +1600,9 @@ p.text-center.text-body-secondary {
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000 !important;
   letter-spacing: 1px;
 }
-/* Boutons dans une carte : blancs (un bouton orange sur une carte orange ne se verrait pas) */
+/* Boutons dans une carte : orange comme partout ; contour et tranche noirs (aussi en thème sombre), qui les
+   détachent du fond orange */
 :is(.card, .carte-chat) :is(.btn-primary, .btn-contour) {
-  --bs-btn-bg: #fff;
-  --bs-btn-border-color: #fff;
-  --bs-btn-hover-bg: #fff3e0;
-  --bs-btn-hover-border-color: #fff3e0;
-  --bs-btn-active-bg: #ffe2b8;
-  --bs-btn-active-border-color: #ffe2b8;
-  --bs-btn-disabled-bg: #fff;
-  --bs-btn-disabled-border-color: #fff;
   --q-encre: #111;
 }
 /* Le contour et la tranche des cartes suivent le thème (blanc cassé en sombre) ; les champs posés
