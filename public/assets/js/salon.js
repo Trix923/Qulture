@@ -159,8 +159,8 @@
             e.textContent = etiquettes.join(" · ");
             li.appendChild(e);
         }
-        // L'hôte peut donner son rôle à un autre joueur ou l'exclure (pas sur l'écran de fin)
-        if (suis_hote() && j.id !== etat.toi && etat.phase !== "fin") li.appendChild(actions_joueur(j));
+        // L'hôte peut donner son rôle à un autre joueur ou l'exclure : seulement dans la salle d'attente
+        if (suis_hote() && j.id !== etat.toi && etat.phase === "attente") li.appendChild(actions_joueur(j));
         if (avec_statut && j.statut) {
             const s = document.createElement("span");
             s.className = "joueur-statut " + j.statut;
@@ -523,7 +523,10 @@
         $("compte-rebours").classList.remove("d-none");
         texte($("chiffre-rebours"), "");
 
-        // L'image de la manche, relayée par le serveur (son adresse d'origine n'est pas dans la page)
+        // L'image de la manche, relayée par le serveur (son adresse d'origine n'est pas dans la page).
+        // L'heure de début de la manche rend l'adresse unique : la manche 1 d'une nouvelle partie ne doit pas
+        // reprendre l'image de la manche 1 d'avant, gardée en mémoire par le navigateur.
+        const adresse = "/salon/" + CODE + "/image?m=" + etat.numero + "&d=" + etat.debut;
         const numero = etat.numero;
         let essais_image = 0;
         image = new Image();
@@ -536,9 +539,9 @@
         };
         image.onerror = function () {
             if (numero !== manche_affichee || essais_image++ > 0) return;
-            setTimeout(function () { image.src = "/salon/" + CODE + "/image?m=" + numero + "&essai=2"; }, 1000);
+            setTimeout(function () { image.src = adresse + "&essai=2"; }, 1000);
         };
-        image.src = "/salon/" + CODE + "/image?m=" + numero;
+        image.src = adresse;
 
         // Retour dans une manche déjà jouée (page rechargée, connexion revenue) : où on en était
         const j = moi();

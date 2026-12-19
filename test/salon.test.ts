@@ -322,14 +322,12 @@ describe("pouvoirs de l'hôte", () => {
     expect(arriver(etat, jeton(2), "Bob", 1)).toEqual({ ok: false, erreur: "exclu" });
   });
 
-  it("exclure le dernier qui cherche termine la manche", () => {
+  it("pendant une partie, l'hôte ne peut ni exclure ni donner son rôle", () => {
     const etat = salon_avec(2, 0);
     lancer(etat, jeton(1), 0);
-    const manche = manche_actuelle(etat)!;
-    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
-    expect(etat.phase).toBe("manche");
-    exclure(etat, jeton(1), vue(etat, jeton(2)).toi!, manche.debut + 2000);
-    expect(etat.phase).toBe("resultat");
+    const bob = vue(etat, jeton(2)).toi!;
+    expect(exclure(etat, jeton(1), bob, 1)).toEqual({ ok: false, erreur: "phase" });
+    expect(nommer_hote(etat, jeton(1), bob)).toEqual({ ok: false, erreur: "phase" });
   });
 
   it("donner le rôle d'hôte", () => {

@@ -329,8 +329,11 @@ export class SalonDO extends DurableObject<Env> {
         oeuvres: v.oeuvres.map((id) => {
           const r = oeuvres.get(id);
           // Vignette relayée par le site (les sites d'images n'acceptent pas toujours d'être affichés ailleurs)
+          // (l'heure de début de la manche rend l'adresse unique : sinon, à la partie suivante, le navigateur
+          // remontrerait les images de la partie d'avant, gardées en mémoire sous la même adresse)
           const numero = etat.manches.findIndex((m) => m.id === id) + 1;
-          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r && numero > 0 ? `/salon/${etat.code}/vignette?m=${numero}` : null };
+          const debut = numero > 0 ? etat.manches[numero - 1].debut : 0;
+          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r && numero > 0 ? `/salon/${etat.code}/vignette?m=${numero}&d=${debut}` : null };
         }),
       });
     }

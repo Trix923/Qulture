@@ -153,7 +153,7 @@ ${champs_reglages(t)}
         </div>
         <div class="col-lg-4">
           <h2 class="h5 fw-bold mb-3">${t("salon.classement")}</h2>
-          <ol class="list-group list-group-numbered liste-joueurs" id="classement"></ol>
+          <ul class="list-group liste-joueurs" id="classement"></ul>
           <div class="place-chat" data-ecran="ecran-jeu"></div>
         </div>
       </div>
@@ -167,7 +167,7 @@ ${champs_reglages(t)}
       </div>
       <div class="row g-4">
         <div class="col-lg-5">
-          <ol class="list-group list-group-numbered liste-joueurs" id="classement-final"></ol>
+          <ul class="list-group liste-joueurs" id="classement-final"></ul>
           <div class="d-grid gap-2 mt-3">
             <button type="button" class="btn btn-primary btn-lg d-none" id="bouton-rejouer">${t("salon.rejouer")}</button>
             <button type="button" class="btn btn-contour d-none" id="bouton-reglages">${t("salon.modifier")}</button>

@@ -215,23 +215,23 @@ export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
 
 // ---------- Pouvoirs de l'hôte ----------
 
-// Exclut un joueur : il quitte le salon et ne peut plus y revenir. Renvoie son jeton (pour couper sa connexion).
+// Exclut un joueur (dans la salle d'attente) : il quitte le salon et ne peut plus y revenir. Renvoie son jeton (pour couper sa connexion).
 export function exclure(etat: EtatSalon, jeton: string, id: string, maintenant: number): Resultat<{ jeton: string }> {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (etat.phase !== "attente") return { ok: false, erreur: "phase" };   // pas pendant une partie
   const cible = etat.joueurs.find((j) => j.id === id);
   if (!cible || cible.jeton === jeton) return { ok: false, erreur: "joueur" };
   etat.joueurs = etat.joueurs.filter((j) => j !== cible);
   (etat.exclus ??= []).push(cible.jeton);
   if (etat.admis) etat.admis = etat.admis.filter((a) => a !== cible.jeton);
   etat.activite = maintenant;
-  // Il était peut-être le dernier à chercher : la manche peut se finir
-  if (etat.phase === "manche" && tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
   return { ok: true, jeton: cible.jeton };
 }
 
 // Donne le rôle d'hôte à un autre joueur (connecté)
 export function nommer_hote(etat: EtatSalon, jeton: string, id: string): Resultat {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  if (etat.phase !== "attente") return { ok: false, erreur: "phase" };   // pas pendant une partie
   const cible = etat.joueurs.find((j) => j.id === id && j.connecte);
   if (!cible) return { ok: false, erreur: "joueur" };
   etat.hote = cible.id;
