@@ -11,6 +11,9 @@
   --q-orange-fonce: #c97406;   /* clic */
   --q-orange-texte: #a35f00;   /* texte orange sur fond blanc (plus foncé pour rester lisible) */
 
+  --bs-body-bg: #fbf1e1;        /* fond de toutes les pages : beige clair (l'en-tête et le pied sont plus foncés) */
+  --bs-body-bg-rgb: 251, 241, 225;
+
   --bs-primary: #ea8909;
   --bs-primary-rgb: 234, 137, 9;
   --bs-link-color: #a35f00;
