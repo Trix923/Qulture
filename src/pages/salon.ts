@@ -4,6 +4,7 @@
 //                  assets/js/salon.js à partir des messages du serveur (WebSocket, voir src/salon/objet.ts).
 import type { Traduire } from "../i18n";
 import { LONGUEUR_MESSAGE, MAX_JOUEURS } from "../salon/regles";
+import { CATEGORIES_PRESENTES } from "../donnees";
 import { esc } from "./layout";
 import { champs_reglages } from "./reglages";
 
@@ -49,7 +50,8 @@ export function page_salons(t: Traduire, erreur: string | null): string {
 export function page_salon(t: Traduire, code: string): string {
   return `
 <section class="hero py-3 py-md-4">
-  <div class="container salon" id="salon" data-code="${esc(code)}">
+  <div class="container salon" id="salon" data-code="${esc(code)}"
+       data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}">
 
     <!-- Connexion en cours / perdue -->
     <div id="ecran-connexion" class="ecran text-center py-5">
@@ -106,7 +108,10 @@ ${champs_reglages(t)}
       <div class="row g-4">
         <div class="col-lg-8 jeu">
           <div class="text-center mb-3" aria-live="polite">
-            <span class="badge text-bg-primary mb-2" id="numero-manche"></span>
+            <div class="d-flex justify-content-center flex-wrap gap-2 mb-2">
+              <span class="badge text-bg-primary" id="numero-manche"></span>
+              <span class="badge text-bg-primary" id="categorie-manche"></span>
+            </div>
             <h1 class="display-6 fw-bold mb-2" id="titre-manche">${t("jeu.question")}</h1>
             <p class="text-body-secondary mb-0" id="sous-titre-manche">${t("jeu.sous_titre")}</p>
           </div>

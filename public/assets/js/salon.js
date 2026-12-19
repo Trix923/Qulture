@@ -13,6 +13,7 @@
     const racine = document.getElementById("salon");
     if (!racine) return;
     const CODE = racine.dataset.code;
+    const CATEGORIES = JSON.parse(racine.dataset.categories || "{}");   // nom de chaque catégorie, dans la langue de la page
     const DUREE_REVELATION = 1.5;   // fin de manche : temps pour dépixelliser ce qui reste (en s)
 
     // Le joueur est celui du compte connecté : le serveur connaît son identité et son pseudo (cookie de session)
@@ -512,6 +513,8 @@
         afficher_vies();
         QultureManche.regler_duree(etat.duree);   // durée choisie par l'hôte (barre de temps, image, points)
         texte($("numero-manche"), T("salon.manche", { numero: etat.numero, total: etat.total }));
+        // Catégorie de la partie (Films et séries, Jeux vidéo, Animés), à côté du numéro de la manche
+        texte($("categorie-manche"), CATEGORIES[new URLSearchParams(etat.filtres).get("type")] || "");
         titre_manche.innerHTML = TITRE_QUESTION;
         texte(sous_titre, SOUS_TITRE_QUESTION);
         form.classList.remove("d-none", "sortie");
