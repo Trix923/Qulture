@@ -1642,10 +1642,11 @@ p.text-center.text-body-secondary {
 .list-group-item {
   --bs-list-group-active-bg: rgba(255, 255, 255, 0.3);
 }
-/* Petit badge (« Film ») dans une carte orange : blanc */
+/* Petit badge (« Film », « Animé ») dans une carte : orange comme partout, son contour noir le détache */
 .card .badge,
 .card .text-bg-primary {
-  background-color: #fff !important;
+  border-color: #000;
+  box-shadow: 1px 1px 0 #000, 2px 2px 0 #000;
 }
 /* Flèche des questions de la FAQ : noire sur l'orange */
 [data-bs-theme] .accordion-item .accordion-button::after {
