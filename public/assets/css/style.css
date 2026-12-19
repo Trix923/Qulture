@@ -1780,3 +1780,27 @@ a.recap-oeuvre:hover .recap-titre {
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) * {
   color: inherit !important;
 }
+
+/* Vies (cœurs) et temps restant : contour et tranche en 3D, comme les titres et les boutons
+   (le contour noir des cœurs est fait d'ombres décalées dans les 4 directions, puis la tranche en biais) */
+#vies img {
+  filter:
+    drop-shadow(1.5px 0 0 var(--q-encre))
+    drop-shadow(-1.5px 0 0 var(--q-encre))
+    drop-shadow(0 1.5px 0 var(--q-encre))
+    drop-shadow(0 -1.5px 0 var(--q-encre))
+    drop-shadow(1px 1px 0 var(--q-encre))
+    drop-shadow(1px 1px 0 var(--q-encre));
+}
+.vies-infinies {
+  color: var(--q-orange);
+  -webkit-text-stroke: 2px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
+}
+.timer {
+  -webkit-text-stroke: 2px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre) !important;
+  letter-spacing: 0.5px;
+}
