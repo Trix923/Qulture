@@ -119,9 +119,17 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu -->
-          <span class="en-ligne d-none" id="en-ligne" title="${t("nav.en_ligne_aide")}"
-                data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}"><span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span></span>
+          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
+               Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
+          <div class="dropdown d-none" id="en-ligne">
+            <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
+                    data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
+              <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
+            </button>
+            <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
+                 data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
+                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"></div>
+          </div>
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">

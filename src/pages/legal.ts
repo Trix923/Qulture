@@ -46,7 +46,8 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           dans ton navigateur.</li>
           <li><strong>Le compteur « en ligne »</strong> : un identifiant au hasard, gardé dans ton navigateur et sans
           lien avec ton compte, envoyé toutes les 45 secondes pour compter les personnes sur le site ; le serveur
-          l'oublie 2 minutes après ton départ.</li>
+          l'oublie 2 minutes après ton départ. Si tu es connecté, ton pseudo et ta photo apparaissent pendant ce temps
+          dans la liste « en ligne », que seuls les joueurs connectés peuvent voir.</li>
         </ul>
         <p>Il n'y a <strong>ni publicité, ni traceur, ni mesure d'audience</strong>. Aucune donnée n'est vendue ni
         partagée.</p>`,
@@ -122,7 +123,8 @@ const EN: typeof FR = {
           in your browser.</li>
           <li><strong>The "online" counter</strong>: a random identifier, kept in your browser and not linked to your
           account, sent every 45 seconds to count the people on the site; the server forgets it 2 minutes after you
-          leave.</li>
+          leave. If you are logged in, your nickname and picture appear during that time in the "online" list, which
+          only logged-in players can see.</li>
         </ul>
         <p>There are <strong>no ads, no trackers and no analytics</strong>. No data is sold or shared.</p>`,
     },

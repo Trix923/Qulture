@@ -8,7 +8,8 @@
 //  - quand la souris s'en va, on ne relance rien : le passage suivant arrive après la pause normale.
 
 (function () {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // (gardée même quand le système demande moins d'animations : un passage bref toutes les 4 s, qui montre
+  // où cliquer pour jouer)
 
   const DUREE = 700;           // durée d'un passage (ms)
   const PAUSE = 4000;          // attente entre deux passages, sans survol

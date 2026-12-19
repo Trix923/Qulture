@@ -356,5 +356,9 @@
   "js.salon.voir_oeuvre": "Voir « {titre} » sur le site de sa source (nouvel onglet)",
   "nav.en_ligne": "{n} en ligne",
   "nav.en_ligne_un": "{n} en ligne",
-  "nav.en_ligne_aide": "Personnes sur le site ces deux dernières minutes"
+  "nav.en_ligne_aide": "Personnes sur le site ces deux dernières minutes (clique pour voir qui)",
+  "nav.en_ligne_connexion": "Connecte-toi pour voir qui est en ligne",
+  "nav.en_ligne_visiteurs": "et {n} visiteurs non connectés",
+  "nav.en_ligne_visiteur": "et {n} visiteur non connecté",
+  "nav.en_ligne_chargement": "Chargement…"
 }

@@ -356,5 +356,9 @@
   "js.salon.voir_oeuvre": "See “{titre}” on its source website (new tab)",
   "nav.en_ligne": "{n} online",
   "nav.en_ligne_un": "{n} online",
-  "nav.en_ligne_aide": "People on the site in the last two minutes"
+  "nav.en_ligne_aide": "People on the site in the last two minutes (click to see who)",
+  "nav.en_ligne_connexion": "Log in to see who's online",
+  "nav.en_ligne_visiteurs": "and {n} visitors not logged in",
+  "nav.en_ligne_visiteur": "and {n} visitor not logged in",
+  "nav.en_ligne_chargement": "Loading…"
 }

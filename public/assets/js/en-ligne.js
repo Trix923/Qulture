@@ -1,10 +1,13 @@
 // Nombre de personnes sur le site, dans le menu : le navigateur se signale toutes les 45 s (avec un identifiant
 // au hasard, gardé dans le navigateur pour qu'un même navigateur avec plusieurs onglets ne compte qu'une fois)
-// et affiche le nombre que renvoie le serveur (src/presence.ts).
+// et affiche le nombre que renvoie le serveur (src/presence.ts). Un clic dessus ouvre la liste des pseudos
+// (pour les joueurs connectés).
 (function () {
     const zone = document.getElementById("en-ligne");
     const texte = document.getElementById("en-ligne-texte");
-    if (!zone || !texte || !window.fetch) return;
+    const liste = document.getElementById("liste-en-ligne");
+    if (!zone || !texte || !liste || !window.fetch) return;
+    const bouton = zone.querySelector("button");
 
     function identifiant() {
         const nouveau = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (o) {
@@ -28,7 +31,7 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
-                texte.textContent = (d.n > 1 ? zone.dataset.plusieurs : zone.dataset.un).replace("{n}", d.n);
+                texte.textContent = (d.n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).replace("{n}", d.n);
                 zone.classList.remove("d-none");
             })
             .catch(function () { /* hors ligne : on réessaiera */ });
@@ -37,4 +40,55 @@
     setInterval(signaler, 45000);
     // De retour sur l'onglet : le nombre est remis à jour tout de suite
     document.addEventListener("visibilitychange", function () { if (!document.hidden) signaler(); });
+
+    // ---------- Liste des pseudos (au clic) ----------
+    function ligne(contenu, classe) {
+        const div = document.createElement("div");
+        div.className = "dropdown-item-text " + (classe || "");
+        if (typeof contenu === "string") div.textContent = contenu; else div.appendChild(contenu);
+        return div;
+    }
+    function avatar(photo) {
+        if (photo && /^[0-9a-f]{24}$/.test(photo)) {
+            const img = document.createElement("img");
+            img.className = "avatar";
+            img.alt = "";
+            img.width = img.height = 24;
+            img.src = "/photo/" + photo;
+            return img;
+        }
+        const vide = document.createElement("span");
+        vide.className = "avatar avatar-vide";
+        vide.style.width = vide.style.height = "24px";
+        vide.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5.6" r="2.9"/><path d="M2.6 14.2c.4-3 2.6-4.8 5.4-4.8s5 1.8 5.4 4.8z"/></svg>';
+        return vide;
+    }
+    zone.addEventListener("show.bs.dropdown", function () {
+        liste.replaceChildren(ligne(liste.dataset.chargement, "text-body-secondary"));
+        fetch("/en-ligne/liste", { credentials: "same-origin" })
+            .then(function (r) { return r.status === 401 ? { connexion: true } : r.json(); })
+            .then(function (d) {
+                if (d.connexion) {
+                    const lien = document.createElement("a");
+                    lien.href = "/connexion";
+                    lien.textContent = liste.dataset.connexion;
+                    liste.replaceChildren(ligne(lien));
+                    return;
+                }
+                const lignes = d.joueurs.map(function (j) {
+                    const span = document.createElement("span");
+                    span.className = "d-flex align-items-center gap-2";
+                    const nom = document.createElement("span");
+                    nom.className = "fw-bold";
+                    nom.textContent = j.pseudo;   // texte brut : jamais interprété comme du HTML
+                    span.append(avatar(j.photo), nom);
+                    return ligne(span);
+                });
+                if (d.visiteurs > 0) {
+                    lignes.push(ligne((d.visiteurs > 1 ? liste.dataset.visiteurs : liste.dataset.visiteur).replace("{n}", d.visiteurs), "small text-body-secondary"));
+                }
+                liste.replaceChildren.apply(liste, lignes);
+            })
+            .catch(function () { liste.replaceChildren(); });
+    });
 })();

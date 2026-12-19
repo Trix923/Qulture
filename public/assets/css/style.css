@@ -346,11 +346,7 @@ body::before {
   background-color: rgba(255, 255, 255, 0.45);   /* une bande nette, pas un dégradé */
   transform: translateX(-150%) skewX(-20deg);      /* cachée à gauche du bouton */
 }
-@media (prefers-reduced-motion: reduce) {
-  .reflet {
-    display: none;
-  }
-}
+/* (affichée même quand le système demande moins d'animations : elle attire l'œil sur les boutons pour jouer) */
 
 /* Numéros des étapes */
 .etape {
@@ -1838,4 +1834,59 @@ a.recap-oeuvre:hover .recap-titre {
 }
 @media (prefers-reduced-motion: reduce) {
   .point-en-ligne { animation: none; }
+}
+/* Le compteur est un bouton : il s'enfonce au survol et au clic, comme les autres */
+button.en-ligne {
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+button.en-ligne:hover {
+  transform: translate(-2.5px, -2.5px);
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 2.5px 2.5px 0 var(--q-encre);
+}
+button.en-ligne:active,
+button.en-ligne[aria-expanded=true] {
+  transform: none;
+  box-shadow: none;
+}
+button.en-ligne:focus-visible {
+  outline: 3px solid var(--q-orange);
+  outline-offset: 3px;
+}
+/* Liste des personnes en ligne */
+.liste-en-ligne {
+  min-width: 13rem;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.liste-en-ligne .dropdown-item-text {
+  white-space: nowrap;
+}
+
+/* Menus déroulants (profil, personnes en ligne) : orange en 3D, comme les cartes ; texte noir */
+.dropdown-menu {
+  --bs-dropdown-bg: var(--q-orange);
+  --bs-dropdown-color: #000;
+  --bs-dropdown-link-color: #000;
+  --bs-dropdown-link-hover-color: #000;
+  --bs-dropdown-link-hover-bg: rgba(255, 255, 255, 0.3);
+  --bs-dropdown-link-active-color: #000;
+  --bs-dropdown-link-active-bg: rgba(255, 255, 255, 0.45);
+  --bs-dropdown-divider-bg: rgba(0, 0, 0, 0.3);
+  --bs-dropdown-header-color: #000;
+  border: 2px solid var(--q-encre);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
+  font-weight: 700;
+}
+.dropdown-menu .dropdown-item,
+.dropdown-menu .dropdown-item-text {
+  color: #000;
+}
+.dropdown-menu .text-body-secondary {
+  color: rgba(0, 0, 0, 0.75) !important;
+}
+.dropdown-menu .avatar-vide {
+  background-color: #fff3e0;
+  color: #555;
 }
