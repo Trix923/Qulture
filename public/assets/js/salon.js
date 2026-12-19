@@ -31,8 +31,16 @@
         const place = racine.querySelector('.place-chat[data-ecran="' + id + '"]');
         if (place && bloc.parentNode !== place) {
             const en_bas = liste_chat.scrollHeight - liste_chat.scrollTop - liste_chat.clientHeight < 40;
+            // Déplacer le bloc fait perdre le curseur : s'il était dans la discussion, on l'y remet
+            const champ = $("champ-chat");
+            const ecrivait = document.activeElement === champ;
+            const debut = champ.selectionStart, fin = champ.selectionEnd;
             place.appendChild(bloc);
             if (en_bas) liste_chat.scrollTop = liste_chat.scrollHeight;
+            if (ecrivait) {
+                champ.focus({ preventScroll: true });
+                champ.setSelectionRange(debut, fin);
+            }
         }
         const plusieurs = etat && etat.joueurs.filter(function (j) { return j.connecte; }).length > 1;
         bloc.classList.toggle("d-none", !place || !plusieurs);
@@ -427,7 +435,11 @@
         saisie_ouverte = ouverte;
         input.disabled = !ouverte;
         form.querySelector("button").disabled = !ouverte;
-        if (ouverte) input.focus({ preventScroll: true });
+        // Le curseur va dans le champ de réponse, sauf si le joueur est en train d'écrire ailleurs
+        // (dans la discussion) : sinon la fin de son message partirait comme réponse
+        const actif = document.activeElement;
+        const ecrit_ailleurs = actif && actif !== input && actif.matches("input[type=text], textarea") && actif.value !== "";
+        if (ouverte && !ecrit_ailleurs) input.focus({ preventScroll: true });
     }
 
     function arreter_manche() {
