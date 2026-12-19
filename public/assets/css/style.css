@@ -2008,11 +2008,11 @@ button.en-ligne:focus-visible {
 }
 .navbar.bg-body-tertiary {
   background-color: var(--q-beige) !important;
-  border-bottom: 2px solid var(--q-encre) !important;
+  border-bottom: 4px solid var(--q-encre) !important;
 }
 .pied {
   background-color: var(--q-beige);
-  border-top: 2px solid var(--q-encre) !important;
+  border-top: 4px solid var(--q-encre) !important;
 }
 /* Pastilles : intérieur blanc (noir en thème sombre), pour ressortir sur le beige */
 .controle-son,
