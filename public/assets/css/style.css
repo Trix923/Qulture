@@ -520,7 +520,6 @@ body::before {
   --q-decalage: 0px;
   color: #000;
   background-color: var(--q-orange-fonce);
-  transform: translate(var(--q-relief), var(--q-relief));
 }
 
 /* Cartes Films / Jeux / Animés : description toujours sur une seule ligne (un peu plus petite sur
@@ -894,15 +893,12 @@ html[lang=en] .langue-icones {
   background-color: rgba(0, 0, 0, 0.55);
 }
 
-/* ---------- Boutons en 3D (un bloc plein, contour seulement sur le bord extérieur) ----------
-   Le dessus du bouton est l'élément lui-même (fond orange + contour). L'épaisseur en dessous est
-   faite de 6 copies du bouton (box-shadow), décalées de plus en plus vers le bas à droite :
+/* ---------- Boutons en 3D (un bloc plein, avec une tranche noire) ----------
+   Le dessus du bouton est l'élément lui-même (fond orange + contour). La tranche est faite de 6 copies
+   du bouton (box-shadow) de la couleur du contour, décalées de plus en plus vers le bas à droite :
    mises bout à bout, elles forment un volume plein, comme si on avait "tiré" le bouton en biais.
-   Chaque copie existe en deux couches :
-     - en dessous : la copie entière en noir/blanc (sa partie qui dépasse forme le contour du volume) ;
-     - au-dessus : la même réduite de 2px, en orange, qui recouvre les traits des copies voisines.
-   Résultat : pas de traits à l'intérieur du volume, et les arêtes en diagonale aux coins
-   apparaissent toutes seules (elles relient les arrondis des copies successives).
+   La dernière copie (le rectangle de derrière) est à la place normale du bouton : c'est elle qui est
+   alignée avec le reste de la page.
    Au survol le bouton s'enfonce à moitié, au clic il s'enfonce complètement. */
 :root,
 [data-bs-theme=light] {
@@ -918,19 +914,17 @@ html[lang=en] .langue-icones {
   --q-relief: 5px;          /* épaisseur du bouton */
   --q-decalage: var(--q-relief);   /* épaisseur visible actuellement (diminue quand on appuie) */
   border: 2px solid var(--q-encre) !important;
+  /* La tranche du bouton : pleine, de la couleur du contour (noir, ou blanc cassé en thème sombre) */
   box-shadow:
-    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 -2px var(--q-orange),
-    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 -2px var(--q-orange),
-    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 -2px var(--q-orange),
-    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 -2px var(--q-orange),
-    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 -2px var(--q-orange),
-    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 -2px var(--q-orange),
     calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 0 var(--q-encre),
     calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 0 var(--q-encre),
     calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 0 var(--q-encre),
     calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 0 var(--q-encre),
     calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 0 var(--q-encre),
     calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 0 var(--q-encre) !important;
+  /* Le bas du bouton (le rectangle de derrière) est à la place normale du bouton, aligné avec les champs
+     et les autres éléments ; le dessus est soulevé vers le haut à gauche de l'épaisseur visible */
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
   font-weight: 700;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
@@ -939,16 +933,14 @@ html[lang=en] .langue-icones {
 .btn-primary:hover,
 .btn-contour:hover {
   --q-decalage: calc(var(--q-relief) / 2);
-  transform: translate(calc(var(--q-relief) / 2), calc(var(--q-relief) / 2));
 }
 
-/* Clic : il s'enfonce complètement */
+/* Clic : il s'enfonce complètement (posé sur son rectangle de derrière) */
 .btn-primary:active,
 .btn-contour:active,
 .btn-primary.active,
 .btn-contour.active {
   --q-decalage: 0px;
-  transform: translate(var(--q-relief), var(--q-relief));
 }
 
 /* Focus clavier : on garde un anneau orange visible en plus de l'ombre */
@@ -961,7 +953,7 @@ html[lang=en] .langue-icones {
 /* Bouton désactivé : il ne bouge pas */
 .btn-primary:disabled,
 .btn-contour:disabled {
-  transform: none;
+  --q-decalage: var(--q-relief);
   opacity: 0.55;
 }
 
