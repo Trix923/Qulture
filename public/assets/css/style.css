@@ -37,6 +37,12 @@
   --bs-link-hover-color-rgb: 247, 180, 94;
 }
 
+/* Jamais de défilement sur le côté (sur téléphone, un élément qui dépasse de quelques pixels suffirait) */
+html,
+body {
+  overflow-x: clip;
+}
+
 /* ---------- Composants Bootstrap passés en orange ---------- */
 
 /* Bouton principal : orange, texte noir */
@@ -312,19 +318,6 @@ body::before {
   image-rendering: pixelated;
 }
 
-/* Cartes des catégories : trait orange en haut */
-/* Cartes de l'accueil (catégories, règles, appel à jouer) : même style partout */
-.carte-accueil {
-  border-top: 4px solid var(--q-orange);
-  background-color: rgba(var(--bs-body-bg-rgb), 0.8);   /* laisse un peu voir le halo orange */
-  backdrop-filter: blur(4px);
-}
-.categorie {
-  transition: transform 0.2s ease;
-}
-.categorie:hover {
-  transform: translateY(-4px);
-}
 
 /* ---------- Boutons pour jouer (.btn-brillant) ----------
    Une bande claire passe dessus en biais : accueil (en haut et en bas), "Lancer la partie" de la page
@@ -378,8 +371,6 @@ body::before {
 
 /* Si l'utilisateur a demandé moins d'animations */
 @media (prefers-reduced-motion: reduce) {
-  .categorie { transition: none; }
-  .categorie:hover { transform: none; }
 }
 
 /* ---------- Page Jeu ---------- */
@@ -436,13 +427,19 @@ body::before {
 /* "+X" vert à côté du score.
    Caché et décalé vers la droite par défaut ; la classe "arrive" (ajoutée par le JS)
    le fait glisser à sa place en 0.4 s. Quand le JS retire "arrive", il s'efface. */
+/* Le "+X" apparaît au-dessus du score (sans prendre de place : la ligne ne déborde pas sur téléphone) */
+.ligne-jeu-score {
+  position: relative;
+}
 .gain {
   --q-vert: #198754;
-  display: inline-block;
-  margin-left: 0.4rem;
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  white-space: nowrap;
   color: var(--q-vert);
   opacity: 0;
-  transform: translateX(1.5rem);
+  transform: translateY(0.8rem);
   transition: opacity 0.6s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 [data-bs-theme=dark] .gain {
@@ -457,14 +454,10 @@ body::before {
 }
 .gain.arrive {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateY(0);
   transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Fiche de l'œuvre en fin de manche : même trait orange que les cartes de l'accueil */
-.fiche-oeuvre {
-  border-top: 4px solid var(--q-orange);
-}
 
 /* Fin de manche : la zone de réponse s'en va vers le haut, la fiche arrive par le bas.
    Les classes "sortie" et "entree" sont ajoutées par le JS (afficher_reponse). */
@@ -610,13 +603,10 @@ input[type=number]::-webkit-outer-spin-button {
 }
 
 /* ---------- Crédits (pied de page) ----------
-   Une carte par catégorie, dans le style des cartes de l'accueil (bord orange en haut). */
+   Une carte par catégorie, en 3D comme les autres cartes (voir "Cartes en 3D"). */
 
 .credit {
   padding: 0.9rem 1rem;
-  border-top: 3px solid var(--q-orange);
-  border-radius: var(--bs-border-radius);
-  background-color: var(--bs-body-bg);
   font-size: 0.85rem;
   line-height: 1.45;
 }
@@ -980,30 +970,38 @@ html[lang=en] .langue-icones {
   --bs-body-font-weight: 500;
 }
 
-/* ---------- Titres, logo et menu : même style partout ----------
-   Lettres orange avec un léger relief 3D noir (blanc en thème sombre).
-   Le relief = des ombres empilées tous les 1 px, collées aux lettres. */
+/* ---------- Titres : orange, contour et tranche noirs, comme les boutons ----------
+   (blanc cassé au lieu de noir en thème sombre). La tranche = des ombres empilées tous les 1 px. */
 
-/* Gros titres (h1) : fin contour + relief de 2 px. Aussi les h1 de taille réduite (classe .h3, .h4 de
-   Bootstrap, par exemple dans les cartes) : ces classes remettent sinon la couleur par défaut (noir). */
+/* Gros titres (h1) : contour de 2 px et tranche de 5 px. Aussi les h1 de taille réduite (classe .h3, .h4
+   de Bootstrap, par exemple dans les cartes) : ces classes remettent sinon la couleur par défaut (noir). */
 h1,
 h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   font-weight: 900 !important;
   color: var(--q-orange);
-  -webkit-text-stroke: 1px var(--q-encre);
+  -webkit-text-stroke: 2px var(--q-encre);
   paint-order: stroke fill;
   letter-spacing: 0.5px;
-  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre),
+    4px 4px 0 var(--q-encre), 5px 5px 0 var(--q-encre);
 }
 
-/* Sous-titres (h2, h3...) : orange très gras avec une toute petite ombre (comme le menu) ;
-   pas de relief 3D, trop chargé en petit. (Les h1 gardent leur style de gros titre.) */
-:is(h2, h3, .h3, .h4, .h5):not(h1) {
+/* Titres de section (h2, h3) : même style, contour de 1 px et tranche de 2 px */
+:is(h2, h3, .h3, .h4):not(h1) {
   font-weight: 800 !important;
   color: var(--q-orange);
-  text-shadow: var(--q-ombre-texte);
+  -webkit-text-stroke: 1px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
 }
-.accordion-header, .modal-title { color: inherit; text-shadow: none !important; }
+/* Petits titres (.h5 et plus petits) : sans contour (illisible en petit), petite tranche */
+:is(h4, h5, h6, .h5, .h6):not(h1, .h3, .h4) {
+  font-weight: 800 !important;
+  color: var(--q-orange);
+  -webkit-text-stroke: 0;
+  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
+}
+.accordion-header, .modal-title { color: inherit; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 
 /* Le Q (image SVG) : relief léger de 2 px (une ombre "drop-shadow") */
 .navbar-brand .logo {
@@ -1390,4 +1388,149 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 }
 @media (prefers-reduced-motion: reduce) {
   .navbar-brand { transition: none; }
+}
+
+
+/* ---------- Cartes en 3D ----------
+   Cartes, listes (joueurs, classements), FAQ, tableau, discussion, crédits : contour épais et tranche
+   pleine, comme les boutons (mais elles ne s'enfoncent pas : on ne clique pas dessus). */
+:root,
+[data-bs-theme=light] {
+  --q-fond-carte: #fff;
+}
+[data-bs-theme=dark] {
+  --q-fond-carte: #141414;
+}
+.card,
+.list-group,
+.carte-chat,
+.accordion-item,
+.table-responsive,
+.credit {
+  border: 2px solid var(--q-encre) !important;
+  border-radius: var(--bs-border-radius-lg) !important;
+  background-color: var(--q-fond-carte) !important;
+  box-shadow:
+    calc(6px * 1 / 6) calc(6px * 1 / 6) 0 0 var(--q-encre),
+    calc(6px * 2 / 6) calc(6px * 2 / 6) 0 0 var(--q-encre),
+    calc(6px * 3 / 6) calc(6px * 3 / 6) 0 0 var(--q-encre),
+    calc(6px * 4 / 6) calc(6px * 4 / 6) 0 0 var(--q-encre),
+    calc(6px * 5 / 6) calc(6px * 5 / 6) 0 0 var(--q-encre),
+    calc(6px * 6 / 6) calc(6px * 6 / 6) 0 0 var(--q-encre);
+}
+.card {
+  --bs-card-bg: var(--q-fond-carte);
+}
+.credit {
+  box-shadow:
+    calc(4px * 1 / 6) calc(4px * 1 / 6) 0 0 var(--q-encre),
+    calc(4px * 2 / 6) calc(4px * 2 / 6) 0 0 var(--q-encre),
+    calc(4px * 3 / 6) calc(4px * 3 / 6) 0 0 var(--q-encre),
+    calc(4px * 4 / 6) calc(4px * 4 / 6) 0 0 var(--q-encre),
+    calc(4px * 5 / 6) calc(4px * 5 / 6) 0 0 var(--q-encre),
+    calc(4px * 6 / 6) calc(4px * 6 / 6) 0 0 var(--q-encre);
+}
+/* Listes : les lignes séparées par un trait fin, sans bordure autour de chaque ligne */
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: color-mix(in srgb, var(--q-encre) 25%, transparent);
+}
+.list-group-item {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+.list-group-item:first-child {
+  border-top: 0 !important;
+}
+.list-group-item:last-child {
+  border-bottom: 0 !important;
+}
+/* FAQ : une carte par question, espacées */
+.accordion {
+  display: grid;
+  gap: 14px;
+  --bs-accordion-border-width: 0;
+  --bs-accordion-bg: transparent;
+}
+.accordion-item {
+  overflow: hidden;
+}
+.accordion-button {
+  font-weight: 700;
+}
+/* Tableau (dernières parties du profil) */
+.table-responsive {
+  padding: 0.25rem 0.75rem;
+}
+.table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+}
+
+/* Badges (« Quiz de pop culture », « Manche 1 / 10 », « Film »...) et numéros des étapes : petite étiquette
+   orange, contour et tranche noirs */
+.badge,
+.text-bg-primary,
+.etape {
+  border: 2px solid var(--q-encre);
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
+  color: #000 !important;
+}
+
+/* Pastilles du menu (son, langue, thème) : la même tranche que les boutons, plus fine */
+.controle-son,
+.lien-langue,
+.bouton-theme {
+  box-shadow:
+    calc(3px * 1 / 6) calc(3px * 1 / 6) 0 0 var(--q-encre),
+    calc(3px * 2 / 6) calc(3px * 2 / 6) 0 0 var(--q-encre),
+    calc(3px * 3 / 6) calc(3px * 3 / 6) 0 0 var(--q-encre),
+    calc(3px * 4 / 6) calc(3px * 4 / 6) 0 0 var(--q-encre),
+    calc(3px * 5 / 6) calc(3px * 5 / 6) 0 0 var(--q-encre),
+    calc(3px * 6 / 6) calc(3px * 6 / 6) 0 0 var(--q-encre) !important;
+}
+
+/* ---------- Textes d'explication ----------
+   Noir (blanc cassé en thème sombre) plutôt que gris : la DA est orange, blanc et noir. Lignes courtes
+   pour rester lisibles. */
+.text-body-secondary {
+  color: color-mix(in srgb, var(--q-encre) 82%, transparent) !important;
+}
+.form-text,
+.small.text-body-secondary {
+  color: color-mix(in srgb, var(--q-encre) 70%, transparent) !important;
+}
+p.text-body-secondary,
+.lead {
+  max-width: 62ch;
+}
+.text-center p.text-body-secondary,
+p.text-center.text-body-secondary {
+  margin-inline: auto;
+}
+
+/* Images (aperçu de l'accueil, image de la manche) : cadre épais et tranche, comme les cartes */
+.apercu canvas,
+.ecran-jeu canvas {
+  border: 2px solid var(--q-encre);
+  box-shadow:
+    calc(6px * 1 / 6) calc(6px * 1 / 6) 0 0 var(--q-encre),
+    calc(6px * 2 / 6) calc(6px * 2 / 6) 0 0 var(--q-encre),
+    calc(6px * 3 / 6) calc(6px * 3 / 6) 0 0 var(--q-encre),
+    calc(6px * 4 / 6) calc(6px * 4 / 6) 0 0 var(--q-encre),
+    calc(6px * 5 / 6) calc(6px * 5 / 6) 0 0 var(--q-encre),
+    calc(6px * 6 / 6) calc(6px * 6 / 6) 0 0 var(--q-encre);
+}
+/* Barres (temps de la manche, catégories du profil) : contour noir */
+.progress {
+  border: 2px solid var(--q-encre);
+  --bs-progress-bg: var(--q-fond-carte);
+}
+.jeu .progress {
+  height: 0.9rem;
+}
+/* Vignettes des œuvres (écran de fin) : cadre épais et petite tranche */
+.recap-oeuvre img {
+  border: 2px solid var(--q-encre);
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
 }

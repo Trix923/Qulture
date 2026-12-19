@@ -81,7 +81,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
     ${carte_stat(t("profil.temps"), temps)}
   </div>
 
-  <div class="row g-5">
+  <div class="row g-4 g-lg-5">
     <div class="col-lg-5">
       <h2 class="h4 fw-bold mb-3">${t("profil.par_categorie")}</h2>
 ${barres}
