@@ -65,8 +65,9 @@ app.get("/", (c) => afficher(c, "accueil", "titre.accueil", page_accueil, ["aper
 app.get("/faq", (c) => afficher(c, "faq", "titre.faq", page_faq));
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
-  const stats = await comptes(c.env).stats(c.get("joueur")!.id);
-  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats), ["appel.js"]);
+  const joueur = c.get("joueur")!;
+  const stats = await comptes(c.env).stats(joueur.id);
+  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur), ["appel.js"]);
 });
 app.post("/profil/effacer", async (c) => {
   await comptes(c.env).effacer_stats(c.get("joueur")!.id);

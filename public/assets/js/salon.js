@@ -103,11 +103,28 @@
     const moi = function () { return etat.joueurs.find(function (j) { return j.id === etat.toi; }); };
     const suis_hote = function () { return etat && etat.toi !== null && etat.toi === etat.hote; };
 
-    // Une ligne de joueur : pseudo (+ hôte / toi), détail (statut de la manche), score. Les pseudos sont
+    // Photo de profil du joueur, ou silhouette grise (comme dans le menu)
+    function avatar(photo) {
+        if (photo && /^[0-9a-f]{24}$/.test(photo)) {
+            const img = document.createElement("img");
+            img.className = "avatar joueur-avatar";
+            img.alt = "";
+            img.width = img.height = 32;
+            img.src = "/photo/" + photo;
+            return img;
+        }
+        const vide = document.createElement("span");
+        vide.className = "avatar avatar-vide joueur-avatar";
+        vide.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5.6" r="2.9"/><path d="M2.6 14.2c.4-3 2.6-4.8 5.4-4.8s5 1.8 5.4 4.8z"/></svg>';
+        return vide;
+    }
+
+    // Une ligne de joueur : photo, pseudo (+ hôte / toi), détail (statut de la manche), score. Les pseudos sont
     // écrits par les joueurs : toujours en textContent, jamais en HTML.
     function ligne_joueur(j, avec_statut) {
         const li = document.createElement("li");
         li.className = "list-group-item" + (j.id === etat.toi ? " joueur-moi" : "") + (j.connecte ? "" : " joueur-parti");
+        li.appendChild(avatar(j.photo));
         const nom = document.createElement("span");
         nom.className = "joueur-pseudo";
         nom.textContent = j.pseudo;

@@ -45,6 +45,7 @@ export interface Joueur {
   jeton: string;          // secret du navigateur du joueur (jamais envoyé aux autres)
   id: string;             // identifiant public (liste des joueurs, hôte)
   pseudo: string;
+  photo?: string | null;  // clé de sa photo de profil (/photo/CLE)
   score: number;
   connecte: boolean;
   parti: number | null;   // heure de sa déconnexion
@@ -124,7 +125,8 @@ function choisir_hote(etat: EtatSalon) {
 }
 
 // Un joueur arrive (ou revient : même jeton, il retrouve son score)
-export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, maintenant: number): Resultat<{ joueur: Joueur }> {
+export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, maintenant: number,
+  photo: string | null = null): Resultat<{ joueur: Joueur }> {
   const pseudo = nettoyer_pseudo(pseudo_brut);
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) return { ok: false, erreur: "jeton" };
   if (pseudo === "") return { ok: false, erreur: "pseudo" };
@@ -141,6 +143,7 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
   joueur.connecte = true;
   joueur.parti = null;
   joueur.pseudo = pseudo_unique(etat, joueur, pseudo);
+  joueur.photo = photo && /^[0-9a-f]{24}$/.test(photo) ? photo : null;
   etat.activite = maintenant;
   choisir_hote(etat);
   return { ok: true, joueur };
@@ -312,6 +315,7 @@ export const prochain_reveil = (etat: EtatSalon) =>
 export interface JoueurVu {
   id: string;
   pseudo: string;
+  photo: string | null;
   score: number;
   connecte: boolean;
   statut: "cherche" | "trouve" | "perdu" | null;   // pendant et après une manche
@@ -344,7 +348,7 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
       const essai = manche?.essais[j.id];
       const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
         : essai?.trouve ? "trouve" : (essai && essai.erreurs >= VIES) ? "perdu" : "cherche";
-      return { rang, vu: { id: j.id, pseudo: j.pseudo, score: j.score, connecte: j.connecte, statut,
+      return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, score: j.score, connecte: j.connecte, statut,
         points: essai?.points ?? 0, temps: essai?.temps ?? null } };
     })
     // Pendant l'attente, les joueurs partis n'apparaissent plus ; ensuite, ils gardent leur place au classement

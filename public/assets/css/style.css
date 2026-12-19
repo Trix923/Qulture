@@ -1105,7 +1105,7 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 .liste-joueurs .list-group-item {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   column-gap: 0.5rem;
 }
 .joueur-pseudo {
@@ -1199,4 +1199,44 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 .navbar .dropdown-menu {
   --bs-dropdown-link-active-bg: var(--q-orange);
   --bs-dropdown-link-active-color: #111;
+}
+
+/* Photos de profil (rondes) ; sans photo : silhouette grise */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--bs-secondary-bg);
+}
+.avatar-vide {
+  color: var(--bs-secondary-color);
+  overflow: hidden;
+}
+.avatar-vide svg {
+  width: 100%;
+  height: 100%;
+}
+.bouton-profil .avatar {
+  margin: -0.15rem 0 -0.15rem -0.25rem;
+}
+.joueur-avatar {
+  width: 32px;
+  height: 32px;
+}
+.liste-joueurs .joueur-statut {
+  padding-left: calc(32px + 0.5rem);
+}
+.entete-profil .min-w-0 {
+  min-width: 0;
+}
+.pseudo-profil {
+  overflow-wrap: anywhere;
+}
+/* Champ de la photo caché derrière son bouton : le bouton montre quand le champ a le focus clavier */
+.champ-photo:focus-visible + label {
+  outline: 2px solid var(--bs-focus-ring-color, currentColor);
+  outline-offset: 2px;
 }

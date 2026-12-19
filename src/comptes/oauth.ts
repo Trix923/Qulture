@@ -4,17 +4,35 @@
 //   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET,
 //   TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET.
 // Adresse de retour à déclarer chez chacun : https://<site>/connexion/<service>/retour
-// On ne demande que l'identifiant du compte et son nom (pas l'adresse e-mail).
+// On ne demande que l'identifiant du compte, son nom et sa photo (pas l'adresse e-mail).
 
 import type { Env } from "../env";
 import type { Fournisseur } from "./logique";
+
+export interface Profil {
+  sujet: string;
+  nom: string;
+  photo: string | null;   // adresse de la photo du compte (vérifiée par photo_sure)
+}
+
+// Sites des photos de profil des services : seules ces adresses sont téléchargées par le serveur
+const SITES_PHOTOS = [/^lh\d\.googleusercontent\.com$/, /^cdn\.discordapp\.com$/, /^static-cdn\.jtvnw\.net$/];
+export function photo_sure(brut: unknown): string | null {
+  if (typeof brut !== "string" || brut.length > 500) return null;
+  try {
+    const url = new URL(brut);
+    return url.protocol === "https:" && SITES_PHOTOS.some((r) => r.test(url.hostname)) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 interface Config {
   nom: string;
   autorisation: string;
   jeton: string;
   portee: string;
-  profil: (acces: string, client_id: string) => Promise<{ sujet: string; nom: string } | null>;
+  profil: (acces: string, client_id: string) => Promise<Profil | null>;
 }
 
 async function json(url: string, entetes: Record<string, string>) {
@@ -30,7 +48,9 @@ const CONFIGS: Record<Fournisseur, Config> = {
     portee: "openid profile",
     profil: async (acces) => {
       const p = await json("https://openidconnect.googleapis.com/v1/userinfo", { Authorization: "Bearer " + acces });
-      return p?.sub ? { sujet: String(p.sub), nom: String(p.given_name ?? p.name ?? "") } : null;
+      // Photo en 256 x 256 (Google l'envoie en 96 x 96 par défaut)
+      const photo = typeof p?.picture === "string" ? p.picture.replace(/=s\d+(-c)?$/, "") + "=s256-c" : null;
+      return p?.sub ? { sujet: String(p.sub), nom: String(p.given_name ?? p.name ?? ""), photo: photo_sure(photo) } : null;
     },
   },
   discord: {
@@ -40,7 +60,10 @@ const CONFIGS: Record<Fournisseur, Config> = {
     portee: "identify",
     profil: async (acces) => {
       const p = await json("https://discord.com/api/users/@me", { Authorization: "Bearer " + acces });
-      return p?.id ? { sujet: String(p.id), nom: String(p.global_name ?? p.username ?? "") } : null;
+      // Pas de photo choisie (avatar par défaut de Discord) : rien
+      const photo = typeof p?.avatar === "string" && /^(a_)?[0-9a-f]+$/.test(p.avatar)
+        ? `https://cdn.discordapp.com/avatars/${p.id}/${p.avatar}.png?size=256` : null;
+      return p?.id ? { sujet: String(p.id), nom: String(p.global_name ?? p.username ?? ""), photo: photo_sure(photo) } : null;
     },
   },
   twitch: {
@@ -51,7 +74,7 @@ const CONFIGS: Record<Fournisseur, Config> = {
     profil: async (acces, client_id) => {
       const p = await json("https://api.twitch.tv/helix/users", { Authorization: "Bearer " + acces, "Client-Id": client_id });
       const u = (p?.data as Record<string, unknown>[] | undefined)?.[0];
-      return u?.id ? { sujet: String(u.id), nom: String(u.display_name ?? u.login ?? "") } : null;
+      return u?.id ? { sujet: String(u.id), nom: String(u.display_name ?? u.login ?? ""), photo: photo_sure(String(u.profile_image_url ?? "").includes("user-default-pictures") ? null : u.profile_image_url) } : null;
     },
   },
 };
@@ -82,7 +105,7 @@ export function url_autorisation(env: Env, f: Fournisseur, origine: string, etat
 }
 
 // Échange le code reçu contre un jeton d'accès, puis lit l'identifiant et le nom du compte
-export async function profil_fournisseur(env: Env, f: Fournisseur, code: string, origine: string) {
+export async function profil_fournisseur(env: Env, f: Fournisseur, code: string, origine: string): Promise<Profil | null> {
   const k = cles(env, f);
   if (!k) return null;
   const r = await fetch(CONFIGS[f].jeton, {

@@ -74,18 +74,19 @@ export class SalonDO extends DurableObject<Env> {
     return oeuvre?.image ?? null;
   }
 
-  // Connexion d'un joueur (WebSocket) : /salon/CODE/ws?jeton=...&pseudo=...&lang=fr
+  // Connexion d'un joueur (WebSocket) : /salon/CODE/ws?jeton=...&pseudo=...&photo=...&lang=fr
   async fetch(requete: Request): Promise<Response> {
     const url = new URL(requete.url);
     const jeton = url.searchParams.get("jeton") ?? "";
     const pseudo = url.searchParams.get("pseudo") ?? "";
+    const photo = url.searchParams.get("photo");
     const langue: Langue = url.searchParams.get("lang") === "en" ? "en" : "fr";
     const [client, serveur] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(serveur);
     serveur.serializeAttachment({ jeton, langue } satisfies Attache);
 
     const etat = this.etat;
-    const resultat = etat ? arriver(etat, jeton, pseudo, Date.now()) : { ok: false as const, erreur: "introuvable" };
+    const resultat = etat ? arriver(etat, jeton, pseudo, Date.now(), photo) : { ok: false as const, erreur: "introuvable" };
     if (!resultat.ok) {
       serveur.serializeAttachment(null);
       serveur.send(JSON.stringify({ type: "erreur", erreur: resultat.erreur }));

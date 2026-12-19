@@ -1,7 +1,8 @@
 // Comptes (src/comptes/logique.ts), avec une base SQLite de Node à la place de celle du Durable Object.
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Comptes } from "../src/comptes/logique";
+import { Comptes, PHOTO_MAX, type_image } from "../src/comptes/logique";
+import { photo_sure } from "../src/comptes/oauth";
 
 let comptes: Comptes;
 beforeEach(() => {
@@ -110,5 +111,92 @@ describe("pseudo, statistiques, suppression", () => {
     expect(comptes.joueur(a.joueur.id)).toBeNull();
     expect(comptes.stats(a.joueur.id).manches).toBe(0);
     expect((await comptes.connecter("a@b.fr", "motdepasse1")).ok).toBe(false);
+  });
+});
+
+describe("photo de profil", () => {
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
+  const WEBP = new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ");
+
+  it("reconnaît PNG, JPEG et WebP par leur contenu, refuse le reste", () => {
+    expect(type_image(PNG)).toBe("image/png");
+    expect(type_image(JPEG)).toBe("image/jpeg");
+    expect(type_image(WEBP)).toBe("image/webp");
+    expect(type_image(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+    expect(type_image(new TextEncoder().encode("GIF89a"))).toBeNull();
+  });
+
+  it("enregistre, remplace (nouvelle clé, ancienne effacée) et retire la photo", async () => {
+    const r = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!r.ok) throw new Error();
+    const id = r.joueur.id;
+    expect(comptes.joueur(id)!.photo).toBeNull();
+
+    const p1 = comptes.changer_photo(id, PNG);
+    if (!p1.ok) throw new Error();
+    expect(comptes.joueur(id)!.photo).toBe(p1.photo);
+    expect(comptes.photo(p1.photo)).toEqual({ type: "image/png", image: PNG });
+    expect((await comptes.connecter("a@b.fr", "motdepasse1"))).toMatchObject({ ok: true, joueur: { photo: p1.photo } });
+
+    const p2 = comptes.changer_photo(id, JPEG);
+    if (!p2.ok) throw new Error();
+    expect(p2.photo).not.toBe(p1.photo);
+    expect(comptes.photo(p1.photo)).toBeNull();
+    expect(comptes.photo(p2.photo)?.type).toBe("image/jpeg");
+
+    comptes.retirer_photo(id);
+    expect(comptes.joueur(id)!.photo).toBeNull();
+    expect(comptes.photo(p2.photo)).toBeNull();
+  });
+
+  it("refuse les fichiers qui ne sont pas des images ou trop lourds", async () => {
+    const r = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!r.ok) throw new Error();
+    expect(comptes.changer_photo(r.joueur.id, new TextEncoder().encode("<html>"))).toEqual({ ok: false, erreur: "photo_format" });
+    const lourde = new Uint8Array(PHOTO_MAX + 1);
+    lourde.set(PNG);
+    expect(comptes.changer_photo(r.joueur.id, lourde)).toEqual({ ok: false, erreur: "photo_lourde" });
+    expect(comptes.changer_photo(999, PNG)).toEqual({ ok: false, erreur: "compte" });
+    expect(comptes.photo("../../etc/passwd")).toBeNull();
+  });
+
+  it("garde l'adresse de la photo des services, et efface la photo avec le compte", async () => {
+    const r = comptes.inscrire_identite("discord", "d1", "Zed", "https://cdn.discordapp.com/avatars/d1/abc.png?size=256");
+    if (!r.ok) throw new Error();
+    const id = r.joueur.id;
+    expect(comptes.photo_service(id, "discord")).toBe("https://cdn.discordapp.com/avatars/d1/abc.png?size=256");
+    expect(comptes.infos(id)).toMatchObject({ photo: null, photos_services: ["discord"] });
+    comptes.noter_photo_service("discord", "d1", null);
+    expect(comptes.infos(id)!.photos_services).toEqual([]);
+    const p = comptes.changer_photo(id, PNG);
+    if (!p.ok) throw new Error();
+    comptes.supprimer(id);
+    expect(comptes.photo(p.photo)).toBeNull();
+  });
+});
+
+describe("adresses des photos des services", () => {
+  it("n'accepte que les sites de photos de Google, Discord et Twitch, en https", () => {
+    expect(photo_sure("https://lh3.googleusercontent.com/a/xyz=s256-c")).not.toBeNull();
+    expect(photo_sure("https://cdn.discordapp.com/avatars/1/a.png?size=256")).not.toBeNull();
+    expect(photo_sure("https://static-cdn.jtvnw.net/jtv_user_pictures/x.png")).not.toBeNull();
+    expect(photo_sure("http://cdn.discordapp.com/avatars/1/a.png")).toBeNull();
+    expect(photo_sure("https://cdn.discordapp.com.evil.fr/a.png")).toBeNull();
+    expect(photo_sure("https://169.254.169.254/latest")).toBeNull();
+    expect(photo_sure(42)).toBeNull();
+  });
+});
+
+describe("base existante", () => {
+  it("redémarre sur une base déjà créée (colonnes ajoutées une seule fois)", async () => {
+    const base = new DatabaseSync(":memory:");
+    const sql = (requete: string, ...valeurs: (string | number | null | Uint8Array)[]) =>
+      base.prepare(requete).all(...valeurs) as Record<string, unknown>[];
+    const premier = new Comptes(sql);
+    const r = await premier.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!r.ok) throw new Error();
+    const second = new Comptes(sql);
+    expect(second.joueur(r.joueur.id)).toEqual({ id: r.joueur.id, pseudo: "Léa", photo: null });
   });
 });

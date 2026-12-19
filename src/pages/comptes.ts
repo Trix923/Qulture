@@ -3,7 +3,7 @@ import type { Fournisseur } from "../comptes/logique";
 import { MDP_MIN, PSEUDO_MAX, PSEUDO_MIN } from "../comptes/logique";
 import { nom_fournisseur } from "../comptes/oauth";
 import type { Traduire } from "../i18n";
-import { esc } from "./layout";
+import { avatar, esc } from "./layout";
 
 const alerte = (t: Traduire, erreur: string | null, type = "warning") =>
   erreur ? `<div class="alert alert-${type}" role="alert">${t("compte.erreur." + erreur)}</div>` : "";
@@ -93,9 +93,11 @@ export interface InfosCompte {
   pseudo: string;
   email: string | null;
   a_mdp: boolean;
+  photo: string | null;
+  photos_services: Fournisseur[];   // services liés dont on peut reprendre la photo
   lies: Fournisseur[];
   disponibles: Fournisseur[];
-  message: string | null;     // "pseudo", "mdp", "lie", "delie" : action réussie
+  message: string | null;     // "pseudo", "mdp", "lie", "delie", "photo", "photo_retiree" : action réussie
   erreur: string | null;
 }
 
@@ -123,7 +125,30 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
     <div class="row g-4">
       <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
-          <h2 class="h5 fw-bold mb-3">${t("compte.pseudo")}</h2>
+          <h2 class="h5 fw-bold mb-3" id="photo">${t("compte.photo")}</h2>
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span id="apercu-photo">${avatar(i.photo, 72)}</span>
+            <div class="d-flex flex-wrap gap-2">
+              <form method="post" action="/compte/photo" enctype="multipart/form-data" id="form-photo">
+                <input type="file" class="champ-photo visually-hidden" id="champ-photo" name="photo" accept="image/*" required>
+                <label class="btn btn-sm btn-primary mb-0" for="champ-photo">${t(i.photo ? "compte.photo_changer" : "compte.photo_choisir")}</label>
+                <noscript><button type="submit" class="btn btn-sm btn-contour">${t("compte.enregistrer")}</button></noscript>
+              </form>
+              ${i.photo ? `
+              <form method="post" action="/compte/photo/retirer">
+                <button type="submit" class="btn btn-sm btn-contour">${t("compte.photo_retirer")}</button>
+              </form>` : ""}
+            </div>
+          </div>
+          <p class="form-text mb-2" id="aide-photo" data-envoi="${esc(t("compte.photo_envoi"))}" data-erreur="${esc(t("compte.erreur.photo_format"))}">${t("compte.photo_aide")}</p>
+          ${i.photos_services.length ? `
+          <div class="d-flex flex-wrap gap-2 mb-2">${i.photos_services.map((f) => `
+            <form method="post" action="/compte/photo/${f}">
+              <button type="submit" class="btn btn-sm btn-contour">${t("compte.photo_service", { service: nom_fournisseur(f) })}</button>
+            </form>`).join("")}
+          </div>` : ""}
+
+          <h2 class="h5 fw-bold mb-3 mt-4">${t("compte.pseudo")}</h2>
           <form method="post" action="/compte/pseudo">
             ${champ_pseudo(t, i.pseudo, true)}
             <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>

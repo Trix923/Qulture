@@ -4,7 +4,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env";
-import { Comptes, type Fournisseur } from "./logique";
+import { Comptes, type Fournisseur, type Valeur } from "./logique";
 
 export class ComptesDO extends DurableObject<Env> {
   private c: Comptes;
@@ -12,14 +12,23 @@ export class ComptesDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
-    this.c = new Comptes((requete, ...valeurs) => sql.exec(requete, ...valeurs).toArray() as Record<string, unknown>[]);
+    // Les images sont passées à SQLite en ArrayBuffer (BLOB)
+    const brut = (v: Valeur) => (v instanceof Uint8Array ? v.slice().buffer : v);
+    this.c = new Comptes((requete, ...valeurs) => sql.exec(requete, ...valeurs.map(brut)).toArray() as Record<string, unknown>[]);
   }
 
   inscrire(email: string, pseudo: string, mdp: string) { return this.c.inscrire(email, pseudo, mdp); }
   connecter(email: string, mdp: string) { return this.c.connecter(email, mdp); }
   par_identite(f: Fournisseur, sujet: string) { return this.c.par_identite(f, sujet); }
-  inscrire_identite(f: Fournisseur, sujet: string, pseudo: string) { return this.c.inscrire_identite(f, sujet, pseudo); }
-  lier(compte: number, f: Fournisseur, sujet: string) { return this.c.lier(compte, f, sujet); }
+  inscrire_identite(f: Fournisseur, sujet: string, pseudo: string, photo_url: string | null) {
+    return this.c.inscrire_identite(f, sujet, pseudo, photo_url);
+  }
+  lier(compte: number, f: Fournisseur, sujet: string, photo_url: string | null) { return this.c.lier(compte, f, sujet, photo_url); }
+  noter_photo_service(f: Fournisseur, sujet: string, photo_url: string | null) { this.c.noter_photo_service(f, sujet, photo_url); }
+  photo_service(compte: number, f: Fournisseur) { return this.c.photo_service(compte, f); }
+  changer_photo(compte: number, image: Uint8Array) { return this.c.changer_photo(compte, image); }
+  retirer_photo(compte: number) { this.c.retirer_photo(compte); }
+  photo(cle: string) { return this.c.photo(cle); }
   delier(compte: number, f: Fournisseur) { return this.c.delier(compte, f); }
   infos(compte: number) { return this.c.infos(compte); }
   changer_pseudo(compte: number, pseudo: string) { return this.c.changer_pseudo(compte, pseudo); }

@@ -58,6 +58,14 @@ describe("arrivée des joueurs", () => {
     expect(etat.hote).toBe(id2);
     expect(vue(etat, jeton(2)).joueurs).toHaveLength(2);   // parti pendant l'attente : n'apparaît plus
   });
+  it("montre la photo de profil de chacun (clé valide seulement), mise à jour quand il revient", () => {
+    const etat = creer_salon("ABCD", 0);
+    arriver(etat, jeton(1), "Léa", 0, "0123456789abcdef01234567");
+    arriver(etat, jeton(2), "Bob", 0, "/../pas-une-cle");
+    expect(vue(etat, jeton(2)).joueurs.map((j) => j.photo)).toEqual(["0123456789abcdef01234567", null]);
+    arriver(etat, jeton(1), "Léa", 0, null);   // photo retirée entre-temps
+    expect(vue(etat, jeton(1)).joueurs[0].photo).toBeNull();
+  });
 });
 
 describe("réglages", () => {

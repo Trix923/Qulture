@@ -12,6 +12,15 @@ export function esc(texte: string | number | null | undefined): string {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
+// Photo de profil d'un joueur (ronde), ou une silhouette grise s'il n'en a pas
+const SILHOUETTE = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5.6" r="2.9"/><path d="M2.6 14.2c.4-3 2.6-4.8 5.4-4.8s5 1.8 5.4 4.8z"/></svg>`;
+export function avatar(photo: string | null | undefined, taille: number, classe = ""): string {
+  const style = `width: ${taille}px; height: ${taille}px;`;
+  return photo && /^[0-9a-f]{24}$/.test(photo)
+    ? `<img class="avatar ${classe}" src="/photo/${photo}" alt="" width="${taille}" height="${taille}" style="${style}">`
+    : `<span class="avatar avatar-vide ${classe}" style="${style}">${SILHOUETTE}</span>`;
+}
+
 // Adresse d'un fichier statique avec la version des fichiers : quand un fichier change, son adresse change,
 // et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
@@ -150,7 +159,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           <div class="dropdown ms-2">
             <button class="btn btn-sm btn-contour bouton-profil dropdown-toggle${page === "profil" ? " active" : ""}" type="button"
                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t("nav.profil")} : ${esc(joueur.pseudo)}">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="8" cy="4.5" r="3.2"/><path d="M1.5 15c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/></svg>
+              ${avatar(joueur.photo, 24)}
               <span class="pseudo-menu">${esc(joueur.pseudo)}</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">

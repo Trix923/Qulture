@@ -51,12 +51,14 @@ routes_salon.get("/:code/ws", async (c) => {
   const origine = c.req.header("Origin");
   if (origine && new URL(origine).host !== new URL(c.req.url).host) return c.text("Origine refusée", 403);
   if (!est_code(code)) return c.text("Salon inconnu", 404);
-  // Le joueur est celui du compte connecté : son identifiant et son pseudo sont donnés par le serveur,
+  // Le joueur est celui du compte connecté : son identifiant, son pseudo et sa photo sont donnés par le serveur,
   // jamais par la page
   const joueur = c.get("joueur")!;
   const url = new URL(c.req.url);
   url.searchParams.set("jeton", "compte-" + String(joueur.id).padStart(12, "0"));
   url.searchParams.set("pseudo", joueur.pseudo);
+  if (joueur.photo) url.searchParams.set("photo", joueur.photo);
+  else url.searchParams.delete("photo");
   const reponse = await salon(c, code).fetch(new Request(url.toString(), c.req.raw));
   // Réponse recopiée : celle du Durable Object ne peut pas être modifiée (en-têtes de sécurité ajoutés ensuite)
   return new Response(null, { status: reponse.status, webSocket: reponse.webSocket, headers: reponse.headers });

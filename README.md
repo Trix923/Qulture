@@ -5,7 +5,7 @@ A web quiz where movie, TV series, video game and anime covers slowly depixelate
 - Movies and TV series (TMDB), video games, anime (MyAnimeList): the most popular of each, by level
 - 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round
 - Every game is played in a room: alone, or share its link or 4-letter code and up to 8 players guess the same images live
-- Player accounts (email and password, or Google / Discord / Twitch): stats follow the player on every device
+- Player accounts (email and password, or Google / Discord / Twitch) with a profile picture (uploaded, or taken from Google / Discord / Twitch): stats follow the player on every device
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones
 

@@ -11,7 +11,8 @@
 //   - 10 mauvais mots de passe pour une adresse en 15 minutes : connexion bloquée un moment ;
 //   - réponses identiques pour "adresse inconnue" et "mauvais mot de passe".
 
-export type Sql = (requete: string, ...valeurs: (string | number | null)[]) => Record<string, unknown>[];
+export type Valeur = string | number | null | Uint8Array;
+export type Sql = (requete: string, ...valeurs: Valeur[]) => Record<string, unknown>[];
 
 export type Fournisseur = "google" | "discord" | "twitch";
 export const FOURNISSEURS: Fournisseur[] = ["google", "discord", "twitch"];
@@ -19,6 +20,7 @@ export const FOURNISSEURS: Fournisseur[] = ["google", "discord", "twitch"];
 export interface Joueur {
   id: number;
   pseudo: string;
+  photo: string | null;   // clé de la photo de profil (/photo/CLE), changée à chaque nouvelle photo
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -30,6 +32,7 @@ const MAX_ESSAIS = 10;
 export const PSEUDO_MIN = 3;
 export const PSEUDO_MAX = 20;
 export const MDP_MIN = 8;
+export const PHOTO_MAX = 512 * 1024;   // octets (la page réduit la photo à 256 x 256 avant l'envoi)
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS comptes (
@@ -72,6 +75,19 @@ const SCHEMA = [
      multi INTEGER NOT NULL,
      quand INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS parties_compte ON parties (compte, quand)`,
+  // Photos de profil (une par compte au plus)
+  `CREATE TABLE IF NOT EXISTS photos (
+     cle TEXT PRIMARY KEY,
+     compte INTEGER NOT NULL,
+     type TEXT NOT NULL,
+     image BLOB NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS photos_compte ON photos (compte)`,
+];
+
+// Colonnes ajoutées après la création des premières tables (ajoutées aux bases existantes au démarrage)
+const COLONNES: [string, string, string][] = [
+  ["comptes", "photo", "TEXT"],              // clé de la photo de profil
+  ["identites", "photo_url", "TEXT"],        // photo du compte Google / Discord / Twitch (dernière connexion)
 ];
 
 // ---------- Outils ----------
@@ -116,14 +132,30 @@ const cle_pseudo = (pseudo: string) => pseudo.normalize("NFD").replace(/[\u0300-
 export const nettoyer_email = (brut: string) => brut.trim().toLowerCase();
 export const email_valide = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+// Type d'une image d'après ses premiers octets (pas d'après ce qu'annonce le navigateur) : PNG, JPEG ou WebP
+export function type_image(o: Uint8Array): string | null {
+  if (o.length >= 8 && o[0] === 0x89 && o[1] === 0x50 && o[2] === 0x4e && o[3] === 0x47 && o[4] === 0x0d && o[5] === 0x0a) return "image/png";
+  if (o.length >= 3 && o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff) return "image/jpeg";
+  const ascii = (debut: number, fin: number) => String.fromCharCode(...o.subarray(debut, fin));
+  if (o.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
 // ---------- Comptes ----------
 
 export class Comptes {
   constructor(private sql: Sql) {
     for (const requete of SCHEMA) sql(requete);
+    for (const [table, colonne, type] of COLONNES) {
+      try {
+        sql(`ALTER TABLE ${table} ADD COLUMN ${colonne} ${type}`);
+      } catch {
+        // colonne déjà ajoutée
+      }
+    }
   }
 
-  private un<T>(requete: string, ...valeurs: (string | number | null)[]): T | undefined {
+  private un<T>(requete: string, ...valeurs: Valeur[]): T | undefined {
     return this.sql(requete, ...valeurs)[0] as T | undefined;
   }
 
@@ -146,8 +178,8 @@ export class Comptes {
   }
 
   joueur(id: number): Joueur | null {
-    const ligne = this.un<Joueur>("SELECT id, pseudo FROM comptes WHERE id = ?", id);
-    return ligne ? { id: ligne.id, pseudo: ligne.pseudo } : null;
+    const ligne = this.un<Joueur>("SELECT id, pseudo, photo FROM comptes WHERE id = ?", id);
+    return ligne ? { id: ligne.id, pseudo: ligne.pseudo, photo: ligne.photo ?? null } : null;
   }
 
   // Inscription avec une adresse et un mot de passe
@@ -163,7 +195,7 @@ export class Comptes {
     if (!p.ok) return p;
     if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
     const id = this.creer(p.pseudo, email, hache, maintenant);
-    return { ok: true, joueur: { id, pseudo: p.pseudo } };
+    return { ok: true, joueur: { id, pseudo: p.pseudo, photo: null } };
   }
 
   // Connexion avec une adresse et un mot de passe
@@ -174,7 +206,7 @@ export class Comptes {
     const en_cours = essais && maintenant - essais.debut < FENETRE_ESSAIS;
     if (en_cours && essais.nombre >= MAX_ESSAIS) return { ok: false, erreur: "trop_essais" };
 
-    const compte = this.un<{ id: number; pseudo: string; mdp: string | null }>("SELECT id, pseudo, mdp FROM comptes WHERE email = ?", email);
+    const compte = this.un<{ id: number; mdp: string | null }>("SELECT id, mdp FROM comptes WHERE email = ?", email);
     leurre ??= hacher_mdp("leurre-" + aleatoire(8));
     const bon = await verifier_mdp(mdp, compte?.mdp ?? await leurre);
     if (!compte || !compte.mdp || !bon) {
@@ -183,7 +215,7 @@ export class Comptes {
       return { ok: false, erreur: "identifiants" };
     }
     this.sql("DELETE FROM essais WHERE cle = ?", cle);
-    return { ok: true, joueur: { id: compte.id, pseudo: compte.pseudo } };
+    return { ok: true, joueur: this.joueur(compte.id)! };
   }
 
   // Compte lié à un compte Google / Discord / Twitch (null : personne ne l'a encore utilisé)
@@ -193,22 +225,33 @@ export class Comptes {
   }
 
   // Première connexion avec Google / Discord / Twitch : création du compte avec le pseudo choisi
-  inscrire_identite(fournisseur: Fournisseur, sujet: string, pseudo_brut: string, maintenant = Date.now()): Resultat<{ joueur: Joueur }> {
+  inscrire_identite(fournisseur: Fournisseur, sujet: string, pseudo_brut: string, photo_url: string | null = null,
+    maintenant = Date.now()): Resultat<{ joueur: Joueur }> {
     if (this.par_identite(fournisseur, sujet)) return { ok: false, erreur: "deja_inscrit" };
     const p = this.verifier_pseudo(pseudo_brut);
     if (!p.ok) return p;
     const id = this.creer(p.pseudo, null, null, maintenant);
-    this.sql("INSERT INTO identites (fournisseur, sujet, compte) VALUES (?, ?, ?)", fournisseur, sujet, id);
-    return { ok: true, joueur: { id, pseudo: p.pseudo } };
+    this.sql("INSERT INTO identites (fournisseur, sujet, compte, photo_url) VALUES (?, ?, ?, ?)", fournisseur, sujet, id, photo_url);
+    return { ok: true, joueur: { id, pseudo: p.pseudo, photo: null } };
   }
 
   // Ajoute une façon de se connecter à un compte existant (page Mon compte)
-  lier(compte: number, fournisseur: Fournisseur, sujet: string): Resultat {
+  lier(compte: number, fournisseur: Fournisseur, sujet: string, photo_url: string | null = null): Resultat {
     const deja = this.par_identite(fournisseur, sujet);
-    if (deja) return deja.id === compte ? { ok: true } : { ok: false, erreur: "identite_prise" };
+    if (deja && deja.id !== compte) return { ok: false, erreur: "identite_prise" };
     this.sql("DELETE FROM identites WHERE compte = ? AND fournisseur = ?", compte, fournisseur);
-    this.sql("INSERT INTO identites (fournisseur, sujet, compte) VALUES (?, ?, ?)", fournisseur, sujet, compte);
+    this.sql("INSERT INTO identites (fournisseur, sujet, compte, photo_url) VALUES (?, ?, ?, ?)", fournisseur, sujet, compte, photo_url);
     return { ok: true };
+  }
+
+  // Photo du compte Google / Discord / Twitch, notée à chaque connexion (proposée dans Mon compte)
+  noter_photo_service(fournisseur: Fournisseur, sujet: string, photo_url: string | null) {
+    this.sql("UPDATE identites SET photo_url = ? WHERE fournisseur = ? AND sujet = ?", photo_url, fournisseur, sujet);
+  }
+
+  photo_service(compte: number, fournisseur: Fournisseur): string | null {
+    const ligne = this.un<{ photo_url: string | null }>("SELECT photo_url FROM identites WHERE compte = ? AND fournisseur = ?", compte, fournisseur);
+    return ligne?.photo_url ?? null;
   }
 
   // Retire une façon de se connecter, s'il en reste une autre
@@ -221,12 +264,42 @@ export class Comptes {
     return { ok: true };
   }
 
-  infos(compte: number): { pseudo: string; email: string | null; a_mdp: boolean; fournisseurs: Fournisseur[] } | null {
-    const ligne = this.un<{ pseudo: string; email: string | null; mdp: string | null }>("SELECT pseudo, email, mdp FROM comptes WHERE id = ?", compte);
+  infos(compte: number): InfosCompte | null {
+    const ligne = this.un<{ pseudo: string; email: string | null; mdp: string | null; photo: string | null }>(
+      "SELECT pseudo, email, mdp, photo FROM comptes WHERE id = ?", compte);
     if (!ligne) return null;
-    const fournisseurs = this.sql("SELECT fournisseur FROM identites WHERE compte = ? ORDER BY fournisseur", compte)
-      .map((l) => l.fournisseur as Fournisseur);
-    return { pseudo: ligne.pseudo, email: ligne.email, a_mdp: ligne.mdp !== null, fournisseurs };
+    const identites = this.sql("SELECT fournisseur, photo_url FROM identites WHERE compte = ? ORDER BY fournisseur", compte);
+    return {
+      pseudo: ligne.pseudo, email: ligne.email, a_mdp: ligne.mdp !== null, photo: ligne.photo ?? null,
+      fournisseurs: identites.map((l) => l.fournisseur as Fournisseur),
+      photos_services: identites.filter((l) => l.photo_url).map((l) => l.fournisseur as Fournisseur),
+    };
+  }
+
+  // ---------- Photo de profil ----------
+
+  // Nouvelle photo (PNG, JPEG ou WebP) : elle reçoit une nouvelle clé, l'ancienne est effacée
+  changer_photo(compte: number, image: Uint8Array): Resultat<{ photo: string }> {
+    if (!this.un("SELECT id FROM comptes WHERE id = ?", compte)) return { ok: false, erreur: "compte" };
+    if (image.length > PHOTO_MAX) return { ok: false, erreur: "photo_lourde" };
+    const type = type_image(image);
+    if (!type) return { ok: false, erreur: "photo_format" };
+    const cle = aleatoire(12);
+    this.sql("DELETE FROM photos WHERE compte = ?", compte);
+    this.sql("INSERT INTO photos (cle, compte, type, image) VALUES (?, ?, ?, ?)", cle, compte, type, image);
+    this.sql("UPDATE comptes SET photo = ? WHERE id = ?", cle, compte);
+    return { ok: true, photo: cle };
+  }
+
+  retirer_photo(compte: number) {
+    this.sql("DELETE FROM photos WHERE compte = ?", compte);
+    this.sql("UPDATE comptes SET photo = NULL WHERE id = ?", compte);
+  }
+
+  photo(cle: string): { type: string; image: Uint8Array } | null {
+    if (!/^[0-9a-f]{24}$/.test(cle)) return null;
+    const ligne = this.un<{ type: string; image: ArrayBuffer | Uint8Array }>("SELECT type, image FROM photos WHERE cle = ?", cle);
+    return ligne ? { type: ligne.type, image: new Uint8Array(ligne.image) } : null;
   }
 
   changer_pseudo(compte: number, pseudo_brut: string): Resultat<{ pseudo: string }> {
@@ -258,7 +331,7 @@ export class Comptes {
 
   // Suppression du compte et de tout ce qui le concerne
   supprimer(compte: number) {
-    for (const table of ["identites", "sessions", "manches", "parties"]) this.sql(`DELETE FROM ${table} WHERE compte = ?`, compte);
+    for (const table of ["identites", "sessions", "manches", "parties", "photos"]) this.sql(`DELETE FROM ${table} WHERE compte = ?`, compte);
     this.sql("DELETE FROM comptes WHERE id = ?", compte);
   }
 
@@ -327,6 +400,15 @@ export class Comptes {
     this.sql("DELETE FROM manches WHERE compte = ?", compte);
     this.sql("DELETE FROM parties WHERE compte = ?", compte);
   }
+}
+
+export interface InfosCompte {
+  pseudo: string;
+  email: string | null;
+  a_mdp: boolean;
+  photo: string | null;
+  fournisseurs: Fournisseur[];
+  photos_services: Fournisseur[];   // services liés dont on connaît la photo
 }
 
 export interface Stats {

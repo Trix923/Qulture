@@ -1,9 +1,10 @@
 // Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
-import type { Stats } from "../comptes/logique";
+import type { Joueur, Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
 import type { Langue } from "../types";
+import { avatar, esc } from "./layout";
 
 const carte_stat = (libelle: string, valeur: string, detail = "") => `
       <div class="col-6 col-lg-3">
@@ -16,11 +17,20 @@ const carte_stat = (libelle: string, valeur: string, detail = "") => `
         </div>
       </div>`;
 
-export function page_profil(t: Traduire, langue: Langue, s: Stats): string {
+// En-tête : photo, pseudo, lien vers Mon compte (pour changer la photo ou le pseudo)
+const entete = (t: Traduire, joueur: Joueur) => `
+  <div class="d-flex align-items-center gap-3 mb-4 entete-profil">
+    ${avatar(joueur.photo, 80)}
+    <div class="min-w-0">
+      <h1 class="fw-bold mb-1 pseudo-profil">${esc(joueur.pseudo)}</h1>
+      <p class="text-body-secondary mb-0">${t("profil.sous_titre")} · <a href="/compte#photo">${t("profil.modifier")}</a></p>
+    </div>
+  </div>`;
+
+export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur): string {
   if (s.manches === 0 && s.parties === 0) {
     return `<div class="container py-5">
-  <h1 class="fw-bold mb-1">${t("profil.titre")}</h1>
-  <p class="text-body-secondary mb-4">${t("profil.sous_titre")}</p>
+  ${entete(t, joueur)}
   <div class="card text-center py-5">
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
@@ -62,8 +72,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats): string {
               </tr>`).join("");
 
   return `<div class="container py-5">
-  <h1 class="fw-bold mb-1">${t("profil.titre")}</h1>
-  <p class="text-body-secondary mb-4">${t("profil.sous_titre")}</p>
+  ${entete(t, joueur)}
 
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}
