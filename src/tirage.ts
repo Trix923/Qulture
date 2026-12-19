@@ -7,8 +7,13 @@ import type { Categorie } from "./types";
 export const NIVEAUX = ["grand_public", "connu", "varie", "tout"] as const;
 export type Niveau = (typeof NIVEAUX)[number];
 
+// Films et séries : les deux, ou une seule des deux
+export const SORTES_FILM = ["tous", "film", "serie"] as const;
+export type SorteFilm = (typeof SORTES_FILM)[number];
+
 export interface Reglages {
   categorie: Categorie;
+  sorte: SorteFilm;       // catégorie "film" : films et séries, films seuls ou séries seules
   niveau: Niveau;
   annee_min: number;
   annee_max: number;
@@ -34,7 +39,9 @@ export function lire_reglages(params: URLSearchParams): Reglages {
   for (const p of params.getAll("plateformes[]")) {
     if (INDEX.plateformes.includes(p)) plateformes |= 1 << INDEX.plateformes_toutes.indexOf(p);
   }
-  return { categorie, niveau, annee_min, annee_max, genres, plateformes };
+  const sorte_brute = params.get("sorte") as SorteFilm;
+  const sorte: SorteFilm = categorie === "film" && SORTES_FILM.includes(sorte_brute) ? sorte_brute : "tous";
+  return { categorie, sorte, niveau, annee_min, annee_max, genres, plateformes };
 }
 
 // Réglages sous forme de texte, pour reconnaître la même partie et la rejouer ("nouvelle" et "lang" enlevés :
@@ -50,7 +57,9 @@ export function texte_filtres(params: URLSearchParams): string {
 // L'œuvre d'indice i fait-elle partie de ce niveau de popularité ?
 // palier : 0 top 100, 1 top 250, 2 top 500, 3 au-delà, dans sa catégorie (voir scripts/build-data.ts)
 const PALIER_MAX: Record<Niveau, number> = { grand_public: 0, connu: 1, varie: 2, tout: 3 };
-const dans_niveau = (i: number, niveau: Niveau) => INDEX.palier[i] <= PALIER_MAX[niveau];
+// Une seule sorte (films seuls ou séries seules) : son propre classement (le top 100 des films...)
+const dans_niveau = (i: number, niveau: Niveau, une_sorte: boolean) =>
+  (une_sorte ? INDEX.palier_sorte[i] : INDEX.palier[i]) <= PALIER_MAX[niveau];
 
 // Une œuvre au hasard qui correspond aux réglages et n'a pas encore été jouée ; null s'il n'en reste aucune.
 // Les œuvres sans année connue ne sont jamais tirées (comme dans la première version).
@@ -62,7 +71,8 @@ export function tirer_oeuvre(reglages: Reglages, deja_jouees: number[]): number 
     if (INDEX.categorie[i] !== categorie) continue;
     const annee = INDEX.annee[i];
     if (annee === 0 || annee < reglages.annee_min || annee > reglages.annee_max) continue;
-    if (!dans_niveau(i, reglages.niveau)) continue;
+    if (reglages.sorte !== "tous" && INDEX.serie[i] !== (reglages.sorte === "serie" ? 1 : 0)) continue;
+    if (!dans_niveau(i, reglages.niveau, reglages.sorte !== "tous")) continue;
     // L'œuvre doit avoir AU MOINS UN des genres cochés (aucun coché : tous les genres)
     if (reglages.genres.length > 0 && !INDEX.genres_oeuvre[i].some((g) => reglages.genres.includes(g))) continue;
     // Consoles : le jeu doit être sorti sur TOUTES les familles cochées (aucune cochée : toutes les consoles)

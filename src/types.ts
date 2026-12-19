@@ -33,6 +33,8 @@ export interface IndexDonnees {
   sites_images: string[];                     // sites d'où viennent les images ("https://image.tmdb.org"...)
   categorie: number[];                        // indice dans CATEGORIES (src/donnees.ts)
   palier: number[];                           // 0 top 100, 1 top 250, 2 top 500, 3 au-delà (moitié films, moitié séries)
+  palier_sorte: number[];                     // même chose parmi les œuvres de la même sorte seulement (films seuls, séries seules)
+  serie: number[];                            // 1 : série (catégorie "film"), 0 : autre
   annee: number[];                            // 0 = inconnue
   genres_oeuvre: number[][];
   plateformes: string[];                      // familles de consoles présentes ("pc", "playstation"...)

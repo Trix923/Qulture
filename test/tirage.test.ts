@@ -38,3 +38,21 @@ describe("filtre des consoles", () => {
     expect(tous("type=jeu&plateformes[]=amiga").length).toBeGreaterThan(3);
   });
 });
+
+describe("films et séries", () => {
+  it("films seuls, séries seules ou les deux", () => {
+    const films = tous("type=film&sorte=film");
+    const series = tous("type=film&sorte=serie");
+    const les_deux = tous("type=film");
+    expect(films.every((i) => INDEX.serie[i] === 0)).toBe(true);
+    expect(series.every((i) => INDEX.serie[i] === 1)).toBe(true);
+    expect(les_deux.some((i) => INDEX.serie[i] === 0) && les_deux.some((i) => INDEX.serie[i] === 1)).toBe(true);
+    // Une seule sorte : son propre top 100 (et non la moitié du top 100 des deux)
+    expect(films.length).toBeGreaterThan(les_deux.filter((i) => INDEX.serie[i] === 0).length);
+    expect(films.length).toBeLessThanOrEqual(100);
+  });
+  it("une sorte inconnue, ou hors des films et séries, est ignorée", () => {
+    expect(tous("type=film&sorte=nimporte")).toEqual(tous("type=film"));
+    expect(lire_reglages(new URLSearchParams("type=anime&sorte=film")).sorte).toBe("tous");
+  });
+});

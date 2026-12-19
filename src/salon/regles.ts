@@ -260,6 +260,7 @@ export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string
   for (const g of new Set(r.genres)) {
     if (INDEX.genres_par_categorie[r.categorie].includes(g)) propres.append("genres[]", String(g));
   }
+  if (r.categorie === "film" && r.sorte !== "tous") propres.set("sorte", r.sorte);
   if (r.categorie === "jeu") {
     for (const p of INDEX.plateformes_toutes) if (r.plateformes & (1 << INDEX.plateformes_toutes.indexOf(p))) propres.append("plateformes[]", p);
   }

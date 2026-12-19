@@ -25,9 +25,19 @@ const QultureReglages = (function () {
         });
     }
 
+    // Films et séries : le bouton "Tout" de la popularité dit combien d'œuvres il y a (films seuls, séries seules...)
+    function majTailles(form) {
+        const sorte = form.querySelector("input[name=sorte]:checked");
+        form.querySelectorAll("[data-tailles]").forEach(function (zone) {
+            const n = JSON.parse(zone.dataset.tailles)[sorte ? sorte.value : "tous"];
+            if (n !== undefined) zone.textContent = zone.dataset.modele.replace("{n}", n);
+        });
+    }
+
     function maj(form) {
         majReglages(form);
         majTous(form);
+        majTailles(form);
     }
 
     document.querySelectorAll(".form-reglages").forEach(function (form) {

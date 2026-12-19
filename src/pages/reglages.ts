@@ -4,7 +4,7 @@
 import { CATEGORIES, CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
 import { CHOIX_DUREES, CHOIX_MANCHES, CHOIX_VIES, NB_MANCHES, T_TOTAL, VIES } from "../salon/regles";
-import { NIVEAUX } from "../tirage";
+import { NIVEAUX, SORTES_FILM } from "../tirage";
 import type { Categorie } from "../types";
 import { esc } from "./layout";
 
@@ -28,8 +28,15 @@ const choix_partie = (nom: string, valeurs: number[], defaut: number, texte: (v:
           <input type="radio" class="btn-check" name="${nom}" id="${nom}-${v}" value="${v}"${v === defaut ? " checked" : ""}>
           <label class="btn btn-sm btn-contour" for="${nom}-${v}">${texte(v)}</label>`).join("");
 
-// Nombre d'œuvres de chaque catégorie (pour le bouton "Tout" de la popularité)
+// Nombre d'œuvres de chaque catégorie (pour le bouton "Tout" de la popularité) ; films et séries : aussi
+// films seuls et séries seules (reglages.js change le nombre affiché selon le choix)
 const TAILLES = Object.fromEntries(CATEGORIES.map((c, i) => [c, INDEX.categorie.filter((x) => x === i).length]));
+const i_film = CATEGORIES.indexOf("film");
+const TAILLES_FILM = {
+  tous: TAILLES.film,
+  film: INDEX.categorie.filter((x, i) => x === i_film && INDEX.serie[i] === 0).length,
+  serie: INDEX.categorie.filter((x, i) => x === i_film && INDEX.serie[i] === 1).length,
+};
 const TOPS: Record<string, number> = { grand_public: 100, connu: 250, varie: 500 };
 
 // Bouton "Tous" d'un groupe de cases (genres, consoles) : enfoncé quand aucune case n'est cochée,
@@ -43,7 +50,8 @@ export function champs_reglages(t: Traduire): string {
   const sous_niveau = (cle: string) => cle in TOPS
     ? `<span class="sous-bouton">${t("niveau.top").replace("{n}", String(TOPS[cle]))}</span>`
     : CATEGORIES_PRESENTES.map((type) =>
-        `<span class="sous-bouton${cache_si(type)}" data-pour="${type}">${t("niveau.toutes").replace("{n}", String(TAILLES[type]))}</span>`).join("");
+        `<span class="sous-bouton${cache_si(type)}" data-pour="${type}"${type === "film"
+          ? ` data-modele="${esc(t("niveau.toutes"))}" data-tailles="${esc(JSON.stringify(TAILLES_FILM))}"` : ""}>${t("niveau.toutes").replace("{n}", String(TAILLES[type]))}</span>`).join("");
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
                  value="${cle}"${cle === "grand_public" ? " checked" : ""}>
@@ -100,8 +108,13 @@ export function champs_reglages(t: Traduire): string {
   return `
       <!-- 1. Catégorie : films, séries, jeux ou animés -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_type")}</h2>
-      <div class="row g-3 mb-4">${CATEGORIES_PRESENTES.map((c, n) => carte_type(c, n === 0)).join("")}
-      </div>
+      <div class="row g-3 mb-3">${CATEGORIES_PRESENTES.map((c, n) => carte_type(c, n === 0)).join("")}
+      </div>${CATEGORIES_PRESENTES.includes("film") ? `
+      <!-- Films et séries : les deux, ou une seule des deux -->
+      <div class="d-flex flex-wrap gap-2 mb-4${cache_si("film")}" data-pour="film" role="group" aria-label="${t("mode.type_film")}">${SORTES_FILM.map((s) => `
+        <input type="radio" class="btn-check" name="sorte" id="sorte-${s}" value="${s}"${s === "tous" ? " checked" : ""}${desactive_si("film")}>
+        <label class="btn btn-sm btn-contour" for="sorte-${s}">${t("mode.sorte_" + s)}</label>`).join("")}
+      </div>` : ""}
 
       <!-- 2. Popularité -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_popularite")}</h2>

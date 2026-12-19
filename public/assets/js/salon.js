@@ -336,6 +336,8 @@
         const type = p.get("type");
         const radio_type = form_salon.querySelector('input[name=type][value="' + CSS.escape(type || "") + '"]');
         if (radio_type) radio_type.checked = true;
+        const radio_sorte = form_salon.querySelector('input[name=sorte][value="' + CSS.escape(p.get("sorte") || "tous") + '"]');
+        if (radio_sorte) radio_sorte.checked = true;
         const radio_niveau = form_salon.querySelector('input[name=niveau][value="' + CSS.escape(p.get("niveau") || "grand_public") + '"]');
         if (radio_niveau) radio_niveau.checked = true;
         // Déroulement de la partie (nombre de manches, durée, vies)

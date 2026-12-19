@@ -38,7 +38,7 @@ const RANGS = [100, 250, 500];
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 // Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
 // numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
-const FORMAT = 4;   // 4 : page de l'œuvre (lien des vignettes)
+const FORMAT = 5;   // 4 : page de l'œuvre (lien des vignettes) ; 5 : films ou séries seulement
 const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
@@ -146,6 +146,18 @@ for (const categorie of CATEGORIES) {
   }
 }
 
+// Même chose quand on ne joue qu'une sorte (films seuls ou séries seules) : le top 100 des films, etc.
+const palier_sorte = new Array<number>(oeuvres.length).fill(3);
+for (const sorte of new Set(oeuvres.map((o) => o.sorte))) {
+  const de_la_sorte = oeuvres.filter((o) => o.sorte === sorte);
+  const pops = de_la_sorte.map((o) => o.popularite).sort((a, b) => b - a);
+  const seuils = RANGS.map((rang) => (pops.length >= rang ? pops[rang - 1] : 0));
+  for (const o of de_la_sorte) {
+    const p = seuils.findIndex((seuil) => o.popularite >= seuil);
+    palier_sorte[o.id - 1] = p === -1 ? 3 : p;
+  }
+}
+
 // Noms pour la validation : chaque nom sous forme de mots nettoyés (article gardé), noms séparés par "|"
 const noms = oeuvres.map((o) => {
   const liste = [o.titre, ...(o.titre_alt ?? "").split("|").filter((a) => a.trim() !== "")];
@@ -180,6 +192,8 @@ const index: IndexDonnees = {
   sites_images,
   categorie: oeuvres.map((o) => CATEGORIES.indexOf(o.categorie)),
   palier,
+  palier_sorte,
+  serie: oeuvres.map((o) => (o.sorte === "serie" ? 1 : 0)),
   annee: oeuvres.map((o) => o.annee ?? 0),
   genres_oeuvre: oeuvres.map((o) => o.genres),
   // Familles de consoles présentes dans les données (aucune avec les anciennes données de jeux : pas de filtre)
