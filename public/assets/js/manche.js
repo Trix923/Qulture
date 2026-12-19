@@ -9,26 +9,27 @@
 const QultureManche = (function () {
 
     // ---------- Dépixellisation ----------
-    // L'image commence avec N_DEBUT "gros pixels" de large et se dépixellise sur t_total secondes,
-    // puis, sur les DUREE_TRANSITION secondes avant t_nette, la taille des blocs descend linéairement jusqu'à 0 (image nette).
-    // Le nombre de colonnes de gros pixels est toujours ENTIER et augmente d'1 à la fois : on redessine
-    // dès qu'il y a la place pour une colonne de plus. La grille remplit exactement l'image.
+    // L'image commence avec N_DEBUT "gros pixels" de large et se dépixellise RÉGULIÈREMENT jusqu'à t_nette,
+    // où les blocs font 1 pixel (l'image d'origine) : la taille des blocs est divisée par le même nombre
+    // chaque seconde (par 2 toutes les 4 s environ pour une manche de 30 s), sans accélération à la fin.
+    // Le nombre de colonnes de gros pixels est toujours ENTIER et augmente d'1 à la fois (quand les blocs
+    // sont encore gros) : on redessine dès qu'il y a la place pour une colonne de plus. La grille remplit
+    // exactement l'image.
     // Chaque gros pixel est la moyenne EXACTE de la zone qu'il recouvre, même quand ses bords
     // tombent au milieu de pixels de l'image d'origine (pondération par l'aire recouverte).
 
     const RATIO_NETTE = 0.85; // l'image est nette quand cette part du temps total est ÉCOULÉE (0.8 -> à 80 %)
-    const DUREE_TRANSITION = 0.5;            // pendant les 0.5 s avant t_nette, la taille des blocs descend LINÉAIREMENT jusqu'à 0
     // Durée d'une manche (choisie par l'hôte du salon : 20, 30 ou 45 s) et instants qui en dépendent.
     // regler_duree() les change avant chaque manche.
-    let t_total, t_nette, t_transition;
+    let t_total, t_nette;
     function regler_duree(duree) {
         t_total = duree > 0 ? duree : 30;   // durée totale d'une manche (en secondes) : barre de temps et score
         t_nette = RATIO_NETTE * t_total;     // instant où l'image devient nette
-        t_transition = Math.max(0, t_nette - DUREE_TRANSITION);   // début de la transition finale
     }
     regler_duree(30);
     const N_DEBUT = 10;      // nombre de gros pixels en largeur au tout début
-    const BLOC_MIN = 1.25;  // taille de bloc (en px de l'image d'origine) visée à t_total par la courbe principale (jamais atteinte : la transition finit avant)
+    const BLOC_NET = 1.3;    // blocs plus petits que 1,3 pixel : on ne voit plus la différence, on affiche l'image d'origine
+    const COLS_SAUT = 200;   // au-delà de 200 colonnes, on peut en ajouter plusieurs d'un coup (invisible, et plus léger)
     const COTE_MAX = 900;   // on travaille sur une version réduite de l'image : 900 px au plus pour le plus grand côté
 
     function pixels(canvas) {
@@ -39,7 +40,6 @@ const QultureManche = (function () {
         let img, W, H, S;
         let cols_affiche = 0;    // nombre de colonnes actuellement dessinées (0 = rien encore)
         let image_nette = false; // passe à true quand la dépixellisation est terminée
-        let bloc_depart = null;  // taille des blocs au début de la transition (fixée à la première frame de transition)
 
         // ---------- Image intégrale ----------
         // S contient, pour chaque coin (x, y) de la grille de pixels, la somme des couleurs
@@ -90,52 +90,32 @@ const QultureManche = (function () {
 
 
         // ---------- Pixellisation à l'instant t (en secondes) ----------
-        // Nombre de colonnes donné par la courbe principale à l'instant t :
-        // croissance GÉOMÉTRIQUE de N_DEBUT à W / BLOC_MIN sur t_total (multiplié par le même facteur
-        // chaque seconde). Entier inférieur.
+        // Nombre de colonnes à l'instant t : de N_DEBUT au départ à W (1 bloc = 1 pixel) à t_nette, en
+        // multipliant par le même facteur chaque seconde. Entier inférieur.
         function cols_courbe(t) {
-            const p = Math.max(0, Math.min(t / t_total, 1));   // avancement entre 0 et 1
-            return Math.floor(N_DEBUT * Math.pow(W / BLOC_MIN / N_DEBUT, p));
+            const p = Math.max(0, Math.min(t / t_nette, 1));   // avancement entre 0 et 1
+            return Math.floor(N_DEBUT * Math.pow(W / N_DEBUT, p));
         }
 
         // Renvoie true quand t_nette est atteint (l'image est alors nette).
-        // Avant t_transition : courbe principale. Entre t_transition et t_nette : la taille des blocs
-        // passe linéairement de sa valeur sur la courbe à t_transition jusqu'à 0 (image nette).
         function pixeliser(t) {
-            const fini = t >= t_nette;
-
-            if (fini) {
+            if (t >= t_nette) {
                 dessiner_nette();
                 return true;
             }
-
-            let cible;
-            const en_transition = t >= t_transition;
-            if (en_transition) {
-                if (bloc_depart === null) {
-                    // Taille des blocs RÉELLEMENT affichés au début de la transition (l'affichage peut avoir
-                    // quelques colonnes de retard sur la courbe, à cause de la règle "une colonne par frame")
-                    bloc_depart = W / (cols_affiche || cols_courbe(t_transition));
-                }
-                const a = (t - t_transition) / DUREE_TRANSITION;      // avancement de la transition, de 0 à 1
-                const bloc = bloc_depart * (1 - a);                   // décroissance linéaire vers 0
-                // Des blocs de 2 pixels ou moins ne se voient plus : on affiche directement l'image d'origine
-                // (calculer ces grilles très fines serait le plus coûteux, et ralentirait les PC modestes)
-                if (bloc <= 2) {
-                    if (cols_affiche < W) dessiner_nette();
-                    cols_affiche = W;
-                    return fini;
-                }
-                cible = Math.floor(W / bloc);
-            } else {
-                cible = cols_courbe(t);
+            const cible = cols_courbe(t);
+            // Blocs si petits qu'on ne les voit plus : l'image d'origine (et pas de grille très fine à calculer)
+            if (W / cible <= BLOC_NET) {
+                if (cols_affiche < W) dessiner_nette();
+                cols_affiche = W;
+                return false;
             }
-            if (cible <= cols_affiche) return fini;   // pas encore la place pour une colonne de plus
-            // Hors transition : une seule colonne de plus par frame, aucun nombre de colonnes n'est sauté.
-            // Pendant la transition, ça va trop vite pour ça (des centaines de colonnes en 0.5 s) : on saute directement à la cible.
-            const cols = (cols_affiche === 0 || en_transition) ? cible : cols_affiche + 1;
+            if (cible <= cols_affiche) return false;   // pas encore la place pour une colonne de plus
+            // Une seule colonne de plus par frame tant que les blocs sont gros : aucun nombre de colonnes
+            // n'est sauté. Quand ils sont petits, la courbe va plus vite que l'écran : on va directement à la cible.
+            const cols = (cols_affiche === 0 || cible > COLS_SAUT) ? cible : cols_affiche + 1;
             dessiner_grille(cols);
-            return fini;
+            return false;
         }
 
         // Image d'origine, sans pixellisation
@@ -228,7 +208,6 @@ const QultureManche = (function () {
             canvas.height = H;
             cols_affiche = 0;
             image_nette = false;
-            bloc_depart = null;
 
             // On lit les pixels de l'image une seule fois, dans un canvas temporaire.
             const tmp = document.createElement("canvas");

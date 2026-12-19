@@ -16,7 +16,8 @@ import { page_accueil } from "./pages/accueil";
 import { page_erreur } from "./pages/erreur";
 import { page_faq } from "./pages/faq";
 import { page_legal } from "./pages/legal";
-import { page_profil } from "./pages/profil";
+import { lignes_parties, page_profil } from "./pages/profil";
+import { choisir_langue } from "./i18n";
 import { routes_salon } from "./salon/routes";
 import { prechauffer } from "./validation/catalogue";
 
@@ -87,7 +88,16 @@ app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_l
 app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;
   const stats = await comptes(c.env).stats(joueur.id);
-  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur), ["appel.js"]);
+  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur), ["appel.js", "profil.js"]);
+});
+
+// Profil : 10 parties de plus (bouton sous le tableau des dernières parties)
+app.get("/profil/parties", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const depuis = Number(c.req.query("depuis"));
+  if (!Number.isInteger(depuis) || depuis < 0 || depuis > 1_000_000) return c.json({ erreur: "depuis" }, 400);
+  const historique = await comptes(c.env).historique(c.get("joueur")!.id, depuis);
+  return c.json({ lignes: lignes_parties(choisir_langue(c), historique), n: historique.length });
 });
 
 // Anciennes adresses du jeu solo : on joue maintenant dans un salon (seul ou à plusieurs)

@@ -1,6 +1,6 @@
 // Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
-import type { Joueur, Stats } from "../comptes/logique";
+import { PARTIES_PAR_PAGE, type Joueur, type Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
 import type { Langue } from "../types";
@@ -16,6 +16,19 @@ const carte_stat = (libelle: string, valeur: string, detail = "") => `
           </div>
         </div>
       </div>`;
+
+// Lignes du tableau des dernières parties (aussi envoyées par /profil/parties, 10 de plus à la fois)
+export function lignes_parties(langue: Langue, historique: Stats["historique"]): string {
+  const date = new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
+    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
+  });
+  return historique.map((p) => `
+              <tr>
+                <td>${date.format(new Date(p.quand))}</td>
+                <td>${p.score}</td>
+                <td>${p.trouvees} / ${p.manches}</td>
+              </tr>`).join("");
+}
 
 // En-tête : photo, pseudo, lien vers Mon compte (pour changer la photo ou le pseudo)
 const entete = (t: Traduire, joueur: Joueur) => `
@@ -43,9 +56,6 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   const decimal = t("js.decimal") === "js.decimal" ? (langue === "fr" ? "," : ".") : t("js.decimal");
   const taux = s.manches > 0 ? Math.round((s.trouvees / s.manches) * 100) : 0;
   const temps = s.temps_moyen === null ? "-" : s.temps_moyen.toFixed(1).replace(".", decimal) + " s";
-  const date = new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
-    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
-  });
 
   const barres = CATEGORIES_PRESENTES.map((c) => {
     const cat = s.categories[c] ?? { manches: 0, trouvees: 0 };
@@ -63,12 +73,12 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
 
   const lignes = s.historique.length === 0
     ? `<tr><td colspan="3" class="text-body-secondary">${t("js.profil.aucune_partie")}</td></tr>`
-    : s.historique.map((p) => `
-              <tr>
-                <td>${date.format(new Date(p.quand))}</td>
-                <td>${p.score}</td>
-                <td>${p.trouvees} / ${p.manches}</td>
-              </tr>`).join("");
+    : lignes_parties(langue, s.historique);
+  // Bouton "10 de plus" (assets/js/profil.js) tant qu'il reste des parties à afficher
+  const plus = s.parties > s.historique.length ? `
+      <button type="button" class="btn btn-contour mt-1" id="plus-parties" data-depuis="${s.historique.length}" data-total="${s.parties}">
+        ${t("profil.plus_parties", { n: PARTIES_PAR_PAGE })}
+      </button>` : "";
 
   return `<div class="container py-5">
   ${entete(t, joueur)}
@@ -97,10 +107,10 @@ ${barres}
               <th scope="col">${t("profil.images_trouvees")}</th>
             </tr>
           </thead>
-          <tbody>${lignes}
+          <tbody id="lignes-parties">${lignes}
           </tbody>
         </table>
-      </div>
+      </div>${plus}
     </div>
   </div>
 </div>

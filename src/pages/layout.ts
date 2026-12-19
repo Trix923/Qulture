@@ -104,8 +104,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <!-- Lien invisible, visible au clavier (Tab) : accessibilité -->
   <a class="visually-hidden-focusable p-2" href="#contenu">${t("nav.aller_contenu")}</a>
 
-  <!-- En-tête : à gauche le logo (accueil) et les réglages (son, langue, thème) ; à droite les personnes
-       en ligne, le bouton Jouer et le profil. Sur téléphone, la partie droite passe sur une deuxième ligne. -->
+  <!-- En-tête : à gauche le logo (accueil), la langue, le thème et le son ; à droite le bouton Jouer,
+       les personnes en ligne et le profil. Sur téléphone, la partie droite passe sur une deuxième ligne. -->
   <nav class="navbar bg-body-tertiary border-bottom sticky-top">
     <div class="container entete">
       <div class="d-flex align-items-center gap-2 entete-gauche">
@@ -115,22 +115,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           <span>ulture</span>
           <span class="visually-hidden"> – ${t("nav.accueil")}</span>
         </a>
-
-          <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
-               le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
-          <div class="controle-son">
-            <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
-                   aria-label="${t("son.volume")}">
-            <button id="bouton-son" class="bouton-son" type="button" aria-label="${t("js.son.couper")}" title="${t("js.son.couper")}" aria-pressed="false">
-              <span class="son-item">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path class="haut-parleur" d="M3 9h4l5-4v14l-5-4H3z"/>
-                  <path class="ondes" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
-                  <path class="croix" d="M16 9l6 6M22 9l-6 6"/>
-                </svg>
-              </span>
-            </button>
-          </div>
 
           <!-- Langue : deux drapeaux dans une pastille, la langue ACTUELLE est en couleur et cerclée d'orange.
                Un clic fait faire un demi-tour à la pastille (comme le bouton jour / nuit) puis passe à l'autre langue. -->
@@ -150,9 +134,31 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </span>
           </button>
 
+          <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
+               le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
+          <div class="controle-son">
+            <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
+                   aria-label="${t("son.volume")}">
+            <button id="bouton-son" class="bouton-son" type="button" aria-label="${t("js.son.couper")}" title="${t("js.son.couper")}" aria-pressed="false">
+              <span class="son-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="haut-parleur" d="M3 9h4l5-4v14l-5-4H3z"/>
+                  <path class="ondes" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+                  <path class="croix" d="M16 9l6 6M22 9l-6 6"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
       </div>
 
       <div class="d-flex align-items-center gap-2 entete-droite">
+          <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
+          <a class="btn btn-sm btn-primary bouton-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
+            <span>${t("nav.jouer")}</span>
+          </a>
+
           <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
                Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
           <div class="dropdown d-none" id="en-ligne">
@@ -165,12 +171,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
                  data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
                  data-erreur="${t("nav.en_ligne_erreur")}"></div>
           </div>
-          <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
-          <a class="btn btn-sm btn-primary bouton-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
-            <span>${t("nav.jouer")}</span>
-          </a>
-
           <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
                menu : Profil (statistiques), Mon compte, Se déconnecter -->
           ${joueur ? `

@@ -160,6 +160,7 @@
   "profil.date": "Date",
   "profil.score": "Score",
   "profil.images_trouvees": "Images trouvées",
+  "profil.plus_parties": "Afficher {n} parties de plus",
   "js.profil.trouvees_sur": "{n} trouvées sur {total}",
   "js.profil.aucune_partie": "Aucune partie terminée pour l'instant.",
   "js.son.activer": "Activer le son",

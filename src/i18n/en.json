@@ -160,6 +160,7 @@
   "profil.date": "Date",
   "profil.score": "Score",
   "profil.images_trouvees": "Images found",
+  "profil.plus_parties": "Show {n} more games",
   "js.profil.trouvees_sur": "{n} found out of {total}",
   "js.profil.aucune_partie": "No games finished yet.",
   "js.son.activer": "Turn on sound",

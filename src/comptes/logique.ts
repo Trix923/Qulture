@@ -32,6 +32,7 @@ const MAX_ESSAIS = 10;
 export const PSEUDO_MIN = 3;
 export const PSEUDO_MAX = 20;
 export const MDP_MIN = 8;
+export const PARTIES_PAR_PAGE = 10;   // dernières parties du profil : 10 à la fois
 export const PHOTO_MAX = 512 * 1024;   // octets (la page réduit la photo à 256 x 256 avant l'envoi)
 
 const SCHEMA = [
@@ -389,6 +390,13 @@ export class Comptes {
       compte, score, trouvees, manches, multi ? 1 : 0, maintenant);
   }
 
+  // Parties du compte, de la plus récente à la plus ancienne : PARTIES_PAR_PAGE à partir de la n° "depuis"
+  historique(compte: number, depuis = 0): Stats["historique"] {
+    return this.sql("SELECT score, trouvees, manches, multi, quand FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ? OFFSET ?",
+      compte, PARTIES_PAR_PAGE, Math.max(0, Math.floor(depuis)))
+      .map((l) => ({ score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1, quand: Number(l.quand) }));
+  }
+
   stats(compte: number): Stats {
     const total = this.un<{ manches: number; trouvees: number | null; temps: number | null }>(
       "SELECT COUNT(*) AS manches, SUM(trouve) AS trouvees, SUM(CASE WHEN trouve = 1 THEN temps END) AS temps FROM manches WHERE compte = ?", compte)!;
@@ -398,8 +406,7 @@ export class Comptes {
     for (const l of this.sql("SELECT categorie, COUNT(*) AS manches, SUM(trouve) AS trouvees FROM manches WHERE compte = ? GROUP BY categorie", compte)) {
       categories[String(l.categorie)] = { manches: Number(l.manches), trouvees: Number(l.trouvees ?? 0) };
     }
-    const historique = this.sql("SELECT score, trouvees, manches, multi, quand FROM parties WHERE compte = ? ORDER BY quand DESC LIMIT 10", compte)
-      .map((l) => ({ score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1, quand: Number(l.quand) }));
+    const historique = this.historique(compte);
     return {
       parties: parties.parties,
       meilleur: parties.meilleur ?? 0,

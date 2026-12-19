@@ -124,8 +124,8 @@ ${champs_reglages(t)}
           <div class="ligne-jeu mb-2">
             <span id="vies" class="d-flex align-items-center gap-1" role="img"></span>
             <div class="timer" id="timer" aria-hidden="true">30 s</div>
-            <span class="fs-5 fw-bold ligne-jeu-score">
-              ${t("jeu.score")} <span id="score">0</span>
+            <span class="fw-bold ligne-jeu-score">
+              <span class="carte-score">${t("jeu.score")} <span id="score">0</span></span>
               <span id="gain" class="gain" aria-live="polite"></span>
             </span>
           </div>
