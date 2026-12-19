@@ -1591,10 +1591,10 @@ p.text-center.text-body-secondary {
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-text {
   color: rgba(0, 0, 0, 0.78) !important;
 }
-/* Titres dans une carte : orange comme les autres titres, avec un contour et une tranche noirs (noirs aussi
-   en thème sombre : c'est ce qui les détache du fond orange) */
+/* Titres sur fond orange (dans une carte) : blancs, avec un contour et une tranche noirs (noirs aussi en
+   thème sombre : c'est ce qui les détache du fond orange) */
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
-  color: var(--q-orange) !important;
+  color: #fff !important;
   -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000 !important;
@@ -1780,4 +1780,9 @@ a.recap-oeuvre:focus-visible img {
 }
 a.recap-oeuvre:hover .recap-titre {
   text-decoration: underline;
+}
+
+/* Ce qui est dans un titre sur fond orange (l'année à côté du titre de l'œuvre...) prend le même style */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) * {
+  color: inherit !important;
 }
