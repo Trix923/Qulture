@@ -11,6 +11,7 @@ import { type Context, Hono } from "hono";
 import { afficher } from "../afficher";
 import type { Variables } from "../comptes/session";
 import type { Env } from "../env";
+import { lire_image } from "../images";
 import { page_salon, page_salons } from "../pages/salon";
 
 export const routes_salon = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -83,22 +84,9 @@ routes_salon.get("/:code/vignette", async (c) => {
 
 // Relaie une image (gardée dans le cache de Cloudflare), sous une adresse qui ne dit rien de l'œuvre
 async function relayer_image(c: Context, adresse: string): Promise<Response> {
-  const cache = caches.default;
-  const cle = new Request(adresse);
-  let image = await cache.match(cle);
-  if (!image) {
-    let origine: Response;
-    try {
-      origine = await fetch(adresse, { headers: { "User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)" } });
-    } catch {
-      return c.body(null, 502);   // site d'origine injoignable : le jeu réessaie une fois, puis passe la manche
-    }
-    if (!origine.ok) return c.body(null, 502);
-    image = new Response(origine.body, {
-      headers: { "Content-Type": origine.headers.get("Content-Type") ?? "image/jpeg", "Cache-Control": "public, max-age=2592000" },
-    });
-    c.executionCtx.waitUntil(cache.put(cle, image.clone()));
-  }
+  const image = await lire_image(c.env as Env, adresse, (p) => c.executionCtx.waitUntil(p));
+  // Site d'origine injoignable : le jeu réessaie une fois (le salon a déjà remplacé une œuvre sans image)
+  if (!image) return c.body(null, 502);
   // Le navigateur ne doit pas la garder sous cette adresse : elle change à chaque manche
   return new Response(image.body, {
     headers: { "Content-Type": image.headers.get("Content-Type") ?? "image/jpeg", "Cache-Control": "private, no-store" },

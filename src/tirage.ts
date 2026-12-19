@@ -62,15 +62,17 @@ const dans_niveau = (i: number, niveau: Niveau, une_sorte: boolean) =>
   (une_sorte ? INDEX.palier_sorte[i] : INDEX.palier[i]) <= PALIER_MAX[niveau];
 
 // Une œuvre au hasard qui correspond aux réglages et n'a pas encore été jouée ; null s'il n'en reste aucune.
-// Les œuvres sans année connue ne sont jamais tirées (comme dans la première version).
+// Les œuvres sans année connue (drapeaux, clubs...) ne sont tirées que si la période n'est pas réduite.
 export function tirer_oeuvre(reglages: Reglages, deja_jouees: number[]): number | null {
   const categorie = CATEGORIES.indexOf(reglages.categorie);
   const exclues = new Set(deja_jouees);
+  const [premiere, derniere] = INDEX.annees[reglages.categorie];
+  const periode_reduite = reglages.annee_min > premiere || reglages.annee_max < derniere;
   const candidates: number[] = [];
   for (let i = 0; i < INDEX.categorie.length; i++) {
     if (INDEX.categorie[i] !== categorie) continue;
     const annee = INDEX.annee[i];
-    if (annee === 0 || annee < reglages.annee_min || annee > reglages.annee_max) continue;
+    if (annee === 0 ? periode_reduite : annee < reglages.annee_min || annee > reglages.annee_max) continue;
     if (reglages.sorte !== "tous" && INDEX.serie[i] !== (reglages.sorte === "serie" ? 1 : 0)) continue;
     if (!dans_niveau(i, reglages.niveau, reglages.sorte !== "tous")) continue;
     // L'œuvre doit avoir AU MOINS UN des genres cochés (aucun coché : tous les genres)

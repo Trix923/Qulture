@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
   ecrire, exclure, lire_partie, nommer_hote, verrouiller, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
-  lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
+  lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, remplacer_oeuvre, repondre, retour_attente, vue,
 } from "../src/salon/regles";
 
 const jeton = (n: number) => "jeton-de-test-numero-" + String(n).padStart(4, "0");
@@ -350,5 +350,21 @@ describe("pouvoirs de l'hôte", () => {
     expect(arriver(etat, jeton(2), "Bob", 2).ok).toBe(true);   // ...et revient
     verrouiller(etat, jeton(1), false);
     expect(arriver(etat, jeton(3), "Zoé", 3).ok).toBe(true);
+  });
+});
+
+describe("image en panne", () => {
+  it("pendant le compte à rebours, l'œuvre est remplacée et la manche repart ; jamais une fois commencée", () => {
+    const etat = salon_avec(1);
+    expect(lancer(etat, jeton(1), 0).ok).toBe(true);
+    const avant = manche_actuelle(etat)!.id;
+    expect(remplacer_oeuvre(etat, [avant], 1000)).toBe(true);
+    const apres = manche_actuelle(etat)!;
+    expect(apres.id).not.toBe(avant);
+    expect(apres.debut).toBe(1000 + DELAI_DEPART);
+    expect(etat.manches).toHaveLength(1);
+    // Manche commencée : on n'y touche plus
+    expect(remplacer_oeuvre(etat, [apres.id], apres.debut + 10)).toBe(false);
+    expect(manche_actuelle(etat)!.id).toBe(apres.id);
   });
 });

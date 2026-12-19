@@ -1,6 +1,7 @@
 // Page d'accueil.
 import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
+import type { Categorie } from "../types";
 import { v } from "./layout";
 
 const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
@@ -17,9 +18,12 @@ function pixels_fond(): string {
 }
 
 // Texte de présentation de chaque catégorie (clés de src/i18n)
-const TEXTES_CATEGORIES = { film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes" };
+const TEXTES_CATEGORIES: Record<Categorie, string> = {
+  film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes",
+  drapeau: "accueil.drapeaux", club: "accueil.clubs", album: "accueil.albums", livre: "accueil.livres",
+};
 const carte_categorie = (titre: string, texte: string) => `
-      <div class="col-md-4">
+      <div class="col-sm-6 col-lg-3">
         <div class="card h-100 carte-accueil categorie">
           <div class="card-body">
             <h3 class="h5 card-title">${titre}</h3>

@@ -1,6 +1,6 @@
 # Data
 
-The three files used by the game, ready to use (nothing to run to play):
+The files used by the game, ready to use (nothing to run to play):
 
 | File | Content | Source |
 |---|---|---|
@@ -8,6 +8,10 @@ The three files used by the game, ready to use (nothing to run to play):
 | `series.csv.gz` | 1,000 TV series, fiction only (most votes on TMDB); in the game they share the Movies and TV series category, half of each level | TMDB |
 | `jeux.csv.gz` | video games (top 1,000 by number of ratings once rebuilt with the IGDB script) | IGDB |
 | `animes.csv.gz` | 1,000 anime series (most popular on MyAnimeList) | MyAnimeList (ranking, posters, summaries, season links), Wikidata and `alias_animes.csv` (nicknames) |
+| `drapeaux.csv.gz` | 197 countries (UN members, Kosovo, Palestine, Taiwan, Vatican); the flags themselves are in `public/_i/drapeaux/` (PNG, served by the site) | npm packages world-countries (names, regions) and flag-icons (flags), samayo/country-json (population) |
+| `clubs.csv.gz` | 396 football clubs of the 25 best European leagues (logos relayed from GitHub at a fixed version) | luukhopman/football-logos |
+| `albums.csv.gz` | Rolling Stone's 500 greatest albums (2023) | AlexJHayward/500-greatest-albums-json (list, covers), eriksandall/Rolling-Stone-500-Greatest-Albums (years) |
+| `livres.csv.gz` | the 1,000 most rated books on Goodreads, French titles for the best known | zygmuntz/goodbooks-10k |
 
 Columns: `source, source_id, categorie, titre, titre_alt, annee, resume, createurs, image, popularite, note, genres, resume_en`
 (`titre_alt` and `genres` are separated by `|`, `resume` is French, `resume_en` the original English summary).
@@ -29,6 +33,10 @@ pip install -r requirements.txt
 | 1 | `preparer_animes.py` | anime: top 1,000 series by MyAnimeList popularity; Client ID in `MAL_CLIENT_ID` or `cle_mal.txt` (not in Git) |
 | 2 | `traduire_resumes.py <model folder> <file.csv.gz>` | translates the summaries not translated yet to French (local model, no API; download command in the script) |
 | 3 | `ajouter_alias.py` | anime: adds the names fans use (Wikidata + `alias_animes.csv`) |
+| 1 | `preparer_drapeaux.py` | flags: names, regions, population, and the flags converted to PNG (needs `cairosvg`) |
+| 1 | `preparer_clubs.py [clone folder]` | football clubs, from the GitHub API, or from a local clone of luukhopman/football-logos |
+| 1 | `preparer_albums.py` / `preparer_livres.py` | albums / books (no key needed) |
+| 4 | `verifier_images.py [--retirer] files...` | checks that every image of these files answers (albums, books and clubs come from other sites); `--retirer` removes the broken ones |
 
 Then `npm run build:data` (or `npm run dev`) to see the result.
 

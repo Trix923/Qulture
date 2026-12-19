@@ -2,7 +2,7 @@
 
 A web quiz where movie, TV series, video game and anime covers slowly depixelate, and you guess the title as fast as you can.
 
-- Movies and TV series (TMDB), video games, anime (MyAnimeList): the most popular of each, by level
+- Movies and TV series (TMDB), video games, anime (MyAnimeList), flags, football club crests, albums and books: the most popular of each, by level
 - By default 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round; the host can choose 5 to 20 rounds, 20 to 45 seconds and 1 to unlimited lives
 - Every game is played in a room: alone, or share its link or 4-letter code and up to 8 players guess the same images live, with a chat, wrong answers shown to everyone, and a host who can kick, hand over the host role or lock the room
 - Filters: popularity, period, genres, and console families for video games

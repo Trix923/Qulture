@@ -39,6 +39,23 @@ const TAILLES_FILM = {
 };
 const TOPS: Record<string, number> = { grand_public: 100, connu: 250, varie: 500 };
 
+// Réglages qui ne valent que pour certaines catégories : la période (pas pour les drapeaux ni les clubs, qui
+// n'ont pas d'année), les genres (pas pour les albums ni les livres), et chaque niveau de popularité (seulement
+// s'il ne prend pas déjà toute la catégorie : 197 drapeaux, pas besoin d'un "Top 250").
+const AVEC_ANNEES = CATEGORIES_PRESENTES.filter((c) => INDEX.annees[c][1] > 0);
+const AVEC_GENRES = CATEGORIES_PRESENTES.filter((c) => INDEX.genres_par_categorie[c].length > 0);
+const AVEC_NIVEAU = (cle: string) => CATEGORIES_PRESENTES.filter((c) => !(cle in TOPS) || TAILLES[c] > TOPS[cle]);
+// Attributs d'un bloc réservé à ces catégories (reglages.js le cache et le désactive pour les autres ; au
+// départ, la première catégorie est choisie)
+const pour = (types: Categorie[], classes = "") => {
+  const toutes = (classes + (types.includes(CATEGORIES_PRESENTES[0]) ? "" : " d-none")).trim();
+  return `${toutes ? ` class="${toutes}"` : ""} data-pour="${types.join(" ")}"`;
+};
+// Titre d'une étape : numéroté par la page (compteur CSS), pour que les numéros se suivent quand une étape
+// est cachée
+const titre_etape = (texte: string, marge = "mb-3") =>
+  `<h2 class="h5 fw-bold ${marge} titre-etape">${texte.replace(/^\d+\.\s*/, "")}</h2>`;
+
 // Bouton "Tous" d'un groupe de cases (genres, consoles) : enfoncé quand aucune case n'est cochée,
 // un clic décoche tout (géré par assets/js/reglages.js)
 const bouton_tous = (texte: string, desactive: string) => `
@@ -53,13 +70,15 @@ export function champs_reglages(t: Traduire): string {
         `<span class="sous-bouton${cache_si(type)}" data-pour="${type}"${type === "film"
           ? ` data-modele="${esc(t("niveau.toutes"))}" data-tailles="${esc(JSON.stringify(TAILLES_FILM))}"` : ""}>${t("niveau.toutes").replace("{n}", String(TAILLES[type]))}</span>`).join("");
   const niveaux = NIVEAUX.map((cle) => `
-          <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
-                 value="${cle}"${cle === "grand_public" ? " checked" : ""}>
-          <label class="btn btn-contour bouton-niveau" for="niveau-${cle}">
-            <span class="d-block">${t("niveau." + cle)}</span>${sous_niveau(cle)}
-          </label>`).join("");
+          <span${pour(AVEC_NIVEAU(cle), "groupe-niveau")}>
+            <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
+                   value="${cle}"${cle === "grand_public" ? " checked" : ""}${AVEC_NIVEAU(cle).includes(CATEGORIES_PRESENTES[0]) ? "" : " disabled"}>
+            <label class="btn btn-contour bouton-niveau" for="niveau-${cle}">
+              <span class="d-block">${t("niveau." + cle)}</span>${sous_niveau(cle)}
+            </label>
+          </span>`).join("");
 
-  const periodes = CATEGORIES_PRESENTES.map((type) => {
+  const periodes = AVEC_ANNEES.map((type) => {
     const [min, max] = INDEX.annees[type];
     return `
           <div class="col-12${cache_si(type)}" data-pour="${type}">
@@ -75,7 +94,7 @@ export function champs_reglages(t: Traduire): string {
   }).join("");
 
   // Genres de chaque catégorie, triés par nom traduit (l'ordre alphabétique change selon la langue)
-  const genres = CATEGORIES_PRESENTES.map((type) => {
+  const genres = AVEC_GENRES.map((type) => {
     const liste = [...INDEX.genres_par_categorie[type]]
       .sort((a, b) => cle_tri(nom_genre(t, a)).localeCompare(cle_tri(nom_genre(t, b))));
     const boutons = liste.map((id) => `
@@ -97,17 +116,17 @@ export function champs_reglages(t: Traduire): string {
 
   // Une carte par catégorie, côte à côte
   const carte_type = (type: Categorie, coche: boolean) => `
-        <div class="col-sm-4">
+        <div class="col-6 col-lg-3">
           <input type="radio" class="btn-check" name="type" id="type-${type}" value="${type}"${coche ? " checked" : ""}>
-          <label class="carte-choix btn btn-contour w-100" for="type-${type}">
-            <span class="fs-4 fw-bold d-block">${t("type." + type)}</span>
+          <label class="carte-choix btn btn-contour w-100 h-100" for="type-${type}">
+            <span class="fs-5 fw-bold d-block">${t("type." + type)}</span>
             <span class="text-body-secondary">${t("mode.type_" + type)}</span>
           </label>
         </div>`;
 
   return `
       <!-- 1. Catégorie : films, séries, jeux ou animés -->
-      <h2 class="h5 fw-bold mb-3">${t("mode.etape_type")}</h2>
+      ${titre_etape(t("mode.etape_type"))}
       <div class="row g-3 mb-3">${CATEGORIES_PRESENTES.map((c, n) => carte_type(c, n === 0)).join("")}
       </div>${CATEGORIES_PRESENTES.includes("film") ? `
       <!-- Films et séries : les deux, ou une seule des deux -->
@@ -117,20 +136,24 @@ export function champs_reglages(t: Traduire): string {
       </div>` : ""}
 
       <!-- 2. Popularité -->
-      <h2 class="h5 fw-bold mb-3">${t("mode.etape_popularite")}</h2>
+      ${titre_etape(t("mode.etape_popularite"))}
       <div class="d-flex flex-wrap gap-2 mb-4">${niveaux}
       </div>
 
-      <!-- 3. Période -->
-      <h2 class="h5 fw-bold mb-3">${t("mode.etape_periode")}</h2>
+      <!-- 3. Période (catégories qui ont des années) -->
+      <div${pour(AVEC_ANNEES)}>
+      ${titre_etape(t("mode.etape_periode"))}
       <div class="row g-3 mb-4">${periodes}
       </div>
+      </div>
 
-      <!-- 4. Genres -->
-      <h2 class="h5 fw-bold mb-3">${t("mode.etape_genres")}</h2>${genres}
+      <!-- 4. Genres (catégories qui en ont) -->
+      <div${pour(AVEC_GENRES)}>
+      ${titre_etape(t("mode.etape_genres"))}${genres}
+      </div>
 
       <!-- 5. Déroulement : nombre de manches, durée d'une manche, vies -->
-      <h2 class="h5 fw-bold mb-3">${t("salon.etape_partie")}</h2>
+      ${titre_etape(t("salon.etape_partie"))}
       <div class="reglages-partie mb-4">
         <div class="ligne-choix">
           <span class="nom-choix">${t("salon.manches")}</span>

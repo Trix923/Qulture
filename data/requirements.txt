@@ -5,3 +5,5 @@ requests
 ctranslate2
 sentencepiece
 huggingface_hub
+ftfy
+cairosvg

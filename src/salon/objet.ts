@@ -24,13 +24,14 @@
 import { DurableObject } from "cloudflare:workers";
 import { details } from "../details";
 import type { Env } from "../env";
+import { lire_image } from "../images";
 import { traducteur } from "../i18n";
 import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, source_oeuvre, texte_autres_titres } from "../pages/oeuvre";
 import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
   type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
-  partir, passer, prochain_reveil, repondre, retour_attente, vue,
+  partir, passer, prochain_reveil, remplacer_oeuvre, repondre, retour_attente, vue,
 } from "./regles";
 
 interface Attache {
@@ -46,6 +47,9 @@ const CHAT_PERIODE = 10_000;       // ... par tranche de 10 secondes, pour chaqu
 export class SalonDO extends DurableObject<Env> {
   private etat: EtatSalon | null = null;
   private derniere_reponse = new Map<string, number>();
+  private image_verifiee = "";       // "numéro:œuvre" de la dernière manche dont l'image a été vérifiée
+  private en_panne: number[] = [];   // œuvres dont l'image n'a pas répondu (pour ne pas les retirer)
+  private remplacements = new Map<number, number>();   // numéro de manche -> œuvres déjà remplacées
   private envois_chat = new Map<string, number[]>();
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -266,6 +270,32 @@ export class SalonDO extends DurableObject<Env> {
     this.noter_stats();
     await this.sauver();
     await this.diffuser();
+    await this.verifier_image();
+  }
+
+  // Nouvelle manche : on vérifie, pendant le compte à rebours, que l'image de l'œuvre répond (elle est alors
+  // aussi gardée dans le cache, prête pour les joueurs). Sinon une autre œuvre la remplace : une image en
+  // panne sur le site d'origine ne laisse jamais une manche sans image.
+  private async verifier_image() {
+    const etat = this.etat;
+    const manche = etat && etat.phase === "manche" ? manche_actuelle(etat) : undefined;
+    if (!etat || !manche) return;
+    const cle = `${etat.manches.length}:${manche.id}`;
+    if (cle === this.image_verifiee) return;
+    this.image_verifiee = cle;
+    const adresse = (await details(this.env, [manche.id])).get(manche.id)?.image;
+    if (!adresse) return;
+    const image = await lire_image(this.env, adresse, (p) => this.ctx.waitUntil(p));
+    if (image) {
+      await image.body?.cancel();
+      return;
+    }
+    this.en_panne.push(manche.id);
+    // Au plus 3 remplacements par manche : si le site des images est en panne pour tout le monde, inutile
+    // d'en essayer des dizaines (la manche se joue alors sans image, comme avant)
+    const deja = (this.remplacements.get(etat.manches.length) ?? 0) + 1;
+    this.remplacements.set(etat.manches.length, deja);
+    if (deja <= 3 && remplacer_oeuvre(etat, this.en_panne, Date.now())) await this.apres_changement();
   }
 
   // Statistiques des joueurs (page Profil) : chaque manche finie, puis la partie finie, une seule fois.

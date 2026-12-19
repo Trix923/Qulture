@@ -9,8 +9,8 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // ...sauf les fichiers de détails des œuvres, que seul le worker peut lire
-    "run_worker_first": ["/_d/*"]
+    // ...sauf les fichiers de détails des œuvres et les images des drapeaux, que seul le worker peut lire
+    "run_worker_first": ["/_d/*", "/_i/*"]
   },
   // Salons multijoueur : un Durable Object par salon (src/salon/objet.ts), stockage SQLite (offert dans
   // l'offre gratuite de Cloudflare)

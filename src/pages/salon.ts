@@ -47,11 +47,18 @@ export function page_salons(t: Traduire, erreur: string | null): string {
 }
 
 // Le salon : tous les écrans sont dans la page, salon.js montre celui qui correspond à l'état reçu
+// Question de la manche : "Quel est ce pays ?" pour les drapeaux... ("Quel est le nom de cette œuvre ?" sinon)
+const question = (t: Traduire, c: string) => {
+  const propre = t("jeu.question_" + c);
+  return propre === "jeu.question_" + c ? t("jeu.question") : propre;
+};
+
 export function page_salon(t: Traduire, code: string): string {
   return `
 <section class="hero py-3 py-md-4">
   <div class="container salon" id="salon" data-code="${esc(code)}"
-       data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}">
+       data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}"
+       data-questions="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, question(t, c)]))))}">
 
     <!-- Connexion en cours / perdue -->
     <div id="ecran-connexion" class="ecran text-center py-5">

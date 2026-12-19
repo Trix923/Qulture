@@ -106,8 +106,9 @@ for (const ancienne of ["/mode", "/jeu", "/fin"]) app.get(ancienne, (c) => c.red
 // ---------- Jouer : les salons (voir salon/routes.ts) ----------
 app.route("/salon", routes_salon);
 
-// Fichiers de détail des œuvres : lus par le worker seulement
+// Fichiers de détail des œuvres et images servies par Qulture (drapeaux) : lus par le worker seulement
 app.get("/_d/*", (c) => c.notFound());
+app.get("/_i/*", (c) => c.notFound());
 
 app.notFound((c) => {
   c.status(404);

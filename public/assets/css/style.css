@@ -2323,3 +2323,30 @@ button.en-ligne:focus-visible {
 #sous-titre-manche:empty {
   display: none;
 }
+
+/* Niveaux de popularité : chaque bouton est dans une enveloppe (cachée pour les catégories où il ne sert
+   à rien) qui ne compte pas pour la mise en page */
+.groupe-niveau {
+  display: contents;
+}
+/* Étapes des réglages : numérotées par la page (une étape cachée ne compte pas) */
+#champs-salon {
+  counter-reset: etape;
+}
+.titre-etape::before {
+  counter-increment: etape;
+  content: counter(etape) ". ";
+}
+
+/* Cartes des catégories (7, quatre par ligne) : description sur deux lignes au plus, plutôt que coupée */
+.carte-choix {
+  padding: 0.9rem 1rem;
+}
+.carte-choix .text-body-secondary {
+  white-space: normal;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

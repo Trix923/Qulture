@@ -292,6 +292,20 @@ function nouvelle_manche(etat: EtatSalon, maintenant: number): boolean {
   return true;
 }
 
+// L'image de l'œuvre de la manche ne répond pas : une autre œuvre à la place (pas une de la partie, ni une
+// dont l'image est déjà en panne), et la manche repart de zéro (compte à rebours compris). Seulement pendant
+// le compte à rebours : une manche commencée n'est jamais changée. false s'il n'y a pas d'autre œuvre.
+export function remplacer_oeuvre(etat: EtatSalon, en_panne: number[], maintenant: number): boolean {
+  const manche = manche_actuelle(etat);
+  if (etat.phase !== "manche" || !manche || maintenant >= manche.debut) return false;
+  const id = tirer_oeuvre(lire_reglages(new URLSearchParams(etat.filtres)), [...etat.manches.map((m) => m.id), ...en_panne]);
+  if (id === null) return false;
+  manche.id = id;
+  manche.debut = maintenant + DELAI_DEPART;
+  etat.echeance = maintenant + fin_manche(partie_de(etat).duree);
+  return true;
+}
+
 // Réglages de la partie en cours (un salon lancé avant les réglages de partie : valeurs par défaut)
 export const partie_de = (etat: EtatSalon): Partie => etat.partie ?? { manches: NB_MANCHES, duree: T_TOTAL, vies: VIES };
 const perdu = (essai: Essai | undefined, vies: number) => Boolean(essai && vies > 0 && essai.erreurs >= vies);

@@ -363,7 +363,7 @@
             if (radio) radio.checked = true;
         });
         form_salon.querySelectorAll("[data-pour]").forEach(function (bloc) {
-            const ce_type = bloc.dataset.pour === type;
+            const ce_type = bloc.dataset.pour.split(" ").indexOf(type) !== -1;
             bloc.querySelectorAll("input[name=annee_min]").forEach(function (c) { c.value = (ce_type && p.get("annee_min")) || c.min; });
             bloc.querySelectorAll("input[name=annee_max]").forEach(function (c) { c.value = (ce_type && p.get("annee_max")) || c.max; });
             bloc.querySelectorAll("input[name='genres[]']").forEach(function (c) {
@@ -426,8 +426,12 @@
     const fin = $("fin-manche");
     // Textes d'origine du titre de la manche (remis à chaque nouvelle manche)
     const TITRE_QUESTION = titre_manche.innerHTML;
+    const QUESTIONS = JSON.parse(racine.dataset.questions || "{}");   // question de la manche, par catégorie
 
-    let manche_affichee = 0;    // numéro de la manche à l'écran
+    let manche_affichee = 0;    // manche à l'écran : "numéro:début" (voir cle_manche)
+    // Une manche est reconnue à son numéro et à son heure de début : si le salon remplace son œuvre (image en
+    // panne sur le site d'origine), elle repart avec une autre image, même numéro.
+    function cle_manche() { return etat.numero + ":" + etat.debut; }
     let image = null;
     let image_prete = false;
     let image_nette = false;
@@ -469,7 +473,7 @@
 
     function afficher_jeu() {
         montrer("ecran-jeu");
-        if (etat.numero !== manche_affichee) nouvelle_manche();
+        if (cle_manche() !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
         montrer_ratees();
         sons_trouves();
@@ -534,7 +538,7 @@
         // Score de départ : celui du serveur (0 au début d'une partie), sans l'animation d'avant
         if (arreter_gain) { arreter_gain(); arreter_gain = null; }
         if (moi()) texte(affichage_score, moi().score);
-        manche_affichee = etat.numero;
+        manche_affichee = cle_manche();
         image_prete = false;
         image_nette = false;
         mon_tour_fini = false;
@@ -545,7 +549,8 @@
         texte($("numero-manche"), T("salon.manche", { numero: etat.numero, total: etat.total }));
         // Catégorie de la partie (Films et séries, Jeux vidéo, Animés), à côté du numéro de la manche
         texte($("categorie-manche"), CATEGORIES[new URLSearchParams(etat.filtres).get("type")] || "");
-        titre_manche.innerHTML = TITRE_QUESTION;
+        // Question selon la catégorie ("Quel est ce pays ?"...) ; textes du serveur, avec des espaces insécables
+        titre_manche.innerHTML = QUESTIONS[new URLSearchParams(etat.filtres).get("type")] || TITRE_QUESTION;
         texte(sous_titre, "");
         form.classList.remove("d-none", "sortie");
         fin.classList.add("d-none");
@@ -560,7 +565,7 @@
         // L'heure de début de la manche rend l'adresse unique : la manche 1 d'une nouvelle partie ne doit pas
         // reprendre l'image de la manche 1 d'avant, gardée en mémoire par le navigateur.
         const adresse = "/salon/" + CODE + "/image?m=" + etat.numero + "&d=" + etat.debut;
-        const numero = etat.numero;
+        const numero = cle_manche();
         let essais_image = 0;
         image = new Image();
         image.onload = function () {
@@ -590,7 +595,7 @@
     // Boucle d'animation : compte à rebours, puis dépixellisation au rythme de l'heure du serveur
     function boucle() {
         animation = null;
-        if (etat.phase !== "manche" || etat.numero !== manche_affichee) return;
+        if (etat.phase !== "manche" || cle_manche() !== manche_affichee) return;
         const t = (heure_serveur() - etat.debut) / 1000;
         if (t < 0 || !image_prete) {
             texte($("chiffre-rebours"), t < 0 ? Math.ceil(-t) : "");

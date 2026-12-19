@@ -250,6 +250,12 @@ ${contenu}
           </div>
           <div class="col-md-6 col-lg-3">
             <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_autres_titre")}</h2>
+              <p>${t("pied.credits_autres")}</p>
+            </section>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
               <h2 class="credit-titre">${t("pied.credits_site_titre")}</h2>
               <p>${t("pied.credits_site")}</p>
             </section>

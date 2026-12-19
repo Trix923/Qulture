@@ -13,7 +13,9 @@ export const resume_oeuvre = (o: DetailOeuvre, langue: Langue) => (en_anglais(o,
 // Ligne qui indique d'où vient le résumé
 export function source_oeuvre(t: Traduire, o: DetailOeuvre, langue: Langue): string {
   if (o.source === "admin") return t("jeu.source_admin");
-  const noms: Record<string, string> = { tmdb: "TMDB", steam: "Steam", tgdb: "TheGamesDB", igdb: "IGDB", anilist: "AniList", mal: "MyAnimeList" };
+  if (!resume_oeuvre(o, langue)) return "";   // pas de résumé (livres) : pas de source à citer
+  const noms: Record<string, string> = { tmdb: "TMDB", steam: "Steam", tgdb: "TheGamesDB", igdb: "IGDB", anilist: "AniList", mal: "MyAnimeList",
+    pays: "world-countries", logo: "football-logos", rollingstone: "Rolling Stone", goodreads: "Goodreads" };
   // "Résumé traduit automatiquement de l'anglais" seulement s'il l'a vraiment été
   return t(en_anglais(o, langue) ? "jeu.source_en" : "jeu.source", { source: noms[o.source] ?? o.source });
 }

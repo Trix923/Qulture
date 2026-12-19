@@ -7,8 +7,10 @@ const QultureReglages = (function () {
     function majReglages(form) {
         const choisi = form.querySelector("input[name=type]:checked");
         if (!choisi) return;
+        // data-pour : la ou les catégories (séparées par des espaces) pour lesquelles le bloc est montré.
+        // Les blocs sont parcourus dans l'ordre de la page : un bloc dans un autre a le dernier mot.
         form.querySelectorAll("[data-pour]").forEach(function (bloc) {
-            const visible = bloc.dataset.pour === choisi.value;
+            const visible = bloc.dataset.pour.split(" ").indexOf(choisi.value) !== -1;
             bloc.classList.toggle("d-none", !visible);
             bloc.querySelectorAll("input").forEach(function (champ) {
                 champ.disabled = !visible;
@@ -34,8 +36,16 @@ const QultureReglages = (function () {
         });
     }
 
+    // Niveau de popularité choisi caché pour cette catégorie (ex. "Variées" pour les drapeaux) : le premier
+    function majNiveau(form) {
+        if (form.querySelector("input[name=niveau]:checked:enabled")) return;
+        const premier = form.querySelector("input[name=niveau]:enabled");
+        if (premier) premier.checked = true;
+    }
+
     function maj(form) {
         majReglages(form);
+        majNiveau(form);
         majTous(form);
         majTailles(form);
     }

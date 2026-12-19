@@ -23,10 +23,11 @@ import { mots_de } from "../src/validation/validation.ts";
 import type { Categorie, DetailOeuvre, IndexDonnees, Sorte } from "../src/types.ts";
 
 // Fichiers de données, dans l'ordre des catégories ; un fichier absent est ignoré
-const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz"];
-const CATEGORIES: Categorie[] = ["film", "jeu", "anime"];   // même ordre que src/donnees.ts
+const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz", "drapeaux.csv.gz", "clubs.csv.gz", "albums.csv.gz", "livres.csv.gz"];
+const CATEGORIES: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre"];   // même ordre que src/donnees.ts
 // Colonne "categorie" des fichiers -> sorte d'œuvre (film_en / film_fr : anciens fichiers de films)
-const SORTES: Record<string, Sorte> = { film: "film", film_en: "film", film_fr: "film", serie: "serie", jeu: "jeu", anime: "anime" };
+const SORTES: Record<string, Sorte> = { film: "film", film_en: "film", film_fr: "film", serie: "serie", jeu: "jeu", anime: "anime",
+  drapeau: "drapeau", club: "club", album: "album", livre: "livre" };
 const categorie_de = (sorte: Sorte): Categorie => (sorte === "serie" ? "film" : sorte);
 const TAILLE_LOT = 32;
 
@@ -38,7 +39,7 @@ const RANGS = [100, 250, 500];
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 // Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
 // numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
-const FORMAT = 5;   // 4 : page de l'œuvre (lien des vignettes) ; 5 : films ou séries seulement
+const FORMAT = 6;   // 4 : page de l'œuvre (lien des vignettes) ; 5 : films ou séries seulement ; 6 : nouvelles catégories
 const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
@@ -180,7 +181,8 @@ for (const o of oeuvres) {
 }
 
 // Sites d'où viennent les images (pour la politique de sécurité des pages, voir src/index.ts)
-const sites_images = [...new Set(oeuvres.map((o) => new URL(o.image).origin))].sort();
+// (les images servies par Qulture lui-même, en /_i/..., n'en font pas partie)
+const sites_images = [...new Set(oeuvres.filter((o) => /^https?:/.test(o.image)).map((o) => new URL(o.image).origin))].sort();
 
 const version = hash.digest("hex").slice(0, 12);
 const index: IndexDonnees = {

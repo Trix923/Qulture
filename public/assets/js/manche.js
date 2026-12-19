@@ -31,6 +31,7 @@ const QultureManche = (function () {
     const BLOC_NET = 1.3;    // blocs plus petits que 1,3 pixel : on ne voit plus la différence, on affiche l'image d'origine
     const COLS_SAUT = 200;   // au-delà de 200 colonnes, on peut en ajouter plusieurs d'un coup (invisible, et plus léger)
     const COTE_MAX = 900;   // on travaille sur une version réduite de l'image : 900 px au plus pour le plus grand côté
+    const COTE_MIN = 480;   // et au moins 480 px (les petites images sont agrandies)
 
     function pixels(canvas) {
         const ctx = canvas.getContext("2d");
@@ -120,8 +121,13 @@ const QultureManche = (function () {
         }
 
         // Image d'origine, sans pixellisation
+        // Fond blanc sous l'image : les logos (clubs de foot) ont un fond transparent, qui serait noir une
+        // fois pixellisé ; avec un fond blanc, l'image pixellisée et l'image nette ont les mêmes couleurs.
+        const FOND = "#ffffff";
         function dessiner_nette() {
             ctx.imageSmoothingEnabled = true;
+            ctx.fillStyle = FOND;
+            ctx.fillRect(0, 0, W, H);
             ctx.drawImage(img, 0, 0, W, H);
         }
 
@@ -203,7 +209,9 @@ const QultureManche = (function () {
         // moins d'attente au chargement, sans différence visible à l'écran)
         function preparer(image) {
             img = image;
-            const echelle = Math.min(1, COTE_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            // (une petite image, comme un logo de 139 x 181, est agrandie à COTE_MIN : plus de gros pixels possibles)
+            const cote = Math.max(img.naturalWidth, img.naturalHeight);
+            const echelle = Math.min(COTE_MAX / cote, Math.max(1, COTE_MIN / cote));
             W = Math.round(img.naturalWidth * echelle);
             H = Math.round(img.naturalHeight * echelle);
             canvas.width = W;
@@ -220,6 +228,8 @@ const QultureManche = (function () {
             // alors en mémoire normale au lieu de la carte graphique. Sans ça, certains navigateurs (Zen/Firefox
             // avec accélération graphique) renvoient des pixels vides : l'image pixellisée est toute noire.
             const tmp_ctx = tmp.getContext("2d", { willReadFrequently: true });
+            tmp_ctx.fillStyle = FOND;
+            tmp_ctx.fillRect(0, 0, W, H);
             tmp_ctx.drawImage(img, 0, 0, W, H);
             S = image_integrale(tmp_ctx.getImageData(0, 0, W, H).data);
         }
