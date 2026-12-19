@@ -1046,8 +1046,10 @@ html[lang=en] .langue-icones {
    Lettres orange avec un léger relief 3D noir (blanc en thème sombre).
    Le relief = des ombres empilées tous les 1 px, collées aux lettres. */
 
-/* Gros titres (h1) : fin contour + relief de 2 px */
-h1 {
+/* Gros titres (h1) : fin contour + relief de 2 px. Aussi les h1 de taille réduite (classe .h3, .h4 de
+   Bootstrap, par exemple dans les cartes) : ces classes remettent sinon la couleur par défaut (noir). */
+h1,
+h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   font-weight: 900 !important;
   color: var(--q-orange);
   -webkit-text-stroke: 1px var(--q-encre);
