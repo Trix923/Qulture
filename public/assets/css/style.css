@@ -2004,7 +2004,7 @@ button.en-ligne:focus-visible {
 :root,
 [data-bs-theme=light] {
   --q-beige: #ead6b4;
-  --q-pastille: #fff;        /* intérieur des pastilles (son, langue, thème) et du bouton logo */
+  --q-pastille: #fbf1e1;     /* intérieur des pastilles (son, langue, thème) et du bouton logo : beige */
 }
 [data-bs-theme=dark] {
   --q-beige: #211910;
@@ -2027,7 +2027,7 @@ button.en-ligne:focus-visible {
 .controle-son:hover,
 .lien-langue:hover,
 .bouton-theme:hover {
-  background-color: color-mix(in srgb, var(--q-orange) 20%, var(--q-pastille));
+  background-color: var(--q-orange);   /* au survol : orange */
 }
 
 /* Logo Qulture = bouton Accueil, en 3D comme les pastilles : il s'enfonce au survol et au clic */
@@ -2057,7 +2057,7 @@ button.en-ligne:focus-visible {
 .navbar-brand:hover,
 .navbar-brand:focus-visible {
   --q-decalage: calc(var(--q-relief) / 2);
-  background-color: color-mix(in srgb, var(--q-orange) 20%, var(--q-pastille));
+  background-color: var(--q-orange);   /* au survol : orange */
 }
 .navbar-brand:active {
   --q-decalage: 0px;
