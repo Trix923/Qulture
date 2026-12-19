@@ -39,11 +39,6 @@ export interface Cadre {
   contenu: string;              // HTML de la page
 }
 
-// Liens du menu (l'accueil : le logo Qulture, à gauche)
-const LIENS: [Page, string, string][] = [
-  ["salon", "/salon", "nav.jouer"],
-];
-
 export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur = null, contenu }: Cadre): string {
   const autre = langue === "fr" ? "en" : "fr";
   // Pastille FR / EN : la même page, avec ?lang=... (les autres paramètres sont gardés)
@@ -51,9 +46,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   params.set("lang", autre);
   const lien_langue = url.pathname + "?" + params.toString();
   const aide_langue = autre === "en" ? "Switch to English" : "Passer en français";
-  const menu = LIENS.map(([p, href, cle]) => p === page
-    ? `<li class="nav-item"><a class="nav-link active" aria-current="page" href="${href}">${t(cle)}</a></li>`
-    : `<li class="nav-item"><a class="nav-link" href="${href}">${t(cle)}</a></li>`).join("\n          ");
   // Dans un <script>, "</" ne doit pas apparaître tel quel dans le JSON
   const textes = JSON.stringify(textes_js(langue)).replaceAll("</", "<\\/");
 
@@ -112,39 +104,18 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <!-- Lien invisible, visible au clavier (Tab) : accessibilité -->
   <a class="visually-hidden-focusable p-2" href="#contenu">${t("nav.aller_contenu")}</a>
 
-  <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
-    <div class="container">
-      <!-- Le logo sert de "Q" : le lecteur d'écran lit "Q" + "ulture" = "Qulture" -->
-      <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/" title="${t("nav.accueil")}"${page === "accueil" ? ' aria-current="page"' : ""}>
-        <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="logo" width="38" height="35">
-        <span>ulture</span>
-        <span class="visually-hidden"> – ${t("nav.accueil")}</span>
-      </a>
+  <!-- En-tête : à gauche le logo (accueil) et les réglages (son, langue, thème) ; à droite les personnes
+       en ligne, le bouton Jouer et le profil. Sur téléphone, la partie droite passe sur une deuxième ligne. -->
+  <nav class="navbar bg-body-tertiary border-bottom sticky-top">
+    <div class="container entete">
+      <div class="d-flex align-items-center gap-2 entete-gauche">
+        <!-- Le logo sert de "Q" : le lecteur d'écran lit "Q" + "ulture" = "Qulture" -->
+        <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/" title="${t("nav.accueil")}"${page === "accueil" ? ' aria-current="page"' : ""}>
+          <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="logo" width="38" height="35">
+          <span>ulture</span>
+          <span class="visually-hidden"> – ${t("nav.accueil")}</span>
+        </a>
 
-      <!-- Bouton "hamburger", visible seulement sur petit écran -->
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
-              aria-controls="menuPrincipal" aria-expanded="false" aria-label="${t("nav.ouvrir_menu")}">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="menuPrincipal">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          ${menu}
-        </ul>
-
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
-               Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
-          <div class="dropdown d-none" id="en-ligne">
-            <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
-                    data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
-              <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
-            </button>
-            <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
-                 data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
-                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
-                 data-erreur="${t("nav.en_ligne_erreur")}"></div>
-          </div>
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">
@@ -179,10 +150,31 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </span>
           </button>
 
+      </div>
+
+      <div class="d-flex align-items-center gap-2 entete-droite">
+          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
+               Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
+          <div class="dropdown d-none" id="en-ligne">
+            <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
+                    data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
+              <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
+            </button>
+            <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
+                 data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
+                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
+                 data-erreur="${t("nav.en_ligne_erreur")}"></div>
+          </div>
+          <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
+          <a class="btn btn-sm btn-primary bouton-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
+            <span>${t("nav.jouer")}</span>
+          </a>
+
           <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
                menu : Profil (statistiques), Mon compte, Se déconnecter -->
           ${joueur ? `
-          <div class="dropdown ms-2">
+          <div class="dropdown">
             <button class="btn btn-sm btn-contour bouton-profil dropdown-toggle${page === "profil" ? " active" : ""}" type="button"
                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t("nav.profil")} : ${esc(joueur.pseudo)}">
               ${avatar(joueur.photo, 24)}
@@ -199,8 +191,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
               </li>
             </ul>
           </div>` : `
-          <a class="btn btn-sm btn-primary ms-2" href="/connexion">${t("nav.connexion")}</a>`}
-        </div>
+          <a class="btn btn-sm btn-primary" href="/connexion">${t("nav.connexion")}</a>`}
       </div>
     </div>
   </nav>

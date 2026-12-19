@@ -1031,40 +1031,6 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
 }
 
-/* Liens du menu : comme les sous-titres, sans relief */
-.navbar .nav-link {
-  position: relative;
-  width: fit-content;   /* menu replié (téléphone) : le trait fait la largeur du mot, pas de l'écran */
-  font-weight: 800;
-  color: var(--q-orange);
-  text-shadow: var(--q-ombre-texte);   /* petite ombre : le texte orange se lit mieux */
-}
-
-/* Lien de la page en cours (et survol) : petit trait dessous.
-   Fait avec ::after pour pouvoir l'animer (il s'étire depuis le centre) */
-.navbar .nav-link::after {
-  content: "";
-  position: absolute;
-  left: var(--bs-navbar-nav-link-padding-x);
-  right: var(--bs-navbar-nav-link-padding-x);
-  bottom: 2px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--q-encre);
-  transform: scaleX(0);
-  transition: transform 0.15s ease;
-}
-.navbar .nav-link.active,
-.navbar .nav-link:hover,
-.navbar .nav-link:focus-visible {
-  color: var(--q-orange);
-}
-.navbar .nav-link.active::after,
-.navbar .nav-link:hover::after,
-.navbar .nav-link:focus-visible::after {
-  transform: scaleX(1);
-}
-
 /* Paragraphe d'intro : Bootstrap le met en fin (300), on l'épaissit */
 .lead { font-weight: 500; }
 
@@ -1567,6 +1533,8 @@ p.text-center.text-body-secondary {
 .progress {
   border: 2px solid var(--q-encre);
   --bs-progress-bg: #fff;
+  /* Petite tranche en bas à droite, comme les cœurs et les secondes */
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
 }
 [data-bs-theme=dark] .progress {
   --bs-progress-bg: #1e1e1e;
@@ -1933,4 +1901,78 @@ button.en-ligne:focus-visible {
 /* Photos de profil : fin contour noir (blanc cassé en sombre), comme le reste du site */
 .avatar {
   border: 2px solid var(--q-encre);
+}
+
+/* Popularité : sous le nom, combien d'œuvres sont prises ("Top 100") */
+.bouton-niveau {
+  line-height: 1.15;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+.sous-bouton {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.sous-bouton.d-none {
+  display: none !important;
+}
+
+/* Bouton "Tous" des genres et des consoles : enfoncé et plus foncé quand rien n'est coché,
+   comme une case cochée */
+.bouton-tous.active {
+  --q-decalage: 0px;
+  color: #000;
+  background-color: var(--q-orange-fonce);
+}
+.bouton-tous:disabled {
+  opacity: 0.65;
+}
+.bouton-tous.active:disabled {
+  --q-decalage: 0px;
+}
+
+/* ---------- En-tête ----------
+   À gauche : logo + son, langue, thème. À droite : en ligne, Jouer, profil. Sur un écran étroit,
+   la partie droite passe sur une deuxième ligne, alignée à droite. */
+.entete {
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+}
+.entete-gauche .navbar-brand {
+  margin-right: 0.6rem;
+}
+.entete-droite {
+  margin-left: auto;
+}
+/* Bouton Jouer : une pilule orange en 3D, avec le triangle "lecture" */
+.bouton-jouer {
+  gap: 0.4rem;
+  padding-left: 0.85rem;
+  padding-right: 1rem;
+  border-radius: 999px !important;
+}
+.bouton-jouer svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+@media (max-width: 575.98px) {
+  .entete-gauche,
+  .entete-droite {
+    gap: 0.4rem !important;
+  }
+  .entete-gauche .navbar-brand {
+    margin-right: 0.2rem;
+  }
+}
+
+/* Années (période) : toute la case en orange, comme les boutons */
+.champ-nombre input,
+.champ-nombre input:focus,
+.champ-nombre input:disabled {
+  background-color: var(--q-orange);
+  color: #000;
+  font-weight: 800;
 }

@@ -1,7 +1,7 @@
 // Réglages d'une partie, dans la salle d'attente d'un salon : catégorie (films et séries, jeux, animés),
 // popularité, période, genres. L'hôte les change, assets/js/reglages.js et salon.js les envoient au salon.
 
-import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
+import { CATEGORIES, CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
 import { CHOIX_DUREES, CHOIX_MANCHES, CHOIX_VIES, NB_MANCHES, T_TOTAL, VIES } from "../salon/regles";
 import { NIVEAUX } from "../tirage";
@@ -28,13 +28,27 @@ const choix_partie = (nom: string, valeurs: number[], defaut: number, texte: (v:
           <input type="radio" class="btn-check" name="${nom}" id="${nom}-${v}" value="${v}"${v === defaut ? " checked" : ""}>
           <label class="btn btn-sm btn-contour" for="${nom}-${v}">${texte(v)}</label>`).join("");
 
+// Nombre d'œuvres de chaque catégorie (pour le bouton "Tout" de la popularité)
+const TAILLES = Object.fromEntries(CATEGORIES.map((c, i) => [c, INDEX.categorie.filter((x) => x === i).length]));
+const TOPS: Record<string, number> = { grand_public: 100, connu: 250, varie: 500 };
+
+// Bouton "Tous" d'un groupe de cases (genres, consoles) : enfoncé quand aucune case n'est cochée,
+// un clic décoche tout (géré par assets/js/reglages.js)
+const bouton_tous = (texte: string, desactive: string) => `
+          <button type="button" class="btn btn-sm btn-contour bouton-tous" aria-pressed="true"${desactive}>${texte}</button>`;
+
 // Les 5 étapes des réglages (catégorie, popularité, période, genres, déroulement de la partie)
 export function champs_reglages(t: Traduire): string {
+  // Chaque bouton de popularité dit combien d'œuvres il prend ("Top 100" ; "Tout" : le nombre de la catégorie)
+  const sous_niveau = (cle: string) => cle in TOPS
+    ? `<span class="sous-bouton">${t("niveau.top").replace("{n}", String(TOPS[cle]))}</span>`
+    : CATEGORIES_PRESENTES.map((type) =>
+        `<span class="sous-bouton${cache_si(type)}" data-pour="${type}">${t("niveau.toutes").replace("{n}", String(TAILLES[type]))}</span>`).join("");
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
                  value="${cle}"${cle === "grand_public" ? " checked" : ""}>
-          <label class="btn btn-contour" for="niveau-${cle}" title="${esc(t(`niveau.${cle}.description`))}">
-            ${t("niveau." + cle)}
+          <label class="btn btn-contour bouton-niveau" for="niveau-${cle}">
+            <span class="d-block">${t("niveau." + cle)}</span>${sous_niveau(cle)}
           </label>`).join("");
 
   const periodes = CATEGORIES_PRESENTES.map((type) => {
@@ -62,15 +76,14 @@ export function champs_reglages(t: Traduire): string {
     // Jeux : filtre par famille de consoles (seulement si les données en ont)
     const consoles = type === "jeu" && INDEX.plateformes.length > 0 ? `
         <div class="mb-4${cache_si(type)}" data-pour="${type}">
-          <h3 class="h6 fw-bold mb-1">${t("salon.consoles")}</h3>
-          <p class="small text-body-secondary mb-3">${t("salon.consoles_aide")}</p>
-          <div class="d-flex flex-wrap gap-2">${INDEX.plateformes.map((p) => `
+          <h3 class="h6 fw-bold mb-3">${t("salon.consoles")}</h3>
+          <div class="d-flex flex-wrap gap-2 groupe-tous">${bouton_tous(t("salon.toutes_consoles"), desactive_si(type))}${INDEX.plateformes.map((p) => `
             <input type="checkbox" class="btn-check" name="plateformes[]" id="plateforme-${p}" value="${p}"${desactive_si(type)}>
-            <label class="btn btn-sm btn-contour" for="plateforme-${p}">${t("plateforme." + p)}</label>`).join("")}
+            <label class="btn btn-sm btn-contour" for="plateforme-${p}" title="${esc(t("salon.consoles_aide"))}">${t("plateforme." + p)}</label>`).join("")}
           </div>
         </div>` : "";
     return `
-        <div class="d-flex flex-wrap gap-2 mb-4${cache_si(type)}" data-pour="${type}">${boutons}
+        <div class="d-flex flex-wrap gap-2 mb-4 groupe-tous${cache_si(type)}" data-pour="${type}">${bouton_tous(t("mode.tous_genres"), desactive_si(type))}${boutons}
         </div>${consoles}`;
   }).join("");
 
@@ -84,8 +97,6 @@ export function champs_reglages(t: Traduire): string {
           </label>
         </div>`;
 
-  const descriptions = Object.fromEntries(NIVEAUX.map((cle) => [cle, t(`niveau.${cle}.description`)]));
-
   return `
       <!-- 1. Catégorie : films, séries, jeux ou animés -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_type")}</h2>
@@ -94,10 +105,8 @@ export function champs_reglages(t: Traduire): string {
 
       <!-- 2. Popularité -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_popularite")}</h2>
-      <div class="d-flex flex-wrap gap-2 mb-2">${niveaux}
+      <div class="d-flex flex-wrap gap-2 mb-4">${niveaux}
       </div>
-      <!-- Description du niveau choisi, écrite par mode.js (descriptions de tous les niveaux dans data-descriptions) -->
-      <p class="small text-body-secondary mb-4 niveau-description" data-descriptions="${esc(JSON.stringify(descriptions))}"></p>
 
       <!-- 3. Période -->
       <h2 class="h5 fw-bold mb-3">${t("mode.etape_periode")}</h2>
@@ -105,8 +114,7 @@ export function champs_reglages(t: Traduire): string {
       </div>
 
       <!-- 4. Genres -->
-      <h2 class="h5 fw-bold mb-1">${t("mode.etape_genres")}</h2>
-      <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}
+      <h2 class="h5 fw-bold mb-3">${t("mode.etape_genres")}</h2>${genres}
 
       <!-- 5. Déroulement : nombre de manches, durée d'une manche, vies -->
       <h2 class="h5 fw-bold mb-3">${t("salon.etape_partie")}</h2>

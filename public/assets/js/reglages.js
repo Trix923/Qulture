@@ -16,21 +16,28 @@ const QultureReglages = (function () {
         });
     }
 
-    // Description du niveau de popularité choisi (descriptions de tous les niveaux données par le serveur)
-    function majDescription(form) {
-        const zone = form.querySelector(".niveau-description");
-        const niveau = form.querySelector("input[name=niveau]:checked");
-        if (zone && niveau) zone.textContent = JSON.parse(zone.dataset.descriptions)[niveau.value];
+    // Boutons "Tous" (genres, consoles) : enfoncés quand aucune case de leur groupe n'est cochée
+    function majTous(form) {
+        form.querySelectorAll(".bouton-tous").forEach(function (bouton) {
+            const aucun = !bouton.closest(".groupe-tous").querySelector("input:checked");
+            bouton.classList.toggle("active", aucun);
+            bouton.setAttribute("aria-pressed", aucun ? "true" : "false");
+        });
     }
 
     function maj(form) {
         majReglages(form);
-        majDescription(form);
+        majTous(form);
     }
 
     document.querySelectorAll(".form-reglages").forEach(function (form) {
-        form.querySelectorAll("input[name=type], input[name=niveau]").forEach(function (bouton) {
-            bouton.addEventListener("change", function () { maj(form); });
+        form.addEventListener("change", function () { maj(form); });
+        // "Tous" : décoche toutes les cases du groupe (le formulaire est prévenu, pour envoyer les réglages)
+        form.querySelectorAll(".bouton-tous").forEach(function (bouton) {
+            bouton.addEventListener("click", function () {
+                bouton.closest(".groupe-tous").querySelectorAll("input:checked").forEach(function (c) { c.checked = false; });
+                bouton.dispatchEvent(new Event("change", { bubbles: true }));
+            });
         });
         maj(form);
     });
