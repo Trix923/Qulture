@@ -42,7 +42,6 @@ export interface Cadre {
 const LIENS: [Page, string, string][] = [
   ["accueil", "/", "nav.accueil"],
   ["salon", "/salon", "nav.jouer"],
-  ["faq", "/faq", "nav.faq"],
 ];
 
 export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur = null, contenu }: Cadre): string {
@@ -183,13 +182,15 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
 ${contenu}
   </main>
 
-  <!-- Pied de page : une seule ligne. Les crédits des données (obligatoires : conditions d'utilisation
+  <!-- Pied de page : une seule ligne (avec le lien vers la FAQ). Les crédits des données (obligatoires : conditions d'utilisation
        de TMDB, IGDB, MyAnimeList et Wikidata) sont repliés et s'ouvrent avec le lien "Crédits". -->
   <footer class="pied border-top py-3 mt-5">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary">
       <span class="d-inline-flex align-items-center gap-2">
         <img src="${v("img/Logo_qulture.svg")}" alt="" width="22" height="20">
         <span>&copy; 2026 Qulture</span>
+        <span aria-hidden="true">·</span>
+        <a href="/faq"${page === "faq" ? ' aria-current="page"' : ""}>${t("nav.faq")}</a>
       </span>
       <div class="d-flex gap-3">
         <a href="#credits" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="credits" class="d-inline-flex align-items-center gap-1 text-decoration-none"><img src="${v("img/credits.png")}" alt="" width="20" height="20"><span class="text-decoration-underline">${t("pied.credits")}</span></a>
