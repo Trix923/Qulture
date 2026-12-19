@@ -2296,3 +2296,25 @@ button.en-ligne:focus-visible {
     background-color: var(--q-pastille);
   }
 }
+
+/* Ligne d'un joueur (classements) : compacte, tout sur une ligne — numéro, photo, pseudo, puis ce qu'il
+   fait dans la manche (« cherche… », « trouvé en 4,2 s »), et son score calé à droite. Ses mauvaises
+   réponses, s'il y en a, passent sur une 2e ligne sous le pseudo. */
+.liste-joueurs .list-group-item {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  row-gap: 0.2rem;
+}
+.liste-joueurs .joueur-statut {
+  flex-basis: auto;
+  padding-left: 0;
+  min-width: 0;
+}
+.liste-joueurs .joueur-ratees {
+  order: 10;
+  padding-left: calc(32px + 0.5rem);
+  margin-top: 0;
+}
+.liste-joueurs.list-group-numbered .joueur-ratees {
+  padding-left: calc(32px + 1.5rem + 0.5rem);   /* sous le pseudo : après le numéro et la photo */
+}
