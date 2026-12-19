@@ -1,20 +1,33 @@
-// Règles d'une partie multijoueur (un « salon »), sans rien de propre à Cloudflare : ce fichier ne fait que
+// Règles d'une partie (un « salon » : seul ou jusqu'à 8 joueurs), sans rien de propre à Cloudflare : ce fichier ne fait que
 // transformer l'état du salon. Le Durable Object (objet.ts) le garde, reçoit les messages des joueurs et
 // envoie à chacun sa vue de l'état. Tout est testé dans test/salon.test.ts.
 //
 // Déroulement :
 //   attente  : les joueurs arrivent avec le code du salon ; le créateur (l'hôte) choisit les réglages et lance.
 //   manche   : même image pour tous (départ après un compte à rebours) ; chacun peut trouver et marque selon
-//              sa vitesse, comme en solo (3 vies par manche). La manche finit quand tous les joueurs connectés
+//              sa vitesse (3 vies par manche). La manche finit quand tous les joueurs connectés
 //              ont trouvé ou perdu leurs vies, ou quand le temps est écoulé.
 //   resultat : la réponse et les points de la manche, quelques secondes (l'hôte peut passer), puis la suivante.
 //   fin      : classement après les 10 manches ; l'hôte peut relancer une partie avec les mêmes joueurs.
 
 import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
-import { NB_MANCHES, T_TOTAL, VIES, points } from "../partie";
 import { lire_reglages, texte_filtres, tirer_oeuvre } from "../tirage";
 import { verifier_reponse } from "../validation/catalogue";
 
+// ---------- Règles d'une manche ----------
+export const NB_MANCHES = 10;        // une partie = 10 œuvres à deviner
+export const T_TOTAL = 30;           // durée d'une manche, en secondes (même valeur que T_TOTAL dans manche.js)
+export const VIES = 3;               // mauvaises réponses permises par manche
+const GRACE = 2.5;                   // les 2,5 premières secondes ne font pas baisser les points
+
+// Points d'une bonne réponse au temps t (en s) : 1000 jusqu'à 2,5 s, puis baisse linéaire jusqu'à 1 point à
+// 30 s (même formule que manche.js, qui anime le score)
+export function points(t: number): number {
+  const avancement = Math.min(Math.max(0, t - GRACE) / (T_TOTAL - GRACE), 1);
+  return Math.max(1, Math.round(1000 - 999 * avancement));
+}
+
+// ---------- Salon ----------
 export const MAX_JOUEURS = 8;
 export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque manche (le temps de charger l'image)
 export const PAUSE_RESULTAT = 8_000;         // affichage de la réponse avant la manche suivante
@@ -56,7 +69,7 @@ export interface EtatSalon {
   phase: Phase;
   hote: string | null;    // identifiant public de l'hôte
   joueurs: Joueur[];
-  filtres: string;        // réglages, comme dans l'adresse de /jeu ("type=film&niveau=connu&...")
+  filtres: string;        // réglages, au format d'une adresse ("type=film&niveau=connu&genres[]=3")
   manches: MancheSalon[];
   echeance: number | null;   // prochaine étape automatique (fin de manche, manche suivante)
   controle: number | null;   // revérifier si tout le monde a fini (après le départ d'un joueur)
@@ -156,7 +169,7 @@ export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
   if (etat.phase === "manche") etat.controle = maintenant + RETOUR;
 }
 
-// L'hôte change les réglages pendant l'attente (même format que l'adresse de /jeu, vérifié par lire_reglages)
+// L'hôte change les réglages pendant l'attente (vérifiés par lire_reglages)
 export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string): Resultat {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
   if (etat.phase !== "attente" && etat.phase !== "fin") return { ok: false, erreur: "phase" };

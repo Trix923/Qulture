@@ -460,96 +460,10 @@ body::before {
   .sortie, .entree { animation: none; }
 }
 
-/* ---------- Écran de fin de partie ---------- */
-
-.recap-numero {
-  flex-shrink: 0;
-  width: 2rem;
-  text-align: center;
-  font-weight: 700;
-  color: var(--bs-secondary-color);
-}
-.recap-image {
-  flex-shrink: 0;
-  width: 3rem;
-  aspect-ratio: 2 / 3;   /* format affiche */
-  object-fit: cover;
-  border-radius: var(--bs-border-radius);
-  background-color: var(--bs-secondary-bg);
-}
-.min-w-0 {
-  min-width: 0;   /* permet à text-truncate de couper les titres trop longs */
-}
-/* Points de la manche : pastille dont la couleur dépend du score (calculée par le serveur, src/pages/fin.ts) */
-.recap-points {
-  flex-shrink: 0;
-  min-width: 4rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--bs-border-radius-pill);
-  text-align: center;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  /* effet de bord : reflet clair en haut, ombre en bas */
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.12);
-}
-/* Score parfait (1000) : pastille arc-en-ciel */
-.recap-points-parfait {
-  background: linear-gradient(110deg, #FF6B6B, #FFA94D, #FFD93D, #69DB7C, #4DABF7, #B197FC);
-  color: #111;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.75), 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-/* Ligne cliquable du récapitulatif (un <button> qui ressemble à une simple ligne) */
-.recap-ligne {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  border-radius: var(--bs-border-radius);
-}
-.recap-ligne:hover {
-  background-color: rgba(234, 137, 9, 0.08);
-}
-.recap-ligne:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.5);
-}
-/* Petite flèche qui pivote quand le détail est ouvert */
-.recap-fleche {
-  flex-shrink: 0;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-right: 2px solid var(--bs-secondary-color);
-  border-bottom: 2px solid var(--bs-secondary-color);
-  transform: rotate(45deg);
-  transition: transform 0.2s ease;
-}
-.recap-ligne:not(.collapsed) .recap-fleche {
-  transform: rotate(-135deg);
-}
-.recap-detail {
-  padding-left: 3.25rem !important;   /* aligné avec le titre, sous le numéro */
-}
-
-/* Barre "Rejouer" : "sticky" = elle reste collée en bas de l'écran pendant qu'on fait défiler
-   la liste, puis reprend sa place normale à la fin de la page, AU-DESSUS du pied de page */
-.barre-rejouer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1020;
-  border-top: 1px solid var(--bs-border-color);
-  background-color: rgba(var(--bs-body-bg-rgb), 0.85);
-  backdrop-filter: blur(8px);   /* floute ce qui passe derrière */
-}
-
-/* ---------- Page Mode ---------- */
-
-.mode {
-  max-width: 48rem;
-}
+/* ---------- Réglages d'une partie (salle d'attente d'un salon) ---------- */
 
 /* Grandes cartes "Films" / "Jeux vidéo" / "Animés" : le bouton radio est caché (btn-check) et la carte
-   (label) est un bouton orange en 3D comme les autres (classes "btn btn-contour", src/pages/mode.ts).
+   (label) est un bouton orange en 3D comme les autres (classes "btn btn-contour", src/pages/reglages.ts).
    Choisie, elle reste enfoncée et un peu plus foncée (voir "Boutons à cocher" ci-dessous). */
 .carte-choix {
   display: block;

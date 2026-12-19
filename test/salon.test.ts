@@ -1,9 +1,8 @@
-// Règles du multijoueur (src/salon/regles.ts), sans Cloudflare : l'état du salon est un simple objet.
+// Règles d'une partie dans un salon (src/salon/regles.ts), sans Cloudflare : l'état du salon est un simple objet.
 import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
-import { NB_MANCHES, T_TOTAL, VIES } from "../src/partie";
 import {
-  DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
   lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
 } from "../src/salon/regles";
 
@@ -16,6 +15,17 @@ function salon_avec(n: number, t = 0) {
   for (let i = 1; i <= n; i++) expect(arriver(etat, jeton(i), "Joueur " + i, t).ok).toBe(true);
   return etat;
 }
+
+describe("points", () => {
+  it("1000 points pendant les 2,5 premières secondes, puis de moins en moins, jamais moins de 1", () => {
+    expect(points(0)).toBe(1000);
+    expect(points(2.5)).toBe(1000);
+    expect(points(16.25)).toBe(501);
+    expect(points(30)).toBe(1);
+    expect(points(45)).toBe(1);
+    for (let t = 0; t < 30; t += 0.5) expect(points(t + 0.5)).toBeLessThanOrEqual(points(t));
+  });
+});
 
 describe("arrivée des joueurs", () => {
   it("le premier arrivé est l'hôte", () => {

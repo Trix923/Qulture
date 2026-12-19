@@ -16,7 +16,7 @@ export function esc(texte: string | number | null | undefined): string {
 // et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
 
-export type Page = "accueil" | "mode" | "salon" | "faq" | "profil" | null;
+export type Page = "accueil" | "salon" | "faq" | "profil" | null;
 
 export interface Cadre {
   t: Traduire;
@@ -32,8 +32,7 @@ export interface Cadre {
 
 const LIENS: [Page, string, string][] = [
   ["accueil", "/", "nav.accueil"],
-  ["mode", "/mode", "nav.jouer"],
-  ["salon", "/salon", "nav.multijoueur"],
+  ["salon", "/salon", "nav.jouer"],
   ["faq", "/faq", "nav.faq"],
   ["profil", "/profil", "nav.profil"],
 ];
@@ -114,8 +113,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
         <div class="d-flex flex-wrap align-items-center gap-2">
           <!-- Compte : pseudo du joueur connecté (vers Mon compte), sinon bouton de connexion -->
           ${joueur
-            ? `<a class="btn btn-sm btn-contour lien-compte" href="/compte" title="${t("nav.mon_compte")}">${esc(joueur.pseudo)}</a>`
-            : `<a class="btn btn-sm btn-primary" href="/connexion">${t("nav.connexion")}</a>`}
+            ? `<a class="btn btn-sm btn-contour lien-compte me-2" href="/compte" title="${t("nav.mon_compte")}">${esc(joueur.pseudo)}</a>`
+            : `<a class="btn btn-sm btn-primary me-2" href="/connexion">${t("nav.connexion")}</a>`}
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">

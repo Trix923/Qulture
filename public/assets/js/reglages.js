@@ -1,9 +1,9 @@
-// Réglages d'une partie (page Mode, et salle d'attente du multijoueur) : n'affiche que les réglages de la
+// Réglages d'une partie, dans la salle d'attente d'un salon : n'affiche que les réglages de la
 // catégorie choisie (films et séries, jeux ou animés). Les réglages cachés sont aussi DÉSACTIVÉS : un champ
 // désactivé n'est pas envoyé avec le formulaire, donc la partie ne reçoit que les genres et années du bon type.
-// QultureMode.maj(formulaire) refait l'affichage (après que salon.js a changé les choix).
+// QultureReglages.maj(formulaire) refait l'affichage (après que salon.js a changé les choix).
 
-const QultureMode = (function () {
+const QultureReglages = (function () {
     function majReglages(form) {
         const choisi = form.querySelector("input[name=type]:checked");
         if (!choisi) return;

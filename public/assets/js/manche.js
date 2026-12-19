@@ -1,4 +1,4 @@
-// Qulture : ce que la partie solo (jeu.js) et le multijoueur (salon.js) ont en commun pendant une manche :
+// Qulture : une manche à l'écran (utilisé par salon.js) :
 //   QultureManche.pixels(canvas)       dépixellisation progressive de l'image
 //   QultureManche.chrono(barre, timer) barre de temps et secondes restantes
 //   QultureManche.briser_coeur(pos)    animation d'une vie perdue
@@ -355,14 +355,18 @@ const QultureManche = (function () {
     //  1. le "+X" vert arrive à côté du score (transition CSS, classe "arrive")
     //  2. puis le score affiché monte de l'ancien au nouveau total en DUREE_COMPTEUR secondes
     //  3. puis le "+X" s'efface (classe "arrive" retirée -> retour à opacity 0)
+    // Renvoie une fonction qui arrête l'animation (nouvelle manche avant la fin du compteur)
     function animer_gain(affichage_score, affichage_gain, ancien, gain) {
+        let arretee = false;
         affichage_gain.textContent = "+" + gain;
         affichage_gain.classList.toggle("parfait", gain === PTS_MAX);   // "+1000" en arc-en-ciel
         affichage_gain.classList.add("arrive");
 
         setTimeout(function () {   // on attend que le "+X" soit arrivé (0.4 s, voir style.css)
+            if (arretee) return;
             const debut = performance.now();
             function compter(maintenant) {
+                if (arretee) return;
                 const a = Math.min((maintenant - debut) / 1000 / DUREE_COMPTEUR, 1);
                 const doux = 1 - Math.pow(1 - a, 3);   // rapide au début, ralentit à la fin
                 affichage_score.textContent = Math.round(ancien + gain * doux);
@@ -376,6 +380,11 @@ const QultureManche = (function () {
             }
             requestAnimationFrame(compter);
         }, 400);
+
+        return function () {
+            arretee = true;
+            affichage_gain.classList.remove("arrive");
+        };
     }
 
     return {

@@ -5,7 +5,7 @@ import { esc } from "./layout";
 
 export function page_faq(t: Traduire, langue: Langue): string {
   // En anglais, les résumés ne sont pas traduits : la dernière question n'a pas lieu d'être
-  const ordre: (number | string)[] = [1, 2, 3, 4, 5, 6, "multi", 7, 8, 9, 10, 11, 12, ...(langue === "fr" ? [13] : [])];
+  const ordre: (number | string)[] = [1, 2, "multi", 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...(langue === "fr" ? [13] : [])];
   const questions = ordre.map((n) => `
           <div class="accordion-item">
             <h2 class="accordion-header">

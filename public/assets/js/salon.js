@@ -1,9 +1,9 @@
-// Qulture : un salon multijoueur (page /salon/CODE).
+// Qulture : un salon (page /salon/CODE) : une partie, seul ou jusqu'à 8 joueurs.
 //
 // La page garde une connexion WebSocket avec le salon (src/salon/objet.ts). À chaque changement, le serveur
 // envoie l'état du salon vu par ce joueur ({type: "etat"}) ; ce script affiche l'écran qui correspond :
 //   attente   salle d'attente (joueurs, réglages choisis par l'hôte, bouton "Lancer")
-//   manche    l'image qui se dépixellise (même moteur que le solo : manche.js), vies, réponses
+//   manche    l'image qui se dépixellise (manche.js), vies, réponses
 //   resultat  la réponse, le classement de la manche, puis la manche suivante
 //   fin       le classement final et les œuvres de la partie
 // Le temps de la manche vient du serveur (heure de départ "debut") : tout le monde voit la même image au
@@ -191,7 +191,7 @@
                 c.checked = ce_type && p.getAll("genres[]").indexOf(c.value) !== -1;
             });
         });
-        if (typeof QultureMode !== "undefined") QultureMode.maj(form_salon);
+        if (typeof QultureReglages !== "undefined") QultureReglages.maj(form_salon);
     }
 
     // L'hôte change un réglage : envoyé au serveur (qui le transmet aux autres) un instant après
@@ -255,7 +255,7 @@
     let mon_tour_fini = false;  // j'ai trouvé ou perdu mes vies : j'attends les autres
     let resultat_affiche = false;
     let vies = VIES;
-    let animation_score = false;
+    let arreter_gain = null;    // arrête l'animation du score en cours (voir QultureManche.animer_gain)
 
     function afficher_vies() {
         zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies));
@@ -282,13 +282,16 @@
         if (etat.numero !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
         const j = moi();
-        if (j && !animation_score) texte(affichage_score, j.score);
+        if (j && !arreter_gain) texte(affichage_score, j.score);
         if (etat.phase === "resultat") afficher_resultat();
         else if (etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
     }
 
     function nouvelle_manche() {
         arreter_manche();
+        // Score de départ : celui du serveur (0 au début d'une partie), sans l'animation d'avant
+        if (arreter_gain) { arreter_gain(); arreter_gain = null; }
+        if (moi()) texte(affichage_score, moi().score);
         manche_affichee = etat.numero;
         image_prete = false;
         image_nette = false;
@@ -392,9 +395,9 @@
             titre_manche.textContent = T("jeu.bien_joue");
             texte(sous_titre, T("jeu.trouve_en", { temps: String(v.temps).replace(".", T("decimal")) }) + " " + T("salon.attente_autres"));
             const ancien = parseInt(affichage_score.textContent, 10) || 0;
-            animation_score = true;
-            QultureManche.animer_gain(affichage_score, affichage_gain, ancien, v.points);
-            setTimeout(function () { animation_score = false; }, 2000);
+            const arreter = QultureManche.animer_gain(affichage_score, affichage_gain, ancien, v.points);
+            arreter_gain = arreter;
+            setTimeout(function () { if (arreter_gain === arreter) arreter_gain = null; }, 2000);
             if (v.points === QultureManche.PTS_MAX && typeof lancer_confettis === "function") lancer_confettis();
         } else {
             const coeur = zone_vies.lastElementChild;

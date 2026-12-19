@@ -1,5 +1,5 @@
-// Page Mode : catégorie (films, séries, jeux, animés), popularité, période, genres.
-// Le formulaire envoie ses réglages à /jeu dans l'adresse (GET) : /jeu?type=film&niveau=connu&...
+// Réglages d'une partie, dans la salle d'attente d'un salon : catégorie (films et séries, jeux, animés),
+// popularité, période, genres. L'hôte les change, assets/js/reglages.js et salon.js les envoient au salon.
 
 import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
@@ -22,7 +22,7 @@ export const nom_genre = (t: Traduire, id: number) => {
 const cache_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " d-none");
 const desactive_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " disabled");
 
-// Les 4 étapes des réglages (catégorie, popularité, période, genres) : page Mode et salle d'attente multijoueur
+// Les 4 étapes des réglages (catégorie, popularité, période, genres)
 export function champs_reglages(t: Traduire): string {
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
@@ -91,26 +91,4 @@ export function champs_reglages(t: Traduire): string {
       <!-- 4. Genres -->
       <h2 class="h5 fw-bold mb-1">${t("mode.etape_genres")}</h2>
       <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}`;
-}
-
-export function page_mode(t: Traduire): string {
-  return `
-<section class="hero py-5">
-  <div class="container mode">
-    <div class="text-center mb-4">
-      <h1 class="display-6 fw-bold mb-2">${t("mode.titre")}</h1>
-      <p class="text-body-secondary mb-2">${t("mode.sous_titre")}</p>
-      <a href="/salon" class="small">${t("mode.multijoueur")}</a>
-    </div>
-
-    <form action="/jeu" method="get" id="form-mode" class="form-reglages">
-      <input type="hidden" name="nouvelle" value="1">
-${champs_reglages(t)}
-
-      <button type="submit" class="btn btn-primary btn-lg w-100 btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("mode.lancer")}</button>
-    </form>
-  </div>
-</section>
-
-`;
 }

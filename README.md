@@ -4,7 +4,7 @@ A web quiz where movie, TV series, video game and anime covers slowly depixelate
 
 - Movies and TV series (TMDB), video games, anime (MyAnimeList): the most popular of each, by level
 - 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round
-- Multiplayer: create a room, share its link or 4-letter code, up to 8 players guess the same images live
+- Every game is played in a room: alone, or share its link or 4-letter code and up to 8 players guess the same images live
 - Player accounts (email and password, or Google / Discord / Twitch): stats follow the player on every device
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones
@@ -17,29 +17,26 @@ The site runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/
 
 ```
 public/            static files, served directly by Cloudflare
-  assets/          CSS, JavaScript (manche.js: depixelation shared by jeu.js and salon.js), images, sounds, Bootstrap
+  assets/          CSS, JavaScript (salon.js: the room; manche.js: depixelation, timer, hearts), images, sounds, Bootstrap
   _d/              details of the works (generated, read by the server only)
 src/               the server (TypeScript, Hono framework)
-  index.ts         entry point: security headers, solo game pages
-  api.ts           solo game API (start of a round, answer check, result, image)
-  partie.ts        solo game in progress (encrypted cookie) and its rules: timing, points, end of rounds
+  index.ts         entry point: security headers, simple pages
   tirage.ts        game settings and random draw of the works
   validation/      answer checking (typos, acronyms, numbered titles...)
-  salon/           multiplayer: room rules (regles.ts), the Durable Object of a room (objet.ts), routes
+  salon/           games: rules (regles.ts: rounds, points), the Durable Object of a room (objet.ts), routes
   comptes/         accounts: rules and storage (logique.ts, objet.ts), sessions, Google / Discord / Twitch login, routes
   pages/           HTML of each page
   i18n/            texts in French and English
 data/              the works (.csv.gz) and the Python scripts that built them
 scripts/           build-data.ts: turns data/ into what the server uses
-test/              tests (answer checking, solo and multiplayer rules, accounts)
+test/              tests (answer checking, game rules, accounts)
 ```
 
 - **Answers are checked by the server**, against every work of the category: an answer must point to the
   work to guess and to no other one. The titles are never in the page, and the image goes through the
   server so its address does not give the title away.
 - **Points are computed by the server** from the time it measured, so they cannot be faked from the browser.
-  Reloading the page resumes the round where it was (same timer, same lives).
-- **The game in progress lives in a cookie** encrypted with AES-GCM.
+  Reloading the page or losing the connection gives the player their place back (same round, score, lives).
 - **Accounts** are needed to play. They live in one Durable Object with its SQLite database: passwords hashed
   with PBKDF2 (100,000 iterations), sessions stored as SHA-256 hashes of a random token kept in an HttpOnly
   cookie, login blocked for 15 minutes after 10 wrong passwords, forms only accepted from the site itself.
@@ -47,8 +44,8 @@ test/              tests (answer checking, solo and multiplayer rules, accounts)
   forgotten password can't be reset.
 - **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
   per-page nonce), and images only come from the site and the three data sources.
-- **Player stats** (Profile page) are recorded by the server on the account, for solo and multiplayer games.
-- **Multiplayer rooms** are [Durable Objects](https://developers.cloudflare.com/durable-objects/) (one small
+- **Player stats** (Profile page) are recorded by the server on the account.
+- **Rooms** are [Durable Objects](https://developers.cloudflare.com/durable-objects/) (one small
   instance per room code, free plan): they keep the room state and the players' WebSocket connections, run the
   rounds on the server clock (everyone sees the same image at the same time), check the answers and count the
   points. Connections use hibernation, so an idle room costs nothing; an empty room is deleted after an hour.
@@ -59,7 +56,7 @@ Requirements: [Node.js](https://nodejs.org) 22.19 or later.
 
 ```bash
 npm install
-# Secret key of the game cookie, in a .dev.vars file (not in Git). macOS / Linux:
+# Secret key (signs the login cookies), in a .dev.vars file (not in Git). macOS / Linux:
 echo "SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" > .dev.vars
 # Windows (PowerShell):
 "SECRET=" + [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N") | Out-File -Encoding ascii .dev.vars
@@ -72,7 +69,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | runs the tests (answer verdicts that must not change, game rules, multiplayer rules) |
+| `npm test` | runs the tests (answer verdicts that must not change, game rules, accounts) |
 | `npm run typecheck` | checks the TypeScript types |
 | `npm run build:data` | rebuilds `src/generated/` and `public/_d/` from `data/*.csv.gz` |
 
@@ -86,7 +83,7 @@ then deployment to Cloudflare. It needs three secrets in the GitHub repository
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | [dash.cloudflare.com](https://dash.cloudflare.com) > Workers & Pages: "Account ID" on the right |
 | `CLOUDFLARE_API_TOKEN` | My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
-| `QULTURE_SECRET` | any long random text (key of the game cookie) |
+| `QULTURE_SECRET` | any long random text (signs the login cookies) |
 
 Optional, for "Continue with Google / Discord / Twitch" (a service without keys is simply not offered):
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`,
@@ -107,7 +104,7 @@ The site is then at `https://qulture.<your-subdomain>.workers.dev`.
 To deploy by hand instead: `npx wrangler login`, then `npm run deploy`, and once `npx wrangler secret put SECRET`.
 
 Free plan limits: 100,000 requests per day for the server (a full game uses about 60), static files unlimited;
-Durable Objects (multiplayer): 100,000 requests per day, a WebSocket message counting as 1/20 of a request.
+Durable Objects (rooms and accounts): 100,000 requests per day, a WebSocket message counting as 1/20 of a request.
 
 ## Credits
 

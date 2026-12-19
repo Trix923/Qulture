@@ -1,4 +1,4 @@
-// Page Profil : les statistiques du compte (parties solo et multijoueur), enregistrées par le serveur
+// Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
 import type { Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
@@ -25,7 +25,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats): string {
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
       <p class="text-body-secondary mb-4">${t("profil.vide_texte")}</p>
-      <a href="/mode" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>
+      <a href="/salon" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>
     </div>
   </div>
 </div>`;
@@ -53,11 +53,10 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats): string {
   }).join("");
 
   const lignes = s.historique.length === 0
-    ? `<tr><td colspan="4" class="text-body-secondary">${t("js.profil.aucune_partie")}</td></tr>`
+    ? `<tr><td colspan="3" class="text-body-secondary">${t("js.profil.aucune_partie")}</td></tr>`
     : s.historique.map((p) => `
               <tr>
                 <td>${date.format(new Date(p.quand))}</td>
-                <td>${t(p.multi ? "profil.multi" : "profil.solo")}</td>
                 <td>${p.score}</td>
                 <td>${p.trouvees} / ${p.manches}</td>
               </tr>`).join("");
@@ -90,7 +89,6 @@ ${barres}
           <thead>
             <tr>
               <th scope="col">${t("profil.date")}</th>
-              <th scope="col">${t("profil.mode")}</th>
               <th scope="col">${t("profil.score")}</th>
               <th scope="col">${t("profil.images_trouvees")}</th>
             </tr>

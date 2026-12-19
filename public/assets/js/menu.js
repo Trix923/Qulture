@@ -1,7 +1,7 @@
 // Menu "hamburger" (petit écran) : il se referme quand on clique en dehors
 // de la barre de navigation, ou quand on appuie sur la touche Échap.
 // Tout est dans une fonction pour ne pas créer de variables globales
-// (sinon "barre" entrerait en conflit avec celle de assets/js/jeu.js).
+// (pour ne pas entrer en conflit avec les noms des autres scripts de la page).
 
 (function () {
   const menu = document.getElementById("menuPrincipal");

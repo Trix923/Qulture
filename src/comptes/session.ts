@@ -63,18 +63,18 @@ export function maj_session(c: Ctx, joueur: Joueur) {
   if (jeton) cache.set(jeton, { joueur, jusqua: Date.now() + CACHE_MS });
 }
 
-// Adresse de retour après connexion : seulement une page de ce site ("/mode", jamais "//autre-site.com")
+// Adresse de retour après connexion : seulement une page de ce site ("/salon", jamais "//autre-site.com")
 export function retour_sur(brut: string | undefined | null): string {
-  return brut && brut.startsWith("/") && !brut.startsWith("//") && !brut.startsWith("/\\") ? brut : "/mode";
+  return brut && brut.startsWith("/") && !brut.startsWith("//") && !brut.startsWith("/\\") ? brut : "/salon";
 }
 
 // Pages et API réservées aux joueurs connectés
-const RESERVEES = [/^\/mode$/, /^\/jeu$/, /^\/fin$/, /^\/profil/, /^\/compte/, /^\/salon/, /^\/api\//];
+const RESERVEES = [/^\/profil/, /^\/compte/, /^\/salon/];
 
 export const exiger_compte: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (c, next) => {
   const chemin = c.req.path;
   if (c.get("joueur") || !RESERVEES.some((r) => r.test(chemin))) return next();
-  if (chemin.startsWith("/api/") || chemin.endsWith("/ws") || chemin.endsWith("/image")) {
+  if (chemin.endsWith("/ws") || chemin.endsWith("/image")) {
     return c.json({ ok: false, erreur: "connexion" }, 401);
   }
   const url = new URL(c.req.url);

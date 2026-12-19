@@ -26,3 +26,11 @@ export function texte_autres_titres(t: Traduire, titres: string[]): string {
   const cites = titres.map((titre) => t("jeu.titre_cite", { titre }));
   return t("jeu.autres_titres", { titres: cites.join(t("jeu.autres_titres_separateur")) });
 }
+
+// Petite image pour la liste : version réduite de l'affiche (TMDB : w185 au lieu de w780 ; IGDB : cover_big
+// au lieu de cover_big_2x ; AniList : medium au lieu de large ; MyAnimeList : "1234.jpg" au lieu de "1234l.jpg")
+export const miniature = (image: string) => image
+  .replace("/w780/", "/w185/")
+  .replace("/t_cover_big_2x/", "/t_cover_big/")
+  .replace("/cover/large/", "/cover/medium/")
+  .replace(/(myanimelist\.net\/images\/anime\/\d+\/\d+)l(\.\w+)$/, "$1$2");

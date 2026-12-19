@@ -54,7 +54,7 @@ export const page_accueil = (t: Traduire) => `
           ${t("accueil.intro")}
         </p>
         <div class="d-flex flex-wrap gap-2">
-          <a href="/mode" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>
+          <a href="/salon" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>
           <a href="#regles" class="btn btn-contour btn-lg">${t("accueil.comment_jouer")}</a>
         </div>
       </div>
@@ -96,13 +96,10 @@ export const page_accueil = (t: Traduire) => `
 <section class="py-5 text-center">
   <div class="container">
     <h2 class="h3 fw-bold mb-4">${t("accueil.appel")}</h2>
-    <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">
-      <a href="/mode" class="btn btn-primary btn-lg btn-brillant btn-appel">
-        <span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>
-        ${t("bouton.commencer")}
-      </a>
-      <a href="/salon" class="btn btn-contour btn-lg btn-appel">${t("accueil.multijoueur")}</a>
-    </div>
+    <a href="/salon" class="btn btn-primary btn-lg btn-brillant btn-appel">
+      <span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>
+      ${t("bouton.commencer")}
+    </a>
   </div>
 </section>
 `;

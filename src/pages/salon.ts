@@ -5,7 +5,7 @@
 import type { Traduire } from "../i18n";
 import { MAX_JOUEURS } from "../salon/regles";
 import { esc } from "./layout";
-import { champs_reglages } from "./mode";
+import { champs_reglages } from "./reglages";
 
 export function page_salons(t: Traduire, erreur: string | null): string {
   return `
