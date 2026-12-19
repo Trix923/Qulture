@@ -299,12 +299,9 @@ body::before {
   75%  { opacity: var(--opacite); }
   100% { bottom: 100%; transform: rotate(90deg); opacity: 0; }
 }
-/* Animations réduites demandées par le système : pas de pixels qui bougent */
-@media (prefers-reduced-motion: reduce) {
-  .pixels-fond {
-    display: none;
-  }
-}
+/* Les pixels du fond restent affichés et bougent même si le système demande moins d'animations
+   (Windows : « Effets d'animation » désactivés) : ils sont lents, discrets, et font partie de l'identité
+   de la page d'accueil. */
 
 /* Aperçu de l'image pixelisée */
 .apercu canvas {

@@ -45,13 +45,7 @@ if (canvas) {
     }
   }
 
-  image.onload = function () {
-    // Si l'utilisateur préfère moins d'animations : image nette, sans boucle
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dessiner(1);
-      reponse.classList.remove("invisible");
-    } else {
-      suivante();
-    }
-  };
+  // L'aperçu se dépixelise aussi quand le système demande moins d'animations : ce sont des étapes
+  // (l'image change toutes les 0,7 s), pas un mouvement, et c'est tout le principe du jeu.
+  image.onload = suivante;
 }
