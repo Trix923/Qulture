@@ -5,6 +5,13 @@ import { nom_fournisseur } from "../comptes/oauth";
 import type { Traduire } from "../i18n";
 import { avatar, esc } from "./layout";
 
+// Case à cocher obligatoire pour créer un compte : mentions légales et confidentialité (page /legal)
+const case_conditions = (t: Traduire) => `
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="accepte" name="accepte" required>
+            <label class="form-check-label" for="accepte">${t("compte.accepte", { lien: `<a href="/legal" target="_blank" rel="noopener">${t("compte.accepte_lien")}</a>` })}</label>
+          </div>`;
+
 const alerte = (t: Traduire, erreur: string | null, type = "warning") =>
   erreur ? `<div class="alert alert-${type}" role="alert">${t("compte.erreur." + erreur)}</div>` : "";
 
@@ -73,7 +80,8 @@ export const page_inscription = (t: Traduire, { erreur, email, retour, fournisse
           <label class="form-label fw-bold" for="mdp">${t("compte.mdp")}</label>
           <input type="password" class="form-control form-control-lg" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
           <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
-          <p class="small text-body-secondary mb-4">${t("compte.sans_email")}</p>
+          <p class="small text-body-secondary mb-3">${t("compte.sans_email")}</p>
+          ${case_conditions(t)}
           <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.creer_compte")}</button>
         </form>
         <p class="text-center mt-4 mb-0">${t("compte.deja_compte")} <a href="/connexion?retour=${encodeURIComponent(retour)}">${t("compte.se_connecter")}</a></p>`);
@@ -85,6 +93,7 @@ export const page_choix_pseudo = (t: Traduire, { erreur, pseudo, fournisseur }: 
         ${alerte(t, erreur)}
         <form method="post" action="/inscription/pseudo">
           ${champ_pseudo(t, pseudo)}
+          ${case_conditions(t)}
           <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.creer_compte")}</button>
         </form>
         <p class="text-center mt-4 mb-0"><a href="/connexion">${t("compte.annuler")}</a></p>`);

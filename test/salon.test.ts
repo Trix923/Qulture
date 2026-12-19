@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
-  ecrire, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  ecrire, exclure, lire_partie, nommer_hote, verrouiller, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
   lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, repondre, retour_attente, vue,
 } from "../src/salon/regles";
 
@@ -73,7 +73,48 @@ describe("réglages", () => {
     const etat = salon_avec(2);
     expect(changer_reglages(etat, jeton(2), "type=jeu").ok).toBe(false);
     expect(changer_reglages(etat, jeton(1), "type=anime&niveau=connu&genres[]=999999&pirate=1").ok).toBe(true);
-    expect(etat.filtres).toBe("type=anime&niveau=connu");
+    expect(etat.filtres).toBe("type=anime&niveau=connu&manches=10&duree=30&vies=3");
+    // Réglages de partie : seules les valeurs proposées sont gardées
+    changer_reglages(etat, jeton(1), "type=anime&manches=5&duree=45&vies=0");
+    expect(lire_partie(new URLSearchParams(etat.filtres))).toEqual({ manches: 5, duree: 45, vies: 0 });
+    changer_reglages(etat, jeton(1), "type=anime&manches=1000&duree=1&vies=-4");
+    expect(lire_partie(new URLSearchParams(etat.filtres))).toEqual({ manches: 10, duree: 30, vies: 3 });
+  });
+
+  it("nombre de manches, durée et vies choisis par l'hôte", () => {
+    const etat = salon_avec(2, 0);
+    changer_reglages(etat, jeton(1), "type=film&manches=5&duree=20&vies=1");
+    lancer(etat, jeton(1), 0);
+    expect(vue(etat, jeton(1))).toMatchObject({ total: 5, duree: 20, vies: 1, vies_max: 1 });
+    let manche = manche_actuelle(etat)!;
+    // Fin de manche après 20 s (+ compte à rebours et marge)
+    expect(etat.echeance! - manche.debut).toBe(20_000 + 1_000);
+    // Une seule vie : une erreur et c'est fini pour ce joueur
+    expect(repondre(etat, jeton(2), "zzzz pas ça", 1, manche.debut + 1000)).toMatchObject({ ok: true, verdict: { bonne: false, vies: 0 } });
+    expect(repondre(etat, jeton(2), "encore", 1, manche.debut + 1200)).toEqual({ ok: false, erreur: "fini" });
+    // Points sur 20 s : à 11,25 s (le milieu entre 2,5 et 20 s), la moitié (1000 - 999 / 2, arrondi)
+    const r = repondre(etat, jeton(1), titre(manche.id), 11.25, manche.debut + 11_250);
+    expect(r.ok && r.verdict.points).toBe(points(11.25, 20));
+    expect(points(11.25, 20)).toBe(501);
+    // 5 manches puis la fin
+    for (let n = 2; n <= 5; n++) {
+      avancer(etat, etat.echeance!);   // résultat
+      avancer(etat, etat.echeance!);   // manche suivante
+      expect(vue(etat, jeton(1)).numero).toBe(n);
+    }
+    avancer(etat, etat.echeance!); avancer(etat, etat.echeance!);
+    expect(etat.phase).toBe("fin");
+  });
+
+  it("vies illimitées : les erreurs ne font jamais perdre", () => {
+    const etat = salon_avec(1, 0);
+    changer_reglages(etat, jeton(1), "type=film&vies=0");
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    for (let i = 0; i < 10; i++) {
+      expect(repondre(etat, jeton(1), "faux " + i, 1, manche.debut + 1000 + i * 300)).toMatchObject({ ok: true, verdict: { bonne: false, vies: null } });
+    }
+    expect(vue(etat, jeton(1)).joueurs[0].statut).toBe("cherche");
   });
 });
 
@@ -267,5 +308,49 @@ describe("discussion de la salle d'attente", () => {
     arriver(etat, jeton(1), "Léa", 0);
     expect(vue(etat, jeton(1)).chat).toEqual([]);
     expect(ecrire(etat, jeton(1), "hop", 0)).toMatchObject({ ok: true, message: { numero: 1 } });
+  });
+});
+
+describe("pouvoirs de l'hôte", () => {
+  it("exclure : le joueur part et ne peut plus revenir ; seul l'hôte peut exclure, pas lui-même", () => {
+    const etat = salon_avec(3, 0);
+    const bob = vue(etat, jeton(2)).toi!;
+    expect(exclure(etat, jeton(2), vue(etat, jeton(3)).toi!, 0)).toEqual({ ok: false, erreur: "pas_hote" });
+    expect(exclure(etat, jeton(1), vue(etat, jeton(1)).toi!, 0)).toEqual({ ok: false, erreur: "joueur" });
+    expect(exclure(etat, jeton(1), bob, 0)).toEqual({ ok: true, jeton: jeton(2) });
+    expect(vue(etat, jeton(1)).joueurs).toHaveLength(2);
+    expect(arriver(etat, jeton(2), "Bob", 1)).toEqual({ ok: false, erreur: "exclu" });
+  });
+
+  it("exclure le dernier qui cherche termine la manche", () => {
+    const etat = salon_avec(2, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    expect(etat.phase).toBe("manche");
+    exclure(etat, jeton(1), vue(etat, jeton(2)).toi!, manche.debut + 2000);
+    expect(etat.phase).toBe("resultat");
+  });
+
+  it("donner le rôle d'hôte", () => {
+    const etat = salon_avec(2, 0);
+    const bob = vue(etat, jeton(2)).toi!;
+    expect(nommer_hote(etat, jeton(2), bob).ok).toBe(false);
+    expect(nommer_hote(etat, jeton(1), bob).ok).toBe(true);
+    expect(vue(etat, jeton(1)).hote).toBe(bob);
+    expect(changer_reglages(etat, jeton(1), "type=film").ok).toBe(false);   // Léa n'est plus l'hôte
+    expect(changer_reglages(etat, jeton(2), "type=film").ok).toBe(true);
+  });
+
+  it("verrouiller : personne de nouveau, mais ceux qui étaient là peuvent revenir", () => {
+    const etat = salon_avec(2, 0);
+    expect(verrouiller(etat, jeton(2), true).ok).toBe(false);
+    expect(verrouiller(etat, jeton(1), true).ok).toBe(true);
+    expect(vue(etat, jeton(1)).verrouille).toBe(true);
+    expect(arriver(etat, jeton(3), "Zoé", 0)).toEqual({ ok: false, erreur: "verrouille" });
+    partir(etat, jeton(2), 1);                       // Bob recharge la page...
+    expect(arriver(etat, jeton(2), "Bob", 2).ok).toBe(true);   // ...et revient
+    verrouiller(etat, jeton(1), false);
+    expect(arriver(etat, jeton(3), "Zoé", 3).ok).toBe(true);
   });
 });

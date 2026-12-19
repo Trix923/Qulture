@@ -72,7 +72,9 @@ routes_comptes.get("/inscription", (c) => {
 routes_comptes.post("/inscription", async (c) => {
   const f = await c.req.parseBody();
   const email = texte(f.email), pseudo = texte(f.pseudo), retour = retour_sur(texte(f.retour));
-  const r = await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
+  // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
+  const r = texte(f.accepte) !== "on" ? { ok: false as const, erreur: "conditions" }
+    : await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
   if (r.ok) return connecte(c, r.joueur, retour);
   c.status(400);
   return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
@@ -150,9 +152,12 @@ routes_comptes.get("/inscription/pseudo", async (c) => {
 routes_comptes.post("/inscription/pseudo", async (c) => {
   const attente = await lire_signe<Attente>(c, "inscription");
   if (!attente) return c.redirect("/connexion", 303);
-  const pseudo = texte((await c.req.parseBody()).pseudo);
+  const f = await c.req.parseBody();
+  const pseudo = texte(f.pseudo);
   const stub = comptes(c.env);
-  const r = await stub.inscrire_identite(attente.f, attente.sujet, pseudo, photo_sure(attente.photo));
+  // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
+  const r = texte(f.accepte) !== "on" ? { ok: false as const, erreur: "conditions" }
+    : await stub.inscrire_identite(attente.f, attente.sujet, pseudo, photo_sure(attente.photo));
   if (r.ok) {
     effacer_cookie(c, "inscription");
     // La photo du service devient la photo de profil

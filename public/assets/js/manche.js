@@ -16,11 +16,17 @@ const QultureManche = (function () {
     // Chaque gros pixel est la moyenne EXACTE de la zone qu'il recouvre, même quand ses bords
     // tombent au milieu de pixels de l'image d'origine (pondération par l'aire recouverte).
 
-    const t_total = 30;     // durée totale d'une manche (en secondes) : barre de temps et score
     const RATIO_NETTE = 0.85; // l'image est nette quand cette part du temps total est ÉCOULÉE (0.8 -> à 80 %)
-    const t_nette = RATIO_NETTE * t_total;   // instant où l'image devient nette
     const DUREE_TRANSITION = 0.5;            // pendant les 0.5 s avant t_nette, la taille des blocs descend LINÉAIREMENT jusqu'à 0
-    const t_transition = Math.max(0, t_nette - DUREE_TRANSITION);   // début de cette transition
+    // Durée d'une manche (choisie par l'hôte du salon : 20, 30 ou 45 s) et instants qui en dépendent.
+    // regler_duree() les change avant chaque manche.
+    let t_total, t_nette, t_transition;
+    function regler_duree(duree) {
+        t_total = duree > 0 ? duree : 30;   // durée totale d'une manche (en secondes) : barre de temps et score
+        t_nette = RATIO_NETTE * t_total;     // instant où l'image devient nette
+        t_transition = Math.max(0, t_nette - DUREE_TRANSITION);   // début de la transition finale
+    }
+    regler_duree(30);
     const N_DEBUT = 10;      // nombre de gros pixels en largeur au tout début
     const BLOC_MIN = 1.25;  // taille de bloc (en px de l'image d'origine) visée à t_total par la courbe principale (jamais atteinte : la transition finit avant)
     const COTE_MAX = 900;   // on travaille sur une version réduite de l'image : 900 px au plus pour le plus grand côté
@@ -388,7 +394,8 @@ const QultureManche = (function () {
     }
 
     return {
-        T_TOTAL: t_total,
+        regler_duree: regler_duree,
+        duree: function () { return t_total; },
         PTS_MAX: PTS_MAX,
         pixels: pixels,
         chrono: chrono,

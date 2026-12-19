@@ -3,6 +3,7 @@
 
 import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import type { Traduire } from "../i18n";
+import { CHOIX_DUREES, CHOIX_MANCHES, CHOIX_VIES, NB_MANCHES, T_TOTAL, VIES } from "../salon/regles";
 import { NIVEAUX } from "../tirage";
 import type { Categorie } from "../types";
 import { esc } from "./layout";
@@ -22,7 +23,12 @@ export const nom_genre = (t: Traduire, id: number) => {
 const cache_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " d-none");
 const desactive_si = (type: Categorie) => (type === CATEGORIES_PRESENTES[0] ? "" : " disabled");
 
-// Les 4 étapes des réglages (catégorie, popularité, période, genres)
+// Une rangée de boutons à choix unique (nombre de manches, durée, vies)
+const choix_partie = (nom: string, valeurs: number[], defaut: number, texte: (v: number) => string) => valeurs.map((v) => `
+          <input type="radio" class="btn-check" name="${nom}" id="${nom}-${v}" value="${v}"${v === defaut ? " checked" : ""}>
+          <label class="btn btn-sm btn-contour" for="${nom}-${v}">${texte(v)}</label>`).join("");
+
+// Les 5 étapes des réglages (catégorie, popularité, période, genres, déroulement de la partie)
 export function champs_reglages(t: Traduire): string {
   const niveaux = NIVEAUX.map((cle) => `
           <input type="radio" class="btn-check" name="niveau" id="niveau-${cle}"
@@ -90,5 +96,25 @@ export function champs_reglages(t: Traduire): string {
 
       <!-- 4. Genres -->
       <h2 class="h5 fw-bold mb-1">${t("mode.etape_genres")}</h2>
-      <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}`;
+      <p class="small text-body-secondary mb-3">${t("mode.genres_aide")}</p>${genres}
+
+      <!-- 5. Déroulement : nombre de manches, durée d'une manche, vies -->
+      <h2 class="h5 fw-bold mb-3">${t("salon.etape_partie")}</h2>
+      <div class="reglages-partie mb-4">
+        <div class="ligne-choix">
+          <span class="nom-choix">${t("salon.manches")}</span>
+          <div class="d-flex flex-wrap gap-2">${choix_partie("manches", CHOIX_MANCHES, NB_MANCHES, (v) => String(v))}
+          </div>
+        </div>
+        <div class="ligne-choix">
+          <span class="nom-choix">${t("salon.duree")}</span>
+          <div class="d-flex flex-wrap gap-2">${choix_partie("duree", CHOIX_DUREES, T_TOTAL, (v) => v + " s")}
+          </div>
+        </div>
+        <div class="ligne-choix">
+          <span class="nom-choix">${t("salon.vies")}</span>
+          <div class="d-flex flex-wrap gap-2">${choix_partie("vies", CHOIX_VIES, VIES, (v) => (v === 0 ? "∞" : String(v)))}
+          </div>
+        </div>
+      </div>`;
 }

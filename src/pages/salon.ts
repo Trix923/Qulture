@@ -76,7 +76,12 @@ export function page_salon(t: Traduire, code: string): string {
       </div>
       <div class="row g-4">
         <div class="col-lg-4">
-          <h2 class="h5 fw-bold mb-3">${t("salon.joueurs")} <span class="text-body-secondary fw-normal" id="nombre-joueurs"></span></h2>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0">${t("salon.joueurs")} <span class="text-body-secondary fw-normal" id="nombre-joueurs"></span></h2>
+            <!-- Verrou du salon : bouton pour l'hôte, simple mention pour les autres -->
+            <button type="button" class="btn btn-sm btn-contour d-none" id="bouton-verrou" aria-pressed="false"></button>
+            <span class="badge text-bg-primary d-none" id="mention-verrou">${t("salon.verrouille")}</span>
+          </div>
           <ul class="list-group liste-joueurs" id="liste-attente"></ul>
           <div class="place-chat" data-ecran="ecran-attente"></div>
         </div>

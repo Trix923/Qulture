@@ -1,0 +1,181 @@
+// Page "Mentions légales et confidentialité" (/legal) : qui édite et héberge le site, quelles données
+// sont gardées, pourquoi, combien de temps, et comment les supprimer (RGPD). Lien dans le pied de page ;
+// à accepter en créant un compte (pages/comptes.ts).
+// Le texte est écrit ici directement (en français et en anglais) : il est long et ne sert qu'à cette page.
+
+import type { Langue } from "../types";
+
+const DEPOT = "https://github.com/Trix923/Qulture";
+
+interface Section {
+  titre: string;
+  contenu: string;   // HTML (texte écrit ici, pas de données des joueurs)
+}
+
+const FR: { titre: string; maj: string; sections: Section[] } = {
+  titre: "Mentions légales et confidentialité",
+  maj: "Dernière mise à jour : 19 décembre 2026",
+  sections: [
+    {
+      titre: "Qui édite le site",
+      contenu: `<p>Qulture est un site personnel et non commercial, édité par <strong>Trix923</strong>.</p>
+        <p>Pour toute question ou demande (données personnelles, contenu, problème), ouvre une « issue » sur le
+        <a href="${DEPOT}/issues" target="_blank" rel="noopener">dépôt GitHub du projet</a>.</p>`,
+    },
+    {
+      titre: "Qui héberge le site",
+      contenu: `<p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis
+        (<a href="https://www.cloudflare.com" target="_blank" rel="noopener">cloudflare.com</a>).
+        Le site et ses données sont gérés par Cloudflare Workers.</p>`,
+    },
+    {
+      titre: "Les données gardées",
+      contenu: `<ul>
+          <li><strong>Ton compte</strong> : ton pseudo ; ton adresse e-mail et ton mot de passe si tu t'inscris avec
+          eux (le mot de passe n'est jamais gardé en clair, seulement une empreinte chiffrée) ; l'identifiant de ton
+          compte Google, Discord ou Twitch si tu te connectes avec, et l'adresse de sa photo ; ta photo de profil si tu
+          en ajoutes une.</li>
+          <li><strong>Tes statistiques</strong> : les manches et les parties que tu joues (images trouvées, temps,
+          points, scores).</li>
+          <li><strong>Les salons</strong> : les pseudos et photos des joueurs, les réponses et les messages de la
+          discussion, le temps que le salon existe (il est effacé une heure après le départ du dernier joueur).</li>
+          <li><strong>Ta connexion</strong> : un cookie « session » qui te garde connecté (30 jours après ta dernière
+          visite), et des cookies temporaires (15 minutes) pendant une connexion avec Google, Discord ou Twitch.
+          Ce sont des cookies nécessaires au fonctionnement du site : ils ne demandent pas de consentement.</li>
+          <li><strong>Tes préférences</strong> : la langue dans un cookie « langue » (1 an), le thème, le son et le volume
+          dans ton navigateur.</li>
+        </ul>
+        <p>Il n'y a <strong>ni publicité, ni traceur, ni mesure d'audience</strong>. Aucune donnée n'est vendue ni
+        partagée.</p>`,
+    },
+    {
+      titre: "Pourquoi",
+      contenu: `<p>Seulement pour faire fonctionner le jeu : te connecter, jouer en salon, afficher ton profil et tes
+        statistiques. C'est le service que tu demandes en créant un compte (base légale : l'exécution de ce
+        service).</p>`,
+    },
+    {
+      titre: "Combien de temps",
+      contenu: `<p>Tant que ton compte existe. Tu peux à tout moment :</p>
+        <ul>
+          <li>effacer tes statistiques (page <a href="/profil">Profil</a>) ;</li>
+          <li>changer ton pseudo, ta photo ou ton mot de passe (page <a href="/compte">Mon compte</a>) ;</li>
+          <li><strong>supprimer ton compte</strong> (page <a href="/compte">Mon compte</a>) : tout est effacé
+          aussitôt (compte, photo, statistiques, connexions).</li>
+        </ul>`,
+    },
+    {
+      titre: "Tes droits",
+      contenu: `<p>Tu as le droit d'accéder à tes données, de les corriger, de les faire effacer, de les récupérer et de
+        t'opposer à leur utilisation. La plupart se font directement sur le site (voir ci-dessus) ; pour le reste,
+        demande-le sur le <a href="${DEPOT}/issues" target="_blank" rel="noopener">dépôt GitHub</a>.
+        Tu peux aussi adresser une réclamation à la <a href="https://www.cnil.fr" target="_blank" rel="noopener">CNIL</a>.</p>
+        <p>Si tu as moins de 15 ans, demande l'accord d'un parent avant de créer un compte.</p>`,
+    },
+    {
+      titre: "Images et informations des œuvres",
+      contenu: `<p>Les affiches, jaquettes et informations des œuvres viennent de TMDB, MyAnimeList, IGDB et Wikidata
+        (voir les crédits en bas de page) et appartiennent à leurs ayants droit ; elles servent ici seulement
+        d'illustration, sans but commercial. Les vignettes de l'écran de fin de partie sont chargées depuis les sites
+        de ces services, qui voient donc ton adresse IP.</p>`,
+    },
+    {
+      titre: "Bonne conduite",
+      contenu: `<p>Choisis un pseudo et écris des messages respectueux. L'hôte d'un salon peut exclure un joueur ; un
+        compte au pseudo ou aux messages offensants peut être supprimé.</p>`,
+    },
+  ],
+};
+
+const EN: typeof FR = {
+  titre: "Legal notice and privacy",
+  maj: "Last updated: December 19, 2026",
+  sections: [
+    {
+      titre: "Who publishes the site",
+      contenu: `<p>Qulture is a personal, non-commercial website published by <strong>Trix923</strong>.</p>
+        <p>For any question or request (personal data, content, problem), open an issue on the
+        <a href="${DEPOT}/issues" target="_blank" rel="noopener">project's GitHub repository</a>.</p>`,
+    },
+    {
+      titre: "Who hosts the site",
+      contenu: `<p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, United States
+        (<a href="https://www.cloudflare.com" target="_blank" rel="noopener">cloudflare.com</a>).
+        The site and its data run on Cloudflare Workers.</p>`,
+    },
+    {
+      titre: "Data we keep",
+      contenu: `<ul>
+          <li><strong>Your account</strong>: your nickname; your email address and password if you sign up with them
+          (the password is never stored in plain text, only an encrypted fingerprint); your Google, Discord or Twitch
+          account identifier if you log in with it, and the address of its picture; your profile picture if you add
+          one.</li>
+          <li><strong>Your stats</strong>: the rounds and games you play (images found, times, points, scores).</li>
+          <li><strong>Rooms</strong>: players' nicknames and pictures, answers and chat messages, for as long as the
+          room exists (it is deleted one hour after the last player leaves).</li>
+          <li><strong>Your login</strong>: a "session" cookie that keeps you logged in (30 days after your last visit),
+          and temporary cookies (15 minutes) while logging in with Google, Discord or Twitch. These cookies are
+          needed for the site to work: they don't require consent.</li>
+          <li><strong>Your preferences</strong>: the language in a "langue" cookie (1 year), the theme, sound and volume
+          in your browser.</li>
+        </ul>
+        <p>There are <strong>no ads, no trackers and no analytics</strong>. No data is sold or shared.</p>`,
+    },
+    {
+      titre: "Why",
+      contenu: `<p>Only to run the game: logging you in, playing in rooms, showing your profile and stats. It is the
+        service you ask for when you create an account (legal basis: providing that service).</p>`,
+    },
+    {
+      titre: "How long",
+      contenu: `<p>As long as your account exists. At any time you can:</p>
+        <ul>
+          <li>reset your stats (<a href="/profil">Profile</a> page);</li>
+          <li>change your nickname, picture or password (<a href="/compte">My account</a> page);</li>
+          <li><strong>delete your account</strong> (<a href="/compte">My account</a> page): everything is erased
+          right away (account, picture, stats, logins).</li>
+        </ul>`,
+    },
+    {
+      titre: "Your rights",
+      contenu: `<p>You have the right to access, correct, erase and retrieve your data, and to object to its use. Most
+        of this can be done directly on the site (see above); for the rest, ask on the
+        <a href="${DEPOT}/issues" target="_blank" rel="noopener">GitHub repository</a>. You can also file a complaint
+        with the <a href="https://www.cnil.fr/en" target="_blank" rel="noopener">CNIL</a> (French data protection
+        authority).</p>
+        <p>If you are under 15, ask a parent before creating an account.</p>`,
+    },
+    {
+      titre: "Pictures and information about the works",
+      contenu: `<p>Posters, covers and information about the works come from TMDB, MyAnimeList, IGDB and Wikidata (see
+        the credits at the bottom of the page) and belong to their rights holders; they are only used here as
+        illustrations, for no commercial purpose. The thumbnails on the end-of-game screen are loaded from these
+        services' websites, which therefore see your IP address.</p>`,
+    },
+    {
+      titre: "Good conduct",
+      contenu: `<p>Choose a respectful nickname and write respectful messages. A room's host can kick a player; an
+        account with an offensive nickname or messages may be deleted.</p>`,
+    },
+  ],
+};
+
+export const titre_legal = (langue: Langue) => (langue === "en" ? EN : FR).titre;
+
+export function page_legal(langue: Langue): string {
+  const texte = langue === "en" ? EN : FR;
+  return `
+<div class="container py-5">
+  <div class="mx-auto page-legale">
+    <h1 class="fw-bold mb-1">${texte.titre}</h1>
+    <p class="text-body-secondary mb-4">${texte.maj}</p>
+    ${texte.sections.map((s) => `
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h4 fw-bold mb-3">${s.titre}</h2>
+        ${s.contenu}
+      </div>
+    </section>`).join("")}
+  </div>
+</div>`;
+}

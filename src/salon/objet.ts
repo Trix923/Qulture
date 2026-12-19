@@ -12,6 +12,9 @@
 //   {type: "passer"}              l'hôte passe l'écran de résultat
 //   {type: "attente"}             l'hôte ramène tout le monde dans la salle d'attente
 //   {type: "chat", texte}         un message dans la discussion de la salle d'attente
+//   {type: "exclure", joueur}     l'hôte exclut un joueur (identifiant public)
+//   {type: "hote", joueur}        l'hôte donne son rôle à un autre joueur
+//   {type: "verrou", ferme}       l'hôte verrouille (true) ou rouvre (false) le salon
 // Messages envoyés :
 //   {type: "etat", salon, maintenant, oeuvre?, oeuvres?}   à chaque changement, la vue de chaque joueur
 //   {type: "verdict", bonne, points, temps, vies}          réponse à {type: "reponse"}
@@ -26,7 +29,7 @@ import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, 
 import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
-  type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, lancer, manche_actuelle, mettre_a_jour,
+  type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
   partir, passer, prochain_reveil, repondre, retour_attente, vue,
 } from "./regles";
 
@@ -148,6 +151,26 @@ export class SalonDO extends DurableObject<Env> {
         resultat = r;
         break;
       }
+      case "exclure": {
+        const r = exclure(etat, jeton, String(donnees.joueur ?? ""), maintenant);
+        if (r.ok) {
+          // Sa connexion est coupée, avec un message qui lui explique pourquoi
+          for (const autre of this.ctx.getWebSockets()) {
+            if ((autre.deserializeAttachment() as Attache | null)?.jeton !== r.jeton) continue;
+            autre.send(JSON.stringify({ type: "erreur", erreur: "exclu" }));
+            autre.serializeAttachment(null);
+            autre.close(4002, "exclu");
+          }
+        }
+        resultat = r;
+        break;
+      }
+      case "hote":
+        resultat = nommer_hote(etat, jeton, String(donnees.joueur ?? ""));
+        break;
+      case "verrou":
+        resultat = verrouiller(etat, jeton, donnees.ferme === true);
+        break;
       case "chat": {
         const recents = (this.envois_chat.get(jeton) ?? []).filter((t) => maintenant - t < CHAT_PERIODE);
         if (recents.length >= CHAT_RAFALE) {

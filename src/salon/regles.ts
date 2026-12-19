@@ -15,15 +15,35 @@ import { lire_reglages, texte_filtres, tirer_oeuvre } from "../tirage";
 import { verifier_reponse } from "../validation/catalogue";
 
 // ---------- Règles d'une manche ----------
-export const NB_MANCHES = 10;        // une partie = 10 œuvres à deviner
-export const T_TOTAL = 30;           // durée d'une manche, en secondes (même valeur que T_TOTAL dans manche.js)
-export const VIES = 3;               // mauvaises réponses permises par manche
+// Réglages de la partie, choisis par l'hôte (valeurs par défaut : 10 manches de 30 s, 3 vies)
+export const NB_MANCHES = 10;        // œuvres à deviner
+export const T_TOTAL = 30;           // durée d'une manche, en secondes
+export const VIES = 3;               // mauvaises réponses permises par manche (0 = illimité)
+export const CHOIX_MANCHES = [5, 10, 15, 20];
+export const CHOIX_DUREES = [20, 30, 45];
+export const CHOIX_VIES = [1, 3, 5, 0];
 const GRACE = 2.5;                   // les 2,5 premières secondes ne font pas baisser les points
 
+export interface Partie {
+  manches: number;
+  duree: number;
+  vies: number;           // 0 = illimité
+}
+
+// Réglages de partie lus dans les filtres du salon ("manches=10&duree=30&vies=3"), valeurs permises seulement
+export function lire_partie(params: URLSearchParams): Partie {
+  const choix = (cle: string, permis: number[], defaut: number) => {
+    const brut = params.get(cle);
+    const n = brut === null || brut === "" ? NaN : Number(brut);
+    return permis.includes(n) ? n : defaut;
+  };
+  return { manches: choix("manches", CHOIX_MANCHES, NB_MANCHES), duree: choix("duree", CHOIX_DUREES, T_TOTAL), vies: choix("vies", CHOIX_VIES, VIES) };
+}
+
 // Points d'une bonne réponse au temps t (en s) : 1000 jusqu'à 2,5 s, puis baisse linéaire jusqu'à 1 point à
-// 30 s (même formule que manche.js, qui anime le score)
-export function points(t: number): number {
-  const avancement = Math.min(Math.max(0, t - GRACE) / (T_TOTAL - GRACE), 1);
+// la fin de la manche (même formule que manche.js, qui anime le score)
+export function points(t: number, duree = T_TOTAL): number {
+  const avancement = Math.min(Math.max(0, t - GRACE) / (duree - GRACE), 1);
   return Math.max(1, Math.round(1000 - 999 * avancement));
 }
 
@@ -31,7 +51,8 @@ export function points(t: number): number {
 export const MAX_JOUEURS = 8;
 export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque manche (le temps de charger l'image)
 export const PAUSE_RESULTAT = 8_000;         // affichage de la réponse avant la manche suivante
-const FIN_MANCHE = DELAI_DEPART + T_TOTAL * 1000 + 1_000;   // une seconde de plus pour les réponses en route
+// Fin automatique d'une manche : une seconde de plus pour les réponses en route
+const fin_manche = (duree: number) => DELAI_DEPART + duree * 1000 + 1_000;
 const MARGE_RESEAU = 1;                      // écart toléré (s) entre le temps du navigateur et celui du serveur
 const ABANDON = 60 * 60_000;                 // salon vide depuis une heure : effacé
 export const RETOUR = 10_000;                // un joueur déconnecté en pleine manche (page rechargée, réseau)
@@ -92,6 +113,9 @@ export interface EtatSalon {
   notees: number;         // manches déjà comptées dans les statistiques des joueurs (voir objet.ts)
   partie_notee: boolean;  // partie déjà comptée
   chat?: MessageChat[];   // discussion du salon (absente des salons créés avant elle)
+  partie?: Partie;        // réglages de la partie en cours, fixés au lancement
+  admis?: string[] | null; // salon verrouillé : jetons des seuls joueurs qui peuvent (re)venir (null : ouvert)
+  exclus?: string[];      // jetons des joueurs exclus par l'hôte (ne peuvent plus revenir)
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -145,6 +169,8 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
   const pseudo = nettoyer_pseudo(pseudo_brut);
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) return { ok: false, erreur: "jeton" };
   if (pseudo === "") return { ok: false, erreur: "pseudo" };
+  if (etat.exclus?.includes(jeton)) return { ok: false, erreur: "exclu" };
+  if (etat.admis && !etat.admis.includes(jeton)) return { ok: false, erreur: "verrouille" };
   let joueur = joueur_de(etat, jeton);
   if (!joueur) {
     // Les joueurs partis pendant l'attente ne gardent pas de place
@@ -187,6 +213,39 @@ export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
   if (etat.phase === "manche") etat.controle = maintenant + RETOUR;
 }
 
+// ---------- Pouvoirs de l'hôte ----------
+
+// Exclut un joueur : il quitte le salon et ne peut plus y revenir. Renvoie son jeton (pour couper sa connexion).
+export function exclure(etat: EtatSalon, jeton: string, id: string, maintenant: number): Resultat<{ jeton: string }> {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  const cible = etat.joueurs.find((j) => j.id === id);
+  if (!cible || cible.jeton === jeton) return { ok: false, erreur: "joueur" };
+  etat.joueurs = etat.joueurs.filter((j) => j !== cible);
+  (etat.exclus ??= []).push(cible.jeton);
+  if (etat.admis) etat.admis = etat.admis.filter((a) => a !== cible.jeton);
+  etat.activite = maintenant;
+  // Il était peut-être le dernier à chercher : la manche peut se finir
+  if (etat.phase === "manche" && tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
+  return { ok: true, jeton: cible.jeton };
+}
+
+// Donne le rôle d'hôte à un autre joueur (connecté)
+export function nommer_hote(etat: EtatSalon, jeton: string, id: string): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  const cible = etat.joueurs.find((j) => j.id === id && j.connecte);
+  if (!cible) return { ok: false, erreur: "joueur" };
+  etat.hote = cible.id;
+  return { ok: true };
+}
+
+// Verrouille le salon (seuls les joueurs déjà là peuvent revenir, par exemple après avoir rechargé la page)
+// ou le rouvre
+export function verrouiller(etat: EtatSalon, jeton: string, ferme: boolean): Resultat {
+  if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
+  etat.admis = ferme ? etat.joueurs.map((j) => j.jeton) : null;
+  return { ok: true };
+}
+
 // L'hôte change les réglages pendant l'attente (vérifiés par lire_reglages)
 export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string): Resultat {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
@@ -201,6 +260,10 @@ export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string
   for (const g of new Set(r.genres)) {
     if (INDEX.genres_par_categorie[r.categorie].includes(g)) propres.append("genres[]", String(g));
   }
+  const partie = lire_partie(params);
+  propres.set("manches", String(partie.manches));
+  propres.set("duree", String(partie.duree));
+  propres.set("vies", String(partie.vies));
   etat.filtres = texte_filtres(propres);
   return { ok: true };
 }
@@ -209,6 +272,7 @@ export function lancer(etat: EtatSalon, jeton: string, maintenant: number): Resu
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };
   if (etat.phase !== "attente" && etat.phase !== "fin") return { ok: false, erreur: "phase" };
   revenir_attente(etat);
+  etat.partie = lire_partie(new URLSearchParams(etat.filtres));
   if (!nouvelle_manche(etat, maintenant)) return { ok: false, erreur: "aucune_oeuvre" };
   etat.activite = maintenant;
   return { ok: true };
@@ -220,9 +284,13 @@ function nouvelle_manche(etat: EtatSalon, maintenant: number): boolean {
   if (id === null) return false;
   etat.manches.push({ id, debut: maintenant + DELAI_DEPART, essais: {} });
   etat.phase = "manche";
-  etat.echeance = maintenant + FIN_MANCHE;
+  etat.echeance = maintenant + fin_manche(partie_de(etat).duree);
   return true;
 }
+
+// Réglages de la partie en cours (un salon lancé avant les réglages de partie : valeurs par défaut)
+export const partie_de = (etat: EtatSalon): Partie => etat.partie ?? { manches: NB_MANCHES, duree: T_TOTAL, vies: VIES };
+const perdu = (essai: Essai | undefined, vies: number) => Boolean(essai && vies > 0 && essai.erreurs >= vies);
 
 export const manche_actuelle = (etat: EtatSalon) => etat.manches.at(-1);
 
@@ -230,19 +298,20 @@ function essai_de(manche: MancheSalon, id: string): Essai {
   return (manche.essais[id] ??= { trouve: false, temps: null, points: 0, erreurs: 0 });
 }
 
-const a_fini = (essai: Essai | undefined) => Boolean(essai && (essai.trouve || essai.erreurs >= VIES));
+const a_fini = (essai: Essai | undefined, vies: number) => Boolean(essai && (essai.trouve || perdu(essai, vies)));
 // Tous les joueurs de la manche (connectés, ou partis depuis moins de 10 s) ont-ils trouvé ou perdu ?
 function tous_ont_fini(etat: EtatSalon, maintenant: number): boolean {
   const manche = manche_actuelle(etat);
   const en_jeu = etat.joueurs.filter((j) => j.connecte || (j.parti !== null && maintenant - j.parti < RETOUR));
-  return Boolean(manche) && en_jeu.length > 0 && en_jeu.every((j) => a_fini(manche!.essais[j.id]));
+  const { vies } = partie_de(etat);
+  return Boolean(manche) && en_jeu.length > 0 && en_jeu.every((j) => a_fini(manche!.essais[j.id], vies));
 }
 
 export interface Verdict {
   bonne: boolean;
   points: number;
   temps: number | null;
-  vies: number;
+  vies: number | null;    // vies restantes (null : illimitées)
 }
 
 // Réponse d'un joueur. temps_navigateur : secondes écoulées selon son navigateur (gardées si elles sont
@@ -255,16 +324,17 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
   if (maintenant < manche.debut - 500) return { ok: false, erreur: "pas_commence" };
   if (reponse === "" || reponse.length > 400) return { ok: false, erreur: "reponse" };
   const essai = essai_de(manche, joueur.id);
-  if (a_fini(essai)) return { ok: false, erreur: "fini" };
+  const partie = partie_de(etat);
+  if (a_fini(essai, partie.vies)) return { ok: false, erreur: "fini" };
 
   const serveur = Math.max(0, (maintenant - manche.debut) / 1000);
   const bonne = verifier_reponse(manche.id, reponse);
   if (bonne) {
     const proche = Number.isFinite(temps_navigateur) && Math.abs(temps_navigateur - serveur) <= MARGE_RESEAU;
-    const temps = Math.min(T_TOTAL, Math.max(0, proche ? temps_navigateur : serveur - MARGE_RESEAU));
+    const temps = Math.min(partie.duree, Math.max(0, proche ? temps_navigateur : serveur - MARGE_RESEAU));
     essai.trouve = true;
     essai.temps = Math.round(temps * 10) / 10;
-    essai.points = points(temps);
+    essai.points = points(temps, partie.duree);
     joueur.score += essai.points;
   } else {
     essai.erreurs++;
@@ -273,7 +343,7 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
   }
   etat.activite = maintenant;
   if (tous_ont_fini(etat, maintenant)) finir_manche(etat, maintenant);
-  return { ok: true, verdict: { bonne, points: essai.points, temps: essai.temps, vies: VIES - essai.erreurs } };
+  return { ok: true, verdict: { bonne, points: essai.points, temps: essai.temps, vies: partie.vies > 0 ? partie.vies - essai.erreurs : null } };
 }
 
 function finir_manche(etat: EtatSalon, maintenant: number) {
@@ -283,7 +353,7 @@ function finir_manche(etat: EtatSalon, maintenant: number) {
 }
 
 function manche_suivante(etat: EtatSalon, maintenant: number) {
-  if (etat.manches.length >= NB_MANCHES || !nouvelle_manche(etat, maintenant)) {
+  if (etat.manches.length >= partie_de(etat).manches || !nouvelle_manche(etat, maintenant)) {
     etat.phase = "fin";
     etat.echeance = null;
   }
@@ -383,21 +453,26 @@ export interface VueSalon {
   total: number;
   debut: number | null;       // début de la manche en cours (heure du serveur, ms)
   fin: number | null;         // fin automatique de l'étape en cours (heure du serveur, ms)
-  vies: number;               // tes vies dans la manche en cours
+  vies: number | null;        // tes vies dans la manche en cours (null : illimitées)
+  vies_max: number;           // vies par manche (0 : illimitées)
+  duree: number;              // durée d'une manche (s)
   oeuvre: number | null;      // œuvre de la manche, seulement une fois la manche finie
   oeuvres: number[];          // œuvres déjà révélées (écran de fin)
   chat: MessageChat[];        // discussion du salon
+  verrouille: boolean;        // personne de nouveau ne peut entrer
 }
 
 export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
   const manche = manche_actuelle(etat);
+  // Pendant l'attente : les réglages choisis pour la prochaine partie ; ensuite, ceux de la partie lancée
+  const partie = etat.phase === "attente" ? lire_partie(new URLSearchParams(etat.filtres)) : partie_de(etat);
   const moi = jeton ? joueur_de(etat, jeton) : undefined;
   const revelee = etat.phase === "resultat" || etat.phase === "fin";
   const joueurs = etat.joueurs
     .map((j, rang) => {
       const essai = manche?.essais[j.id];
       const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
-        : essai?.trouve ? "trouve" : (essai && essai.erreurs >= VIES) ? "perdu" : "cherche";
+        : essai?.trouve ? "trouve" : perdu(essai, partie.vies) ? "perdu" : "cherche";
       return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, score: j.score, connecte: j.connecte, statut,
         points: essai?.points ?? 0, temps: essai?.temps ?? null,
         ratees: etat.phase === "attente" ? [] : essai?.ratees ?? [] } };
@@ -415,12 +490,15 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
     joueurs,
     filtres: etat.filtres,
     numero: etat.phase === "attente" ? 0 : etat.manches.length,
-    total: NB_MANCHES,
+    total: partie.manches,
     debut: etat.phase === "attente" ? null : manche?.debut ?? null,
     fin: etat.echeance,
-    vies: VIES - (essai?.erreurs ?? 0),
+    vies: partie.vies > 0 ? partie.vies - (essai?.erreurs ?? 0) : null,
+    vies_max: partie.vies,
+    duree: partie.duree,
     oeuvre: revelee && manche ? manche.id : null,
     oeuvres: etat.phase === "fin" ? etat.manches.map((m) => m.id) : [],
     chat: etat.chat ?? [],
+    verrouille: Boolean(etat.admis),
   };
 }

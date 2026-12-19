@@ -1591,12 +1591,14 @@ p.text-center.text-body-secondary {
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-text {
   color: rgba(0, 0, 0, 0.78) !important;
 }
-/* Titres dans une carte : blancs, contour et tranche noirs */
+/* Titres dans une carte : orange comme les autres titres, avec un contour et une tranche noirs (noirs aussi
+   en thème sombre : c'est ce qui les détache du fond orange) */
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
-  color: #fff !important;
-  -webkit-text-stroke: 1px #000 !important;
+  color: var(--q-orange) !important;
+  -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
-  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000 !important;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000 !important;
+  letter-spacing: 1px;
 }
 /* Boutons dans une carte : blancs (un bouton orange sur une carte orange ne se verrait pas) */
 :is(.card, .carte-chat) :is(.btn-primary, .btn-contour) {
@@ -1692,4 +1694,73 @@ p.text-center.text-body-secondary {
 }
 :is(.card, .carte-chat) .btn-danger {
   --q-encre: #111;
+}
+
+/* Vies illimitées : un cœur suivi du signe infini */
+.vies-infinies {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  margin-left: 0.15rem;
+}
+
+/* Réglages de déroulement de la partie : nom du réglage à gauche, choix à droite */
+.reglages-partie {
+  display: grid;
+  gap: 0.75rem;
+}
+.ligne-choix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.nom-choix {
+  flex: 0 0 10.5rem;        /* même largeur pour les trois noms : les boutons sont alignés */
+  font-weight: 700;
+}
+
+/* Boutons de l'hôte sur la ligne d'un joueur (donner le rôle d'hôte, exclure) : petits, à droite */
+.joueur-actions {
+  display: inline-flex;
+  gap: 0.6rem;
+  margin-left: auto;
+  padding: 0.3rem 0.3rem 0 0;   /* place pour le relief des boutons */
+}
+.btn-joueur {
+  --bs-btn-padding-y: 0.1rem;
+  --bs-btn-padding-x: 0.45rem;
+  --bs-btn-font-size: 0.78rem;
+  --q-relief: 3px;
+}
+
+/* Page Mentions légales et confidentialité : colonne de lecture */
+.page-legale {
+  max-width: 52rem;
+}
+.page-legale ul {
+  padding-left: 1.2rem;
+}
+.page-legale li + li {
+  margin-top: 0.4rem;
+}
+
+/* Cases à cocher : contour noir, cochées en noir (lisibles aussi sur les cartes orange) */
+.form-check-input {
+  border: 2px solid var(--q-encre);
+  background-color: var(--q-champ);
+}
+.form-check-input:checked {
+  background-color: var(--q-orange);
+  border-color: var(--q-encre);
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-check-input {
+  border-color: #000;
+  background-color: #fff3e0;
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-check-input:checked {
+  background-color: #000;
+}
+.form-check-input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-orange) 45%, transparent);
 }

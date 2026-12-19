@@ -16,6 +16,7 @@ import { INDEX } from "./donnees";
 import { page_accueil } from "./pages/accueil";
 import { page_erreur } from "./pages/erreur";
 import { page_faq } from "./pages/faq";
+import { page_legal } from "./pages/legal";
 import { page_profil } from "./pages/profil";
 import { routes_salon } from "./salon/routes";
 import { prechauffer } from "./validation/catalogue";
@@ -63,6 +64,7 @@ app.route("/", routes_comptes);
 // ---------- Pages simples ----------
 app.get("/", (c) => afficher(c, "accueil", "titre.accueil", page_accueil, ["apercu.js", "appel.js"]));
 app.get("/faq", (c) => afficher(c, "faq", "titre.faq", page_faq));
+app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_legal(langue)));
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;

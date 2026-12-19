@@ -13,8 +13,6 @@
     const racine = document.getElementById("salon");
     if (!racine) return;
     const CODE = racine.dataset.code;
-    const T_TOTAL = QultureManche.T_TOTAL;
-    const VIES = 3;
     const DUREE_REVELATION = 1.5;   // fin de manche : temps pour dépixelliser ce qui reste (en s)
 
     // Le joueur est celui du compte connecté : le serveur connaît son identité et son pseudo (cookie de session)
@@ -83,7 +81,7 @@
     // Garde la connexion ouverte (certains réseaux coupent une connexion silencieuse)
     setInterval(function () { envoyer({ type: "ping" }); }, 30000);
 
-    const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton", "pseudo"];
+    const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton", "pseudo", "exclu", "verrouille"];
     function recevoir(message) {
         if (message.type === "etat") {
             // Heure du serveur : le message met un peu de temps à arriver, l'écart le plus grand est le plus juste
@@ -162,6 +160,8 @@
             e.textContent = etiquettes.join(" · ");
             li.appendChild(e);
         }
+        // L'hôte peut donner son rôle à un autre joueur ou l'exclure (pas sur l'écran de fin)
+        if (suis_hote() && j.id !== etat.toi && etat.phase !== "fin") li.appendChild(actions_joueur(j));
         if (avec_statut && j.statut) {
             const s = document.createElement("span");
             s.className = "joueur-statut " + j.statut;
@@ -194,6 +194,45 @@
         }
         return li;
     }
+    // Boutons de l'hôte sur la ligne d'un joueur. Exclure demande une confirmation (un 2e clic dans les 4 s).
+    let a_exclure = null;   // { id, jusqua } : joueur dont l'exclusion attend d'être confirmée
+    function actions_joueur(j) {
+        const zone = document.createElement("span");
+        zone.className = "joueur-actions";
+        if (j.connecte) {
+            const hote = document.createElement("button");
+            hote.type = "button";
+            hote.className = "btn btn-sm btn-contour btn-joueur";
+            hote.textContent = T("salon.nommer_hote");
+            hote.title = T("salon.nommer_hote_aide", { pseudo: j.pseudo });
+            hote.addEventListener("click", function () { envoyer({ type: "hote", joueur: j.id }); });
+            zone.appendChild(hote);
+        }
+        const confirmer = a_exclure && a_exclure.id === j.id && Date.now() < a_exclure.jusqua;
+        const exclure = document.createElement("button");
+        exclure.type = "button";
+        exclure.className = "btn btn-sm btn-danger btn-joueur";
+        exclure.textContent = T(confirmer ? "salon.exclure_confirmer" : "salon.exclure");
+        exclure.title = T("salon.exclure_aide", { pseudo: j.pseudo });
+        exclure.addEventListener("click", function () {
+            if (a_exclure && a_exclure.id === j.id && Date.now() < a_exclure.jusqua) {
+                a_exclure = null;
+                envoyer({ type: "exclure", joueur: j.id });
+            } else {
+                a_exclure = { id: j.id, jusqua: Date.now() + 4000 };
+                exclure.textContent = T("salon.exclure_confirmer");
+                setTimeout(function () {
+                    if (a_exclure && a_exclure.id === j.id && Date.now() >= a_exclure.jusqua) {
+                        a_exclure = null;
+                        exclure.textContent = T("salon.exclure");
+                    }
+                }, 4100);
+            }
+        });
+        zone.appendChild(exclure);
+        return zone;
+    }
+
     function afficher_joueurs(liste_id, avec_statut) {
         const liste = $(liste_id);
         liste.replaceChildren.apply(liste, etat.joueurs.map(function (j) { return ligne_joueur(j, avec_statut); }));
@@ -226,7 +265,17 @@
         $("attente-hote").classList.toggle("d-none", hote);
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
         reglages_recus = hote;
+        // Verrou : l'hôte le met ou l'enlève ; les autres voient seulement si le salon est verrouillé
+        const verrou = $("bouton-verrou");
+        verrou.classList.toggle("d-none", !hote);
+        verrou.classList.toggle("active", etat.verrouille);
+        verrou.setAttribute("aria-pressed", String(etat.verrouille));
+        verrou.textContent = T(etat.verrouille ? "salon.deverrouiller" : "salon.verrouiller");
+        $("mention-verrou").classList.toggle("d-none", hote || !etat.verrouille);
     }
+    $("bouton-verrou").addEventListener("click", function () {
+        envoyer({ type: "verrou", ferme: !etat.verrouille });
+    });
 
     // ---------- Discussion (salle d'attente, et pendant la partie à plusieurs) ----------
     let dernier_message = 0;   // numéro du dernier message affiché
@@ -281,6 +330,11 @@
         if (radio_type) radio_type.checked = true;
         const radio_niveau = form_salon.querySelector('input[name=niveau][value="' + CSS.escape(p.get("niveau") || "grand_public") + '"]');
         if (radio_niveau) radio_niveau.checked = true;
+        // Déroulement de la partie (nombre de manches, durée, vies)
+        [["manches", "10"], ["duree", "30"], ["vies", "3"]].forEach(function (choix) {
+            const radio = form_salon.querySelector('input[name=' + choix[0] + '][value="' + CSS.escape(p.get(choix[0]) || choix[1]) + '"]');
+            if (radio) radio.checked = true;
+        });
         form_salon.querySelectorAll("[data-pour]").forEach(function (bloc) {
             const ce_type = bloc.dataset.pour === type;
             bloc.querySelectorAll("input[name=annee_min]").forEach(function (c) { c.value = (ce_type && p.get("annee_min")) || c.min; });
@@ -352,10 +406,15 @@
     let saisie_ouverte = false;
     let mon_tour_fini = false;  // j'ai trouvé ou perdu mes vies : j'attends les autres
     let resultat_affiche = false;
-    let vies = VIES;
+    let vies = 3;               // vies restantes (null : illimitées)
     let arreter_gain = null;    // arrête l'animation du score en cours (voir QultureManche.animer_gain)
 
     function afficher_vies() {
+        if (vies === null) {   // vies illimitées : un cœur et le signe infini
+            zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;"><span class="vies-infinies">∞</span>';
+            zone_vies.setAttribute("aria-label", T("salon.vies_illimitees"));
+            return;
+        }
         zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies));
         zone_vies.setAttribute("aria-label", T(vies > 1 ? "jeu.vies_restantes" : "jeu.vie_restante", { n: vies }));
     }
@@ -384,7 +443,7 @@
         const j = moi();
         if (j && !arreter_gain) texte(affichage_score, j.score);
         if (etat.phase === "resultat") afficher_resultat();
-        else if (etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
+        else if (vies !== null && etat.vies !== null && etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
     }
 
     // Mauvaises réponses des autres : une bulle sur l'image pour chaque nouvelle ("Bob : matrix")
@@ -449,6 +508,7 @@
         resultat_affiche = false;
         vies = etat.vies;
         afficher_vies();
+        QultureManche.regler_duree(etat.duree);   // durée choisie par l'hôte (barre de temps, image, points)
         texte($("numero-manche"), T("salon.manche", { numero: etat.numero, total: etat.total }));
         titre_manche.innerHTML = TITRE_QUESTION;
         texte(sous_titre, SOUS_TITRE_QUESTION);
@@ -509,9 +569,9 @@
                 musique_attente();   // page rechargée après avoir trouvé
             }
         }
-        chrono.maj(Math.min(t, T_TOTAL));
+        chrono.maj(Math.min(t, etat.duree));
         if (!image_nette) image_nette = pixels.dessiner(t);
-        if (t < T_TOTAL) {
+        if (t < etat.duree) {
             animation = requestAnimationFrame(boucle);
         } else if (!mon_tour_fini) {
             // Temps écoulé : le serveur va annoncer la fin de la manche
@@ -555,8 +615,12 @@
             arreter_gain = arreter;
             setTimeout(function () { if (arreter_gain === arreter) arreter_gain = null; }, 2000);
             if (v.points === QultureManche.PTS_MAX && typeof lancer_confettis === "function") lancer_confettis();
+        } else if (v.vies === null) {
+            // Vies illimitées : on peut réessayer autant qu'on veut
+            jouer_son("vie-perdue");
+            annoncer(T("jeu.mauvaise_reponse"));
         } else {
-            const coeur = zone_vies.lastElementChild;
+            const coeur = zone_vies.querySelector("img:last-of-type");
             const position = coeur ? coeur.getBoundingClientRect() : null;
             vies = v.vies;
             afficher_vies();

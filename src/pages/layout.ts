@@ -192,6 +192,8 @@ ${contenu}
         <span>&copy; 2026 Qulture</span>
         <span aria-hidden="true">·</span>
         <a href="/faq"${page === "faq" ? ' aria-current="page"' : ""}>${t("nav.faq")}</a>
+        <span aria-hidden="true">·</span>
+        <a href="/legal">${t("pied.legal")}</a>
       </span>
       <div class="d-flex gap-3">
         <a href="#credits" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="credits" class="d-inline-flex align-items-center gap-1 text-decoration-none"><img src="${v("img/credits.png")}" alt="" width="20" height="20"><span class="text-decoration-underline">${t("pied.credits")}</span></a>
