@@ -2085,3 +2085,12 @@ button.en-ligne:focus-visible {
   -webkit-text-stroke: 3px #111;
   paint-order: stroke fill;
 }
+
+/* Numéros des étapes ("Comment jouer") : fond beige comme le texte, contour et tranche noirs */
+.card .etape {
+  background-color: #fbeedb;
+  border-color: #111;
+  box-shadow: 1px 1px 0 #111, 2px 2px 0 #111, 3px 3px 0 #111;
+  color: #111 !important;
+  font-weight: 800;
+}
