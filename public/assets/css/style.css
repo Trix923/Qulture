@@ -2097,3 +2097,13 @@ button.en-ligne:focus-visible {
   color: #111 !important;
   font-weight: 800;
 }
+
+/* Descriptions et aides dans les vignettes orange (créer un salon, mon compte, profil...) : beige,
+   avec un fin contour noir, comme le texte des vignettes de l'accueil */
+:is(.card, .carte-chat, .accordion-item, .credit) :is(p.text-body-secondary, .form-text) {
+  color: #fbeedb !important;
+  opacity: 1;
+  font-weight: 700;
+  -webkit-text-stroke: 3px #111;
+  paint-order: stroke fill;
+}
