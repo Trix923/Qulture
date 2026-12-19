@@ -1183,10 +1183,20 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   flex: 1;
   border-top: 1px solid var(--bs-border-color);
 }
-/* Pseudo du joueur connecté dans le menu : coupé s'il est long */
-.lien-compte {
-  max-width: 11rem;
+/* Bouton du profil (joueur connecté), tout à droite du menu : icône + pseudo, coupé s'il est long */
+.bouton-profil {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pseudo-menu {
+  max-width: 9rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Petit menu du profil aux couleurs du site */
+.navbar .dropdown-menu {
+  --bs-dropdown-link-active-bg: var(--q-orange);
+  --bs-dropdown-link-active-color: #111;
 }

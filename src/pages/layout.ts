@@ -34,7 +34,6 @@ const LIENS: [Page, string, string][] = [
   ["accueil", "/", "nav.accueil"],
   ["salon", "/salon", "nav.jouer"],
   ["faq", "/faq", "nav.faq"],
-  ["profil", "/profil", "nav.profil"],
 ];
 
 export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur = null, contenu }: Cadre): string {
@@ -111,10 +110,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <!-- Compte : pseudo du joueur connecté (vers Mon compte), sinon bouton de connexion -->
-          ${joueur
-            ? `<a class="btn btn-sm btn-contour lien-compte me-2" href="/compte" title="${t("nav.mon_compte")}">${esc(joueur.pseudo)}</a>`
-            : `<a class="btn btn-sm btn-primary me-2" href="/connexion">${t("nav.connexion")}</a>`}
           <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
                le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
           <div class="controle-son">
@@ -148,6 +143,28 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
               <span class="theme-item theme-item-lune"><img class="theme-lune" src="${v("img/lune.png")}" alt="" width="13" height="20"></span>
             </span>
           </button>
+
+          <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
+               menu : Profil (statistiques), Mon compte, Se déconnecter -->
+          ${joueur ? `
+          <div class="dropdown ms-2">
+            <button class="btn btn-sm btn-contour bouton-profil dropdown-toggle${page === "profil" ? " active" : ""}" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t("nav.profil")} : ${esc(joueur.pseudo)}">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="8" cy="4.5" r="3.2"/><path d="M1.5 15c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/></svg>
+              <span class="pseudo-menu">${esc(joueur.pseudo)}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item${page === "profil" ? " active" : ""}" href="/profil"${page === "profil" ? ' aria-current="page"' : ""}>${t("nav.profil")}</a></li>
+              <li><a class="dropdown-item" href="/compte">${t("nav.mon_compte")}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="/deconnexion">
+                  <button type="submit" class="dropdown-item">${t("compte.se_deconnecter")}</button>
+                </form>
+              </li>
+            </ul>
+          </div>` : `
+          <a class="btn btn-sm btn-primary ms-2" href="/connexion">${t("nav.connexion")}</a>`}
         </div>
       </div>
     </div>
