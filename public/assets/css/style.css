@@ -82,10 +82,46 @@
   --bs-navbar-hover-color: var(--q-orange-texte);
 }
 
-/* Champs de formulaire */
-.form-control:focus {
+/* Champs de formulaire : fond crème (brun très foncé en thème sombre), contour épais de la couleur
+   du contour des boutons ; contour orange quand on écrit dedans */
+:root,
+[data-bs-theme=light] {
+  --q-champ: #fff3e0;
+}
+[data-bs-theme=dark] {
+  --q-champ: #23180a;
+}
+.form-control,
+.form-select {
+  border: 2px solid var(--q-encre);
+  background-color: var(--q-champ);
+  font-weight: 600;
+  box-shadow: none;
+}
+.form-control::placeholder {
+  color: color-mix(in srgb, var(--q-encre) 45%, transparent);
+  font-weight: 500;
+}
+.form-control:focus,
+.form-select:focus {
   border-color: var(--q-orange);
-  box-shadow: 0 0 0 0.25rem rgba(234, 137, 9, 0.25);
+  background-color: var(--q-champ);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-orange) 35%, transparent);
+}
+.form-control:disabled,
+.form-select:disabled {
+  background-color: var(--q-champ);
+  opacity: 0.6;
+}
+/* Champ + bouton (lien du salon, discussion...) : côte à côte avec un petit écart, chacun avec ses coins arrondis */
+.input-group {
+  gap: 0.6rem;
+  flex-wrap: nowrap;
+}
+.input-group > .form-control,
+.input-group > .btn {
+  border-radius: var(--bs-border-radius) !important;
+  margin-left: 0 !important;
 }
 
 /* ---------- Éléments de Qulture ---------- */
@@ -533,10 +569,6 @@ input[type=number]::-webkit-outer-spin-button {
 .champ-nombre input {
   padding-right: 2.1rem;            /* place pour les chevrons */
 }
-/* Contour orange, comme les chevrons */
-.champ-nombre input {
-  border-color: var(--q-orange);
-}
 .pas-nombre {
   position: absolute;
   right: 0.35rem;
@@ -549,7 +581,7 @@ input[type=number]::-webkit-outer-spin-button {
   border: 0;
   border-radius: 0.35rem;
   background: transparent;
-  color: var(--q-orange);
+  color: var(--q-orange-texte);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
