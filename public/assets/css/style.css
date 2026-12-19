@@ -1591,10 +1591,11 @@ p.text-center.text-body-secondary {
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-text {
   color: rgba(0, 0, 0, 0.78) !important;
 }
-/* Titres sur fond orange (dans une carte) : blancs, avec un contour et une tranche noirs (noirs aussi en
-   thème sombre : c'est ce qui les détache du fond orange) */
+/* Titres sur fond orange (dans une carte) : orange comme tous les titres, avec un contour épais et une
+   tranche noirs (noirs aussi en thème sombre : c'est ce qui les détache du fond orange). Pas de blanc : le
+   blanc est réservé au fond de la page. */
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
-  color: #fff !important;
+  color: var(--q-orange) !important;
   -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000 !important;
