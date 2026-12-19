@@ -62,7 +62,6 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
       titre: "Combien de temps",
       contenu: `<p>Tant que ton compte existe. Tu peux à tout moment :</p>
         <ul>
-          <li>effacer tes statistiques (page <a href="/profil">Profil</a>) ;</li>
           <li>changer ton pseudo, ta photo ou ton mot de passe (page <a href="/compte">Mon compte</a>) ;</li>
           <li><strong>supprimer ton compte</strong> (page <a href="/compte">Mon compte</a>) : tout est effacé
           aussitôt (compte, photo, statistiques, connexions).</li>
@@ -137,7 +136,6 @@ const EN: typeof FR = {
       titre: "How long",
       contenu: `<p>As long as your account exists. At any time you can:</p>
         <ul>
-          <li>reset your stats (<a href="/profil">Profile</a> page);</li>
           <li>change your nickname, picture or password (<a href="/compte">My account</a> page);</li>
           <li><strong>delete your account</strong> (<a href="/compte">My account</a> page): everything is erased
           right away (account, picture, stats, logins).</li>

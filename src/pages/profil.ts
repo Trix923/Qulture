@@ -85,10 +85,6 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
     <div class="col-lg-5">
       <h2 class="h4 fw-bold mb-3">${t("profil.par_categorie")}</h2>
 ${barres}
-      <!-- Remise à zéro des stats (demande une confirmation, voir la fenêtre plus bas) -->
-      <button type="button" class="btn btn-contour btn-sm mt-3" data-bs-toggle="modal" data-bs-target="#modale-effacer">
-        ${t("profil.reinitialiser")}
-      </button>
     </div>
 
     <div class="col-lg-7">
@@ -110,23 +106,5 @@ ${barres}
   </div>
 </div>
 
-<!-- Fenêtre de confirmation avant d'effacer -->
-<div class="modal fade" id="modale-effacer" tabindex="-1" aria-labelledby="titre-modale" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content" method="post" action="/profil/effacer">
-      <div class="modal-header">
-        <h2 class="modal-title h5" id="titre-modale">${t("profil.modale_titre")}</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${t("bouton.fermer")}"></button>
-      </div>
-      <div class="modal-body">
-        ${t("profil.modale_texte")}
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-contour" data-bs-dismiss="modal">${t("bouton.annuler")}</button>
-        <button type="submit" class="btn btn-primary">${t("profil.tout_effacer")}</button>
-      </div>
-    </form>
-  </div>
-</div>
 `;
 }

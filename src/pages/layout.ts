@@ -64,6 +64,17 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(titre ? "Qulture – " + titre : "Qulture")}</title>
   <meta name="description" content="${esc(t("meta.description"))}">
+  <meta name="theme-color" content="#ea8909">
+  <!-- Aperçu quand on partage un lien (Discord, WhatsApp, réseaux sociaux...) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Qulture">
+  <meta property="og:title" content="${esc(titre ? "Qulture – " + titre : "Qulture")}">
+  <meta property="og:description" content="${esc(t("meta.description"))}">
+  <meta property="og:image" content="${url.origin}/assets/img/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="${langue === "en" ? "en_US" : "fr_FR"}">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${v("img/Logo_qulture.svg")}" type="image/svg+xml">
   <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="${v("css/style.css")}" rel="stylesheet">

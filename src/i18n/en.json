@@ -152,7 +152,6 @@
   "faq.r13": "The original summaries are in English and were automatically translated. The translation is usually correct, but it can sometimes get things wrong, especially with proper names or wordplay.",
   "faq.titre": "Frequently asked questions",
   "faq.sous_titre": "Everything you need to know before starting a game.",
-  "profil.titre": "Your profile",
   "profil.sous_titre": "Your stats are saved on your account: you get them on all your devices.",
   "profil.modifier": "Change photo or nickname",
   "profil.vide_titre": "No stats yet",
@@ -166,12 +165,6 @@
   "profil.date": "Date",
   "profil.score": "Score",
   "profil.images_trouvees": "Images found",
-  "profil.reinitialiser": "Reset my stats",
-  "profil.modale_titre": "Reset stats?",
-  "bouton.fermer": "Close",
-  "profil.modale_texte": "All the stats of your account will be erased. This can't be undone.",
-  "bouton.annuler": "Cancel",
-  "profil.tout_effacer": "Erase everything",
   "js.profil.trouvees_sur": "{n} found out of {total}",
   "js.profil.aucune_partie": "No games finished yet.",
   "js.son.activer": "Turn on sound",
@@ -360,5 +353,6 @@
   "nav.en_ligne_connexion": "Log in to see who's online",
   "nav.en_ligne_visiteurs": "and {n} visitors not logged in",
   "nav.en_ligne_visiteur": "and {n} visitor not logged in",
-  "nav.en_ligne_chargement": "Loading…"
+  "nav.en_ligne_chargement": "Loading…",
+  "compte.invitation": "You're invited to room <strong>{code}</strong>: log in, or create your account in 30 seconds, and you'll go straight there."
 }

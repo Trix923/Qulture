@@ -152,7 +152,6 @@
   "faq.r13": "Les résumés d'origine sont en anglais et ont été traduits automatiquement. La traduction est le plus souvent correcte, mais elle peut parfois se tromper, surtout sur les noms propres ou les jeux de mots.",
   "faq.titre": "Foire aux questions",
   "faq.sous_titre": "Tout ce qu'il faut savoir avant de lancer une partie.",
-  "profil.titre": "Ton profil",
   "profil.sous_titre": "Tes statistiques sont enregistrées sur ton compte : tu les retrouves sur tous tes appareils.",
   "profil.modifier": "Modifier la photo ou le pseudo",
   "profil.vide_titre": "Pas encore de stats",
@@ -166,12 +165,6 @@
   "profil.date": "Date",
   "profil.score": "Score",
   "profil.images_trouvees": "Images trouvées",
-  "profil.reinitialiser": "Réinitialiser mes stats",
-  "profil.modale_titre": "Réinitialiser les stats ?",
-  "bouton.fermer": "Fermer",
-  "profil.modale_texte": "Toutes les statistiques de ton compte seront effacées. Cette action est irréversible.",
-  "bouton.annuler": "Annuler",
-  "profil.tout_effacer": "Tout effacer",
   "js.profil.trouvees_sur": "{n} trouvées sur {total}",
   "js.profil.aucune_partie": "Aucune partie terminée pour l'instant.",
   "js.son.activer": "Activer le son",
@@ -360,5 +353,6 @@
   "nav.en_ligne_connexion": "Connecte-toi pour voir qui est en ligne",
   "nav.en_ligne_visiteurs": "et {n} visiteurs non connectés",
   "nav.en_ligne_visiteur": "et {n} visiteur non connecté",
-  "nav.en_ligne_chargement": "Chargement…"
+  "nav.en_ligne_chargement": "Chargement…",
+  "compte.invitation": "Tu es invité dans le salon <strong>{code}</strong> : connecte-toi, ou crée ton compte en 30 secondes, et tu y arrives directement."
 }

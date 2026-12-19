@@ -395,11 +395,6 @@ export class Comptes {
       historique,
     };
   }
-
-  effacer_stats(compte: number) {
-    this.sql("DELETE FROM manches WHERE compte = ?", compte);
-    this.sql("DELETE FROM parties WHERE compte = ?", compte);
-  }
 }
 
 export interface InfosCompte {

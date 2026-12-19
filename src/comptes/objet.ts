@@ -46,5 +46,4 @@ export class ComptesDO extends DurableObject<Env> {
     this.c.enregistrer_partie(compte, score, trouvees, manches, multi);
   }
   stats(compte: number) { return this.c.stats(compte); }
-  effacer_stats(compte: number) { this.c.effacer_stats(compte); }
 }

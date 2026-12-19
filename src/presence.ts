@@ -9,6 +9,7 @@ import type { Joueur } from "./comptes/logique";
 import type { Env } from "./env";
 
 export const PRESENCE_DUREE = 120_000;   // ms
+const MAX_VUS = 5000;
 
 interface Vu {
   quand: number;
@@ -29,8 +30,9 @@ export class PresenceDO extends DurableObject<Env> {
 
   // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois)
   signaler(id: string, joueur: Joueur | null, maintenant = Date.now()): number {
-    this.vus.set(id, { quand: maintenant, joueur });
     this.oublier(maintenant);
+    // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
+    if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur });
     const comptes = new Set<number>();
     let visiteurs = 0;
     for (const vu of this.vus.values()) {

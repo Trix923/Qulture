@@ -12,7 +12,6 @@ import { routes_comptes } from "./comptes/routes";
 import { type Variables, comptes, exiger_compte, meme_origine, session } from "./comptes/session";
 import { NONCE, secureHeaders } from "hono/secure-headers";
 import type { Env } from "./env";
-import { INDEX } from "./donnees";
 import { page_accueil } from "./pages/accueil";
 import { page_erreur } from "./pages/erreur";
 import { page_faq } from "./pages/faq";
@@ -34,7 +33,7 @@ const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 // En-têtes de sécurité, dont la politique de contenu (CSP) : le navigateur refuse tout script qui ne vient
 // pas du site, sauf les scripts écrits dans la page qui portent le nonce (nombre tiré au hasard à chaque
 // page). Un texte malveillant glissé dans une page ne pourrait donc pas lancer de JavaScript. Les images
-// ne peuvent venir que du site et des sites des données.
+// ne peuvent venir que du site (celles des œuvres sont relayées par le serveur).
 app.use(secureHeaders({
   crossOriginEmbedderPolicy: false,
   crossOriginResourcePolicy: false,
@@ -42,7 +41,7 @@ app.use(secureHeaders({
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'", NONCE],
     styleSrc: ["'self'", "'unsafe-inline'"],   // attributs style="..." (fond animé, cœurs, pastilles de points)
-    imgSrc: ["'self'", "data:", ...INDEX.sites_images],   // images des œuvres (fin de partie), d'après les données
+    imgSrc: ["'self'", "data:"],   // toutes les images passent par le site (œuvres relayées, photos de profil)
     mediaSrc: ["'self'"],
     fontSrc: ["'self'"],
     // WebSocket des salons : même site (écrit en entier, certains navigateurs ne comptent pas
@@ -85,10 +84,6 @@ app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;
   const stats = await comptes(c.env).stats(joueur.id);
   return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur), ["appel.js"]);
-});
-app.post("/profil/effacer", async (c) => {
-  await comptes(c.env).effacer_stats(c.get("joueur")!.id);
-  return c.redirect("/profil", 303);
 });
 
 // Anciennes adresses du jeu solo : on joue maintenant dans un salon (seul ou à plusieurs)

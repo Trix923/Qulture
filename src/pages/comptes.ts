@@ -12,6 +12,12 @@ const case_conditions = (t: Traduire) => `
             <label class="form-check-label" for="accepte">${t("compte.accepte", { lien: `<a href="/legal" target="_blank" rel="noopener">${t("compte.accepte_lien")}</a>` })}</label>
           </div>`;
 
+// Venu par le lien d'un salon (invitation) : on le lui dit, avec le code du salon
+const invitation = (t: Traduire, retour: string) => {
+  const code = /^\/salon\/([A-Z]{4})$/.exec(retour)?.[1];
+  return code ? `<div class="alert alert-info invitation" role="status">${t("compte.invitation", { code })}</div>` : "";
+};
+
 const alerte = (t: Traduire, erreur: string | null, type = "warning") =>
   erreur ? `<div class="alert alert-${type}" role="alert">${t("compte.erreur." + erreur)}</div>` : "";
 
@@ -55,6 +61,7 @@ export interface InfosConnexion {
 export const page_connexion = (t: Traduire, { erreur, email, retour, fournisseurs }: InfosConnexion) => cadre_carte(`
         <h1 class="h3 fw-bold mb-1">${t("compte.connexion_titre")}</h1>
         <p class="text-body-secondary mb-4">${t("compte.connexion_sous_titre")}</p>
+        ${invitation(t, retour)}
         ${alerte(t, erreur)}
         ${boutons_fournisseurs(t, fournisseurs, retour)}
         <form method="post" action="/connexion">
@@ -70,6 +77,7 @@ export const page_connexion = (t: Traduire, { erreur, email, retour, fournisseur
 export const page_inscription = (t: Traduire, { erreur, email, retour, fournisseurs, pseudo }: InfosConnexion & { pseudo: string }) => cadre_carte(`
         <h1 class="h3 fw-bold mb-1">${t("compte.inscription_titre")}</h1>
         <p class="text-body-secondary mb-4">${t("compte.inscription_sous_titre")}</p>
+        ${invitation(t, retour)}
         ${alerte(t, erreur)}
         ${boutons_fournisseurs(t, fournisseurs, retour)}
         <form method="post" action="/inscription">

@@ -1890,3 +1890,25 @@ button.en-ligne:focus-visible {
   background-color: #fff3e0;
   color: #555;
 }
+
+/* Petits écrans : titres un peu moins épais (contour et tranche réduits), sinon les lettres se touchent */
+@media (max-width: 575.98px) {
+  h1,
+  h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
+    -webkit-text-stroke-width: 1.5px;
+    text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
+  }
+  :is(h2, h3, .h3, .h4):not(h1) {
+    -webkit-text-stroke-width: 1px;
+    text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
+  }
+}
+
+/* Invitation dans un salon (pages Connexion et Inscription) : encart blanc cassé à contour noir */
+.invitation {
+  --bs-alert-bg: #fff3e0;
+  --bs-alert-color: #000;
+  --bs-alert-border-color: #000;
+  border-width: 2px;
+  font-weight: 600;
+}
