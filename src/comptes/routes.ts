@@ -55,9 +55,7 @@ routes_comptes.get("/inscription", (c) => {
 routes_comptes.post("/inscription", async (c) => {
   const f = await c.req.parseBody();
   const email = texte(f.email), pseudo = texte(f.pseudo), retour = retour_sur(texte(f.retour));
-  const r = texte(f.mdp) !== texte(f.mdp2)
-    ? { ok: false as const, erreur: "mdp_differents" }
-    : await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
+  const r = await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
   if (r.ok) return connecte(c, r.joueur, retour);
   c.status(400);
   return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {

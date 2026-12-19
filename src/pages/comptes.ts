@@ -73,8 +73,6 @@ export const page_inscription = (t: Traduire, { erreur, email, retour, fournisse
           <label class="form-label fw-bold" for="mdp">${t("compte.mdp")}</label>
           <input type="password" class="form-control form-control-lg" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
           <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
-          <label class="form-label fw-bold" for="mdp2">${t("compte.mdp_confirmation")}</label>
-          <input type="password" class="form-control form-control-lg mb-3" id="mdp2" name="mdp2" minlength="${MDP_MIN}" autocomplete="new-password" required>
           <p class="small text-body-secondary mb-4">${t("compte.sans_email")}</p>
           <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.creer_compte")}</button>
         </form>
