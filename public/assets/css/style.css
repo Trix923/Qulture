@@ -1,5 +1,6 @@
 /* Styles propres à Qulture (Bootstrap fait le reste)
-   DA : orange + noir (thème sombre) ou orange + blanc (thème clair) */
+   DA : orange, deux beiges et noir. Les règles qui s'appliquent partout sont résumées dans la dernière
+   section, « Système visuel ». */
 
 /* ---------- Couleurs ---------- */
 
@@ -1575,12 +1576,9 @@ p.text-center.text-body-secondary {
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-text {
   color: rgba(0, 0, 0, 0.78) !important;
 }
-/* Titres sur fond orange (dans une carte) : orange comme tous les titres, avec un contour épais et une
-   tranche noirs (noirs aussi en thème sombre : c'est ce qui les détache du fond orange). Pas de blanc : le
-   blanc est réservé au fond de la page. */
-/* Titres dans les vignettes orange : beige, contour épais et tranche noirs */
+/* Titres dans les vignettes (voir aussi « Système visuel » à la fin) */
 :is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
-  color: #fbeedb !important;
+  color: var(--q-orange) !important;
   -webkit-text-stroke: 3px #000 !important;   /* contour épais (la moitié dépasse) : lisible sur l'orange */
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000 !important;
@@ -1971,15 +1969,6 @@ button.en-ligne:focus-visible {
   }
 }
 
-/* Années (période) : toute la case en orange, comme les boutons */
-.champ-nombre input,
-.champ-nombre input:focus,
-.champ-nombre input:disabled {
-  background-color: var(--q-orange);
-  color: #000;
-  font-weight: 800;
-}
-
 /* Score pendant la manche : une petite vignette orange en 3D (contour et tranche noirs) */
 .carte-score {
   display: inline-block;
@@ -2079,31 +2068,210 @@ button.en-ligne:focus-visible {
   }
 }
 
-/* Textes des vignettes orange (accueil, fiche de l'œuvre...) : beige comme leur titre, avec un fin
-   contour noir pour rester lisibles sur l'orange */
-.card .card-text {
-  color: #fbeedb !important;
-  opacity: 1;
-  font-weight: 700;
-  -webkit-text-stroke: 3px #111;
-  paint-order: stroke fill;
+
+/* =====================================================================================================
+   Système visuel (s'applique à tout le site ; il passe après tout le reste)
+   1. Fond de la page : beige clair. En-tête, pied de page et éléments secondaires : sable (beige foncé).
+   2. Vignettes (cartes, listes, FAQ, tableau, discussion) : crème, contour et tranche noirs, texte noir.
+   3. L'orange = ce qu'on touche : boutons principaux, et ce qui est choisi (enfoncé).
+      Les boutons secondaires et les choix pas encore pris sont sable.
+   4. Titres : orange, contour et tranche noirs, partout pareil (sur la page comme dans une vignette).
+   5. Champs : blancs. Étiquettes et numéros (badges, étapes) : sable.
+   En thème sombre, mêmes règles : noir à la place du beige clair, brun pour le crème et le sable, et
+   blanc cassé pour le texte, les contours et les tranches.
+   ===================================================================================================== */
+:root,
+[data-bs-theme=light] {
+  --q-creme: #fff8ec;          /* vignettes */
+  --q-sable: #ecd8b5;          /* 2e beige : en-tête, pied, boutons secondaires, étiquettes */
+  --q-sable-survol: #f3c88a;   /* sable qui tire vers l'orange (survol d'un bouton sable) */
+  --q-texte: #111;             /* texte posé sur le crème et le sable */
+  --q-champ: #fff;
+  --q-pastille: var(--q-creme);
+  --q-beige: var(--q-sable);
+  --q-fond-carte: var(--q-creme);
+}
+[data-bs-theme=dark] {
+  --q-creme: #1c1712;
+  --q-sable: #2e251b;
+  --q-sable-survol: #5a3c14;
+  --q-texte: #f3eadb;
+  --q-champ: #0f0c09;
+  --q-pastille: var(--q-creme);
+  --q-beige: var(--q-sable);
+  --q-fond-carte: var(--q-creme);
 }
 
-/* Numéros des étapes ("Comment jouer") : fond beige comme le texte, contour et tranche noirs */
-.card .etape {
-  background-color: #fbeedb;
-  border-color: #111;
-  box-shadow: 1px 1px 0 #111, 2px 2px 0 #111, 3px 3px 0 #111;
+/* 2. Vignettes : texte de la couleur du thème (noir, ou blanc cassé en sombre) */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) {
+  --bs-body-color: var(--q-texte);
+  --bs-emphasis-color: var(--q-texte);
+  --bs-secondary-color: color-mix(in srgb, var(--q-texte) 75%, transparent);
+  --bs-border-color: color-mix(in srgb, var(--q-texte) 18%, transparent);
+  --bs-table-color: var(--q-texte);
+  --bs-list-group-color: var(--q-texte);
+  --bs-card-color: var(--q-texte);
+  --bs-accordion-color: var(--q-texte);
+  --bs-accordion-btn-color: var(--q-texte);
+  --bs-accordion-active-color: var(--q-texte);
+  --bs-accordion-active-bg: var(--q-sable);
+  --bs-list-group-border-color: color-mix(in srgb, var(--q-texte) 18%, transparent);
+  color: var(--q-texte);
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) a:not(.btn) {
+  color: var(--bs-link-color);
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(.text-body-secondary, .form-text) {
+  color: color-mix(in srgb, var(--q-texte) 75%, transparent) !important;
+}
+/* 4. Titres dans les vignettes : comme ceux de la page */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(h1, h2, h3, h4, h5, h6, .h3, .h4, .h5):not(.accordion-header) {
+  color: var(--q-orange) !important;
+  -webkit-text-stroke: 3px var(--q-encre) !important;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre), 4px 4px 0 var(--q-encre) !important;
+}
+/* Boutons, champs et cases dans une vignette : mêmes contours que partout (plus de noir forcé) */
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(.btn-primary, .btn-contour, .btn-danger, .form-control, .form-select, .form-check-input) {
+  --q-encre: inherit;
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-control {
+  border-color: var(--q-encre);
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) :is(.form-control, .form-select) {
+  background-color: var(--q-champ);
+  color: var(--q-texte);
+}
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-control::placeholder {
+  color: color-mix(in srgb, var(--q-texte) 45%, transparent);
+}
+.form-check-input,
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-check-input {
+  border-color: var(--q-encre);
+  background-color: var(--q-champ);
+}
+.form-check-input:checked,
+:is(.card, .list-group, .carte-chat, .accordion-item, .table-responsive, .credit) .form-check-input:checked {
+  background-color: var(--q-orange);
+  border-color: var(--q-encre);
+}
+/* Chiffres du profil : comme un titre */
+.card .stat-valeur {
+  color: var(--q-orange);
+  -webkit-text-stroke: 2px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
+}
+/* Lignes : la sienne, la question ouverte de la FAQ, l'en-tête du tableau : sable */
+.joueur-moi,
+.list-group-item.active {
+  background-color: var(--q-sable) !important;
+  color: var(--q-texte) !important;
+}
+.accordion-button,
+.accordion-button:not(.collapsed) {
+  color: var(--q-texte);
+  background-color: transparent;
+}
+.accordion-button:not(.collapsed) {
+  background-color: var(--q-sable);
+}
+[data-bs-theme=dark] .accordion-item .accordion-button::after {
+  --bs-accordion-btn-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3eadb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --bs-accordion-btn-active-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3eadb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+.table thead th {
+  background-color: var(--q-sable);
+}
+.chat-moi .chat-auteur {
+  color: var(--q-texte);
+}
+[data-bs-theme=dark] .joueur-statut.trouve { color: #6fdc9b; }
+[data-bs-theme=dark] .joueur-statut.perdu { color: #ff8a8a; }
+
+/* 3. Boutons secondaires et choix pas encore pris : sable ; choisi : orange, enfoncé */
+.btn-contour {
+  --bs-btn-color: var(--q-texte);
+  --bs-btn-bg: var(--q-sable);
+  --bs-btn-border-color: var(--q-sable);
+  --bs-btn-hover-color: var(--q-texte);
+  --bs-btn-hover-bg: var(--q-sable-survol);
+  --bs-btn-hover-border-color: var(--q-sable-survol);
+  --bs-btn-active-color: #111;
+  --bs-btn-active-bg: var(--q-orange);
+  --bs-btn-active-border-color: var(--q-orange);
+  --bs-btn-disabled-color: var(--q-texte);
+  --bs-btn-disabled-bg: var(--q-sable);
+  --bs-btn-disabled-border-color: var(--q-sable);
+}
+.btn-check:checked + .btn-contour,
+.bouton-tous.active {
+  color: #111;
+  background-color: var(--q-orange);
+}
+.btn-check:checked + .btn-contour .sous-bouton,
+.btn-check:checked + .carte-choix .text-body-secondary {
   color: #111 !important;
-  font-weight: 800;
+}
+/* Le bouton du profil (en-tête) est une action : orange */
+.navbar .bouton-profil {
+  --bs-btn-color: #111;
+  --bs-btn-bg: var(--q-orange);
+  --bs-btn-border-color: var(--q-orange);
+  --bs-btn-hover-color: #111;
+  --bs-btn-hover-bg: var(--q-orange-clair);
+  --bs-btn-hover-border-color: var(--q-orange-clair);
+  --bs-btn-active-color: #111;
+  --bs-btn-active-bg: var(--q-orange-fonce);
+  --bs-btn-active-border-color: var(--q-orange-fonce);
 }
 
-/* Descriptions et aides dans les vignettes orange (créer un salon, mon compte, profil...) : beige,
-   avec un fin contour noir, comme le texte des vignettes de l'accueil */
-:is(.card, .carte-chat, .accordion-item, .credit) :is(p.text-body-secondary, .form-text) {
-  color: #fbeedb !important;
-  opacity: 1;
-  font-weight: 700;
-  -webkit-text-stroke: 3px #111;
-  paint-order: stroke fill;
+/* 5. Étiquettes (badges) et numéros des étapes : sable */
+.badge,
+.text-bg-primary,
+.etape,
+.card .badge,
+.card .text-bg-primary {
+  background-color: var(--q-sable) !important;
+  color: var(--q-texte) !important;
+  border-color: var(--q-encre);
+  box-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
 }
+
+/* Menus déroulants (profil, personnes en ligne) : crème, la ligne survolée en orange */
+.dropdown-menu {
+  --bs-dropdown-bg: var(--q-creme);
+  --bs-dropdown-color: var(--q-texte);
+  --bs-dropdown-link-color: var(--q-texte);
+  --bs-dropdown-link-hover-color: #111;
+  --bs-dropdown-link-hover-bg: var(--q-orange);
+  --bs-dropdown-link-active-color: #111;
+  --bs-dropdown-link-active-bg: var(--q-orange);
+  --bs-dropdown-divider-bg: color-mix(in srgb, var(--q-texte) 25%, transparent);
+  --bs-dropdown-header-color: var(--q-texte);
+}
+.dropdown-menu .dropdown-item,
+.dropdown-menu .dropdown-item-text {
+  color: var(--q-texte);
+}
+.dropdown-menu .dropdown-item:is(:hover, :focus, .active) {
+  color: #111;
+}
+.dropdown-menu .text-body-secondary {
+  color: color-mix(in srgb, var(--q-texte) 75%, transparent) !important;
+}
+.dropdown-menu .avatar-vide {
+  background-color: var(--q-sable);
+  color: var(--q-texte);
+}
+
+/* Score pendant la manche : une vignette crème */
+.carte-score {
+  background-color: var(--q-creme);
+  color: var(--q-texte);
+}
+/* Barres : fond blanc (noir en sombre) */
+.progress,
+[data-bs-theme=dark] .progress {
+  --bs-progress-bg: var(--q-champ);
+}
+
