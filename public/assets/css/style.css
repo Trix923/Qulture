@@ -1379,3 +1379,15 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
 @media (prefers-reduced-motion: reduce) {
   .bulle-ratee { animation: none; }
 }
+
+/* Logo Qulture = bouton Accueil : il grossit un peu au survol */
+.navbar-brand {
+  transition: transform 0.15s ease;
+}
+.navbar-brand:hover,
+.navbar-brand:focus-visible {
+  transform: scale(1.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar-brand { transition: none; }
+}

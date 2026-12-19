@@ -39,8 +39,8 @@ export interface Cadre {
   contenu: string;              // HTML de la page
 }
 
+// Liens du menu (l'accueil : le logo Qulture, à gauche)
 const LIENS: [Page, string, string][] = [
-  ["accueil", "/", "nav.accueil"],
   ["salon", "/salon", "nav.jouer"],
 ];
 
@@ -101,9 +101,10 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
     <div class="container">
       <!-- Le logo sert de "Q" : le lecteur d'écran lit "Q" + "ulture" = "Qulture" -->
-      <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/">
+      <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/" title="${t("nav.accueil")}"${page === "accueil" ? ' aria-current="page"' : ""}>
         <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="logo" width="38" height="35">
         <span>ulture</span>
+        <span class="visually-hidden"> – ${t("nav.accueil")}</span>
       </a>
 
       <!-- Bouton "hamburger", visible seulement sur petit écran -->
