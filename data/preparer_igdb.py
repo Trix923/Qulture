@@ -74,7 +74,7 @@ THEME_EXCLU = "Erotic"
 CHAMPS = ("name,first_release_date,total_rating,total_rating_count,summary,cover.image_id,"
           "genres.name,themes.name,game_modes.name,involved_companies.company.name,involved_companies.developer,"
           "alternative_names.name,alternative_names.comment,game_localizations.name,"
-          "platforms.name,platforms.platform_family.name")
+          "platforms.name,platforms.platform_family.name,url")
 
 
 def cles():
@@ -174,6 +174,7 @@ def preparer(jeux):
             "note": round(j["total_rating"]) if j.get("total_rating") else "",
             "genres": "|".join(dict.fromkeys(genres)),
             "plateformes": "|".join(familles(j.get("platforms"))),
+            "page": j.get("url", ""),                          # page du jeu sur IGDB
             "resume_en": " ".join((j.get("summary") or "").split()),
         })
     return pd.DataFrame(lignes)

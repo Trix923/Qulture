@@ -333,7 +333,8 @@ export class SalonDO extends DurableObject<Env> {
           // remontrerait les images de la partie d'avant, gardées en mémoire sous la même adresse)
           const numero = etat.manches.findIndex((m) => m.id === id) + 1;
           const debut = numero > 0 ? etat.manches[numero - 1].debut : 0;
-          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r && numero > 0 ? `/salon/${etat.code}/vignette?m=${numero}&d=${debut}` : null };
+          return { titre: r?.titre ?? "?", annee: r?.annee ?? null, image: r && numero > 0 ? `/salon/${etat.code}/vignette?m=${numero}&d=${debut}` : null,
+            page: r?.page ?? null };
         }),
       });
     }

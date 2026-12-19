@@ -20,6 +20,7 @@ export interface DetailOeuvre {
   createurs: string | null;
   image: string;            // adresse complète de l'image
   genres: number[];
+  page?: string | null;     // page de l'œuvre sur le site d'où elle vient (MyAnimeList, TMDB, IGDB...)
 }
 
 // Index compact embarqué dans le worker (src/generated/index.json). Les tableaux sont indexés par id - 1.

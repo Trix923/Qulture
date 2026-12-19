@@ -722,8 +722,15 @@
         grille.replaceChildren.apply(grille, recap.map(function (o) {
             const col = document.createElement("div");
             col.className = "col";
-            const carte = document.createElement("div");
+            // Un clic ouvre la page de l'œuvre (MyAnimeList, TMDB, IGDB...) dans un nouvel onglet
+            const carte = document.createElement(o.page ? "a" : "div");
             carte.className = "recap-oeuvre";
+            if (o.page && /^https:\/\//.test(o.page)) {
+                carte.href = o.page;
+                carte.target = "_blank";
+                carte.rel = "noopener";
+                carte.title = T("salon.voir_oeuvre", { titre: o.titre });
+            }
             if (o.image) {
                 const img = document.createElement("img");
                 img.src = o.image;

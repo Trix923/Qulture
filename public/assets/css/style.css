@@ -1764,3 +1764,20 @@ p.text-center.text-body-secondary {
 .form-check-input:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-orange) 45%, transparent);
 }
+
+/* Vignettes de l'écran de fin : liens vers la page de l'œuvre ; au survol, l'image se soulève un peu */
+a.recap-oeuvre {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+a.recap-oeuvre img {
+  transition: transform 0.12s ease;
+}
+a.recap-oeuvre:hover img,
+a.recap-oeuvre:focus-visible img {
+  transform: translate(-2px, -2px);
+}
+a.recap-oeuvre:hover .recap-titre {
+  text-decoration: underline;
+}

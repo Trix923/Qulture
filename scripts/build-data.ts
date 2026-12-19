@@ -38,7 +38,7 @@ const RANGS = [100, 250, 500];
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 // Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
 // numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
-const FORMAT = 3;
+const FORMAT = 4;   // 4 : page de l'œuvre (lien des vignettes)
 const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
@@ -55,6 +55,19 @@ interface Ligne {
   popularite: string;
   genres: string;
   plateformes?: string;   // jeux : familles de consoles ("pc|playstation"), voir PLATEFORMES
+  page?: string;          // adresse de la page de l'œuvre, si la source la donne (IGDB)
+}
+
+// Page de l'œuvre sur le site d'où elle vient (lien des vignettes de l'écran de fin)
+function page_source(l: Ligne, sorte: string): string | null {
+  if (l.page && /^https:\/\//.test(l.page)) return l.page;
+  const id = encodeURIComponent(l.source_id);
+  if (!id) return null;
+  if (l.source === "mal") return `https://myanimelist.net/anime/${id}`;
+  if (l.source === "tmdb") return `https://www.themoviedb.org/${sorte === "serie" ? "tv" : "movie"}/${id}`;
+  if (l.source === "tgdb") return `https://thegamesdb.net/game.php?id=${id}`;
+  if (l.source === "anilist") return `https://anilist.co/anime/${id}`;
+  return null;
 }
 
 // Familles de consoles des jeux (filtre "Consoles") : l'œuvre garde un nombre dont le bit i dit si elle est
@@ -103,6 +116,7 @@ for (const fichier of FICHIERS) {
       createurs: texte(l.createurs),
       image: adresse_image(l.image),
       genres: ids_genres,
+      page: page_source(l, sorte),
       popularite: Number(l.popularite) || 0,
     });
     let masque = 0;

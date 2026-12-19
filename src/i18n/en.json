@@ -352,5 +352,6 @@
   "plateforme.xbox": "Xbox",
   "plateforme.nintendo": "Nintendo",
   "plateforme.mobile": "Mobile",
-  "plateforme.retro": "Sega and retro"
+  "plateforme.retro": "Sega and retro",
+  "js.salon.voir_oeuvre": "See “{titre}” on its source website (new tab)"
 }
