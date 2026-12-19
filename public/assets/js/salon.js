@@ -151,8 +151,9 @@
         nom.textContent = j.pseudo;
         li.appendChild(nom);
         const etiquettes = [];
-        if (j.id === etat.hote) etiquettes.push(T("salon.hote"));
-        if (j.id === etat.toi) etiquettes.push(T("salon.toi"));
+        // « hôte » et « toi » : seulement dans la salle d'attente (en jeu, ta ligne est déjà surlignée)
+        if (etat.phase === "attente" && j.id === etat.hote) etiquettes.push(T("salon.hote"));
+        if (etat.phase === "attente" && j.id === etat.toi) etiquettes.push(T("salon.toi"));
         if (!j.connecte) etiquettes.push(T("salon.deconnecte"));
         if (etiquettes.length) {
             const e = document.createElement("span");
