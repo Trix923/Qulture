@@ -81,7 +81,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <meta property="og:site_name" content="Qulture">
   <meta property="og:title" content="${esc(titre ? "Qulture – " + titre : "Qulture")}">
   <meta property="og:description" content="${esc(t("meta.description"))}">
-  <meta property="og:image" content="${url.origin}/assets/img/partage.png">
+  <meta property="og:image" content="${url.origin}${v("img/partage.png")}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="${langue === "en" ? "en_US" : "fr_FR"}">
