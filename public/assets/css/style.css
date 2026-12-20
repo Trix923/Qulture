@@ -3137,3 +3137,12 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 .superposition-etroite .modal-body .col-lg-8 { flex: 0 0 100%; max-width: 100%; }
 .superposition-etroite .modal-body .page-legale,
 .superposition-etroite .modal-body .carte-compte { max-width: none; }
+
+/* Logos Google / Discord / Twitch dans les boutons de connexion et "Lier" */
+.logo-fournisseur { width: 1.25em; height: 1.25em; margin-right: .55em; vertical-align: -.22em; flex-shrink: 0; }
+.btn-sm .logo-fournisseur { width: 1.1em; height: 1.1em; margin-right: .4em; vertical-align: -.2em; }
+.etat-lien { font-weight: 600; }
+.etat-lien.lie { color: #1f8a3b; }
+.etat-lien.non-lie { color: #c8322b; }
+[data-bs-theme="dark"] .etat-lien.lie { color: #5fd17d; }
+[data-bs-theme="dark"] .etat-lien.non-lie { color: #ff7a70; }
