@@ -2749,3 +2749,12 @@ html.changement-theme .theme-icones .theme-item {
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+/* Fond animé : les petits logos Qulture (le "Q" orange cerné de noir), avec la même tranche noire en 3D */
+.fond-pixels .pixel-logo {
+  height: calc(var(--taille) * 35 / 38);
+  border: none;
+  border-radius: 0;
+  background: url("../img/Logo_qulture.svg") center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(calc(var(--tranche) / 2) calc(var(--tranche) / 2) 0 var(--q-encre)) drop-shadow(calc(var(--tranche) / 2) calc(var(--tranche) / 2) 0 var(--q-encre));
+}

@@ -39,16 +39,19 @@ export interface Cadre {
   contenu: string;              // HTML de la page
 }
 
-// Fond animé : des "pixels" en 3D (contour et tranche noirs, comme les boutons) qui montent du bas de l'écran
+// Fond animé : des "pixels" en 3D et quelques petits logos Qulture (contour et tranche noirs, comme les boutons) qui montent du bas de l'écran
 // en dérivant un peu, apparaissent puis s'effacent. Position, taille, couleur, durée et départ tirés au
 // hasard à chaque chargement (départ négatif : l'animation a déjà commencé, le fond n'est jamais vide).
 const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
 const TEINTES_PIXELS = ["orange", "orange", "orange", "sable", "creme"];
 function pixels_fond(): string {
   let html = "";
-  for (let i = 0; i < 18; i++) {
-    const taille = hasard(10, 30);
-    html += `<span class="pixel-${TEINTES_PIXELS[hasard(0, TEINTES_PIXELS.length - 1)]}" style="--x: ${hasard(1, 97)}%; ` +
+  for (let i = 0; i < 22; i++) {
+    // 1 sur 4 : un petit logo Qulture (le "Q"), qui monte avec les pixels
+    const logo = i % 4 === 3;
+    const taille = logo ? hasard(22, 38) : hasard(10, 30);
+    const classe = logo ? "pixel-logo" : "pixel-" + TEINTES_PIXELS[hasard(0, TEINTES_PIXELS.length - 1)];
+    html += `<span class="${classe}" style="--x: ${hasard(1, 97)}%; ` +
       `--taille: ${taille}px; --tranche: ${Math.max(3, Math.round(taille / 6))}px; --derive: ${hasard(-60, 60)}px; ` +
       `--duree: ${hasard(22, 42)}s; --depart: -${hasard(0, 42)}s; --opacite: ${hasard(30, 60) / 100};"></span>`;
   }
