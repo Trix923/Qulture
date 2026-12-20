@@ -301,7 +301,6 @@
         texte($("nombre-joueurs"), "(" + etat.joueurs.length + ")");
         const hote = suis_hote();
         $("champs-salon").disabled = !hote;
-        texte($("aide-reglages"), T(hote ? "salon.reglages_toi" : "salon.reglages_hote"));
         $("bouton-lancer").classList.toggle("d-none", !hote);
         $("attente-hote").classList.toggle("d-none", hote);
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
@@ -550,6 +549,7 @@
     // Textes d'origine du titre de la manche (remis à chaque nouvelle manche)
     const TITRE_QUESTION = titre_manche.innerHTML;
     const QUESTIONS = JSON.parse(racine.dataset.questions || "{}");   // question de la manche, par catégorie
+    const TITRES_OEUVRES = JSON.parse(racine.dataset.oeuvres || "{}");   // titre des œuvres à la fin, par catégorie
 
     let manche_affichee = 0;    // manche à l'écran : "numéro:début" (voir cle_manche)
     // Une manche est reconnue à son numéro et à son heure de début : si le salon remplace son œuvre (image en
@@ -773,8 +773,8 @@
     // ---------- Suggestions de titres pendant la saisie ----------
     // Les titres de la catégorie (assets/titres/<catégorie>.json, du plus populaire au moins populaire) sont
     // chargés une fois. Dès 2 lettres, les 6 premiers titres dont un mot (ou un autre nom) commence par ce qui
-    // est tapé s'affichent sous le champ. Flèches haut / bas pour choisir, Entrée ou clic pour envoyer, Tab pour
-    // compléter le champ avec la suggestion (la première, si aucune n'est choisie).
+    // est tapé s'affichent sous le champ. Flèches haut / bas ou Tab / Maj+Tab pour choisir (la
+    // suggestion choisie est en orange), Entrée ou clic pour envoyer.
     const liste_suggestions = $("suggestions-reponse");
     const VERSION_DONNEES = racine.dataset.version || "";
     const titres_par_categorie = {};
@@ -859,13 +859,11 @@
         if (e.key === "ArrowDown") { e.preventDefault(); surligner(choix_suggestion + 1); }
         else if (e.key === "ArrowUp") { e.preventDefault(); surligner(choix_suggestion - 1); }
         else if (e.key === "Escape") { fermer_suggestions(); }
-        else if (e.key === "Tab" && !e.shiftKey) {
-            // Tab : complète le champ avec la suggestion choisie (la première par défaut), sans l'envoyer
+        else if (e.key === "Tab") {
+            // Tab : surligne la suggestion suivante (la première au 1er appui), Maj+Tab la précédente ;
+            // Entrée envoie celle qui est surlignée
             e.preventDefault();
-            const li = liste_suggestions.children[Math.max(0, choix_suggestion)];
-            input.value = li.dataset.titre;
-            fermer_suggestions();
-            input.setSelectionRange(input.value.length, input.value.length);
+            surligner(e.shiftKey ? (choix_suggestion < 0 ? -1 : choix_suggestion - 1) : choix_suggestion + 1);
         }
         else if (e.key === "Enter" && choix_suggestion >= 0) {
             e.preventDefault();
@@ -1024,6 +1022,8 @@
         $("bouton-reglages").classList.toggle("d-none", !hote);
         $("attente-hote-fin").classList.toggle("d-none", hote);
 
+        const titre_oeuvres = TITRES_OEUVRES[new URLSearchParams(etat.filtres).get("type")];
+        if (titre_oeuvres) texte($("titre-oeuvres"), titre_oeuvres);
         const grille = $("recap-oeuvres");
         grille.replaceChildren.apply(grille, recap.map(function (o) {
             const col = document.createElement("div");

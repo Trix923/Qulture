@@ -51,6 +51,12 @@ const EMOJIS = ["😂", "🤣", "😅", "😮", "😱", "🤔", "😎", "🥲", 
 
 // Le salon : tous les écrans sont dans la page, salon.js montre celui qui correspond à l'état reçu
 // Question de la manche : "Quel est ce pays ?" pour les drapeaux... ("Quel est le nom de cette œuvre ?" sinon)
+// Titre des œuvres sur l'écran de fin, selon la catégorie ("Les drapeaux de la partie"...)
+const titre_oeuvres = (t: Traduire, c: string) => {
+  const propre = t("salon.oeuvres_" + c);
+  return propre === "salon.oeuvres_" + c ? t("salon.oeuvres") : propre;
+};
+
 const question = (t: Traduire, c: string) => {
   const propre = t("jeu.question_" + c);
   return propre === "jeu.question_" + c ? t("jeu.question") : propre;
@@ -61,7 +67,8 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
 <section class="hero py-3 py-md-4">
   <div class="container salon" id="salon" data-code="${esc(code)}" data-version="${esc(INDEX.version)}"
        data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}"
-       data-questions="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, question(t, c)]))))}">
+       data-questions="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, question(t, c)]))))}"
+       data-oeuvres="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, titre_oeuvres(t, c)]))))}">
 
     <!-- Connexion en cours / perdue -->
     <div id="ecran-connexion" class="ecran text-center py-5">
@@ -107,8 +114,6 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
           <div class="place-chat" data-ecran="ecran-attente"></div>
         </div>
         <div class="col-lg-8">
-          <h2 class="h5 fw-bold mb-1">${t("salon.reglages")}</h2>
-          <p class="small text-body-secondary mb-3" id="aide-reglages">${t("salon.reglages_hote")}</p>
           <!-- Pour les invités, avant les réglages (sur téléphone, ils sont longs) -->
           <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
           <form id="form-salon" class="form-reglages">
@@ -210,7 +215,7 @@ ${champs_reglages(t, popularite)}
           <div class="place-chat" data-ecran="ecran-fin"></div>
         </div>
         <div class="col-lg-7">
-          <h2 class="h5 fw-bold mb-3">${t("salon.oeuvres")}</h2>
+          <h2 class="h5 fw-bold mb-3" id="titre-oeuvres">${t("salon.oeuvres")}</h2>
           <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-2" id="recap-oeuvres"></div>
         </div>
       </div>
