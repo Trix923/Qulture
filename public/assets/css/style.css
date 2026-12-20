@@ -2847,3 +2847,14 @@ html.changement-theme .theme-icones .theme-item {
   font-style: italic;
   color: var(--bs-secondary-color);
 }
+/* Note de musique (morceau en cours) : orange cernée de noir, avec la tranche noire en 3D */
+.musique-en-cours svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke: var(--q-encre);
+  stroke-width: 1.1px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  overflow: visible;
+  filter: drop-shadow(1px 1px 0 var(--q-encre)) drop-shadow(0.6px 0.6px 0 var(--q-encre));
+}
