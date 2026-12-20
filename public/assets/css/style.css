@@ -1308,9 +1308,6 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   font-weight: 700;
   font-size: 0.85rem;
 }
-.chat-moi .chat-auteur {
-  color: var(--bs-primary-text-emphasis);
-}
 .chat-texte {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1621,10 +1618,6 @@ p.text-center.text-body-secondary {
 }
 .joueur-moi {
   background-color: rgba(255, 255, 255, 0.3) !important;
-}
-.chat-moi .chat-auteur {
-  color: #000;
-  text-decoration: underline;
 }
 .ratee {
   color: #7a0b0b;
@@ -2183,9 +2176,6 @@ button.en-ligne:focus-visible {
 }
 .table thead th {
   background-color: var(--q-sable);
-}
-.chat-moi .chat-auteur {
-  color: var(--q-texte);
 }
 [data-bs-theme=dark] .joueur-statut.trouve { color: #6fdc9b; }
 [data-bs-theme=dark] .joueur-statut.perdu { color: #ff8a8a; }
@@ -3171,3 +3161,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 .liste-joueurs.list-group-numbered .joueur-statut { padding-left: calc(32px + 1.5rem + 0.5rem); }
 .liste-joueurs .joueur-score { flex: none; white-space: nowrap; padding-left: 0.4rem; }
 .liste-joueurs .joueur-pseudo { min-width: 0; }
+/* Champ de réponse désactivé (déjà trouvé, plus de vies, entre deux manches) : un clic de trop ne sélectionne
+   rien (sinon un double clic surlignait un bout du champ en bleu) */
+#input-reponse:disabled, #form-reponse button:disabled { pointer-events: none; user-select: none; -webkit-user-select: none; }
+#input-reponse:disabled::selection { background: transparent; }

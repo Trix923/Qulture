@@ -43,7 +43,10 @@
             }
         }
         const plusieurs = etat && etat.joueurs.filter(function (j) { return j.connecte; }).length > 1;
+        const cache_avant = bloc.classList.contains("d-none");
         bloc.classList.toggle("d-none", !place || !plusieurs);
+        // La discussion apparaît (page chargée ou rechargée, 2e joueur arrivé) : on montre les derniers messages
+        if (cache_avant && !bloc.classList.contains("d-none")) liste_chat.scrollTop = liste_chat.scrollHeight;
     }
     function texte(element, valeur) { if (element) element.textContent = valeur; }
     const liste_chat = $("chat-messages");
@@ -351,7 +354,8 @@
     function ajouter_messages(messages) {
         const nouveaux = messages.filter(function (m) { return m.numero > dernier_message; });
         if (!nouveaux.length) return;
-        const en_bas = liste_chat.scrollHeight - liste_chat.scrollTop - liste_chat.clientHeight < 40;
+        // (premiers messages reçus, page rechargée comprise : on descend tout en bas)
+        const en_bas = dernier_message === 0 || liste_chat.scrollHeight - liste_chat.scrollTop - liste_chat.clientHeight < 40;
         let de_moi = false;
         nouveaux.forEach(function (m) {
             const li = document.createElement("li");

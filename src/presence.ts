@@ -2,7 +2,9 @@
 // Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 45 s ;
 // quelqu'un est compté s'il s'est signalé dans les 2 dernières minutes. Pour un joueur connecté, on garde
 // aussi son pseudo et sa photo : les joueurs connectés peuvent voir qui est en ligne (clic sur le compteur).
-// Un seul Durable Object, qui garde tout en mémoire : s'il est déchargé, la liste se refait en une minute.
+// Un seul Durable Object, qui garde tout en mémoire. Une copie est enregistrée au plus une fois par minute :
+// quand l'objet redémarre (nouvelle version du site, par exemple), la liste repart de cette copie au lieu de
+// repartir de zéro (sinon, pendant 45 s, seuls ceux qui viennent de se signaler étaient comptés).
 
 import { DurableObject } from "cloudflare:workers";
 import type { Joueur } from "./comptes/logique";
@@ -34,9 +36,30 @@ interface SalonPublic {
 const PUBLIC_OUBLI = 90 * 60_000;
 const PUBLIC_PLACES = 10;          // joueurs au plus (MAX_JOUEURS du salon)
 
+const COPIE_INTERVALLE = 60_000;
+const COPIE_MAX = 2000;   // personnes gardées dans la copie (les plus récentes)
+
 export class PresenceDO extends DurableObject<Env> {
   private vus = new Map<string, Vu>();   // identifiant du navigateur -> dernier signal
   private publics = new Map<string, SalonPublic>();   // code -> état signalé
+  private copie = 0;   // heure de la dernière copie enregistrée
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      const copie = await ctx.storage.get<[string, Vu][]>("vus");
+      const maintenant = Date.now();
+      for (const [id, vu] of copie ?? []) if (maintenant - vu.quand <= PRESENCE_DUREE) this.vus.set(id, vu);
+      this.copie = maintenant;
+    });
+  }
+
+  private enregistrer(maintenant: number) {
+    if (maintenant - this.copie < COPIE_INTERVALLE) return;
+    this.copie = maintenant;
+    const recents = [...this.vus.entries()].sort((a, b) => b[1].quand - a[1].quand).slice(0, COPIE_MAX);
+    this.ctx.storage.put("vus", recents).catch(() => {});
+  }
 
   signaler_public(code: string, joueurs: number, phase: string, ferme = false, maintenant = Date.now()) {
     if (ferme) this.publics.delete(code);
@@ -66,6 +89,7 @@ export class PresenceDO extends DurableObject<Env> {
     this.oublier(maintenant);
     // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
     if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur });
+    this.enregistrer(maintenant);
     const comptes = new Set<number>();
     let visiteurs = 0;
     for (const vu of this.vus.values()) {
