@@ -70,6 +70,10 @@ def main():
                 artiste, titre = m.group(1), m.group(2)
         connu = annees.get(cle(titre))
         annee = connu[0] if connu else ANNEES_EN_PLUS.get(int(a["rank"]), "")
+        # Coquille dans la liste des années ("19755" pour Another Green World, 1975) : année impossible
+        # -> les 4 premiers chiffres
+        if annee and not 1900 <= int(annee) <= 2030:
+            annee = str(annee)[:4]
         if annee == "":
             sans_annee.append(f"{a['rank']}. {titre} ({artiste})")
         lignes.append({

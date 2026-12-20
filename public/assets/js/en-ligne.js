@@ -33,6 +33,7 @@
                 if (!d || typeof d.n !== "number") return;
                 texte.textContent = (d.n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).replace("{n}", d.n);
                 zone.classList.remove("d-none");
+                try { localStorage.setItem("en-ligne", JSON.stringify({ n: d.n, quand: Date.now() })); } catch (e) {}
             })
             .catch(function () { /* hors ligne : on réessaiera */ });
     }

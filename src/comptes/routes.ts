@@ -257,6 +257,15 @@ routes_comptes.post("/compte/mdp", async (c) => {
   return c.redirect("/compte?ok=mdp", 303);
 });
 
+routes_comptes.post("/compte/email", async (c) => {
+  const joueur = c.get("joueur")!;
+  const f = await c.req.parseBody();
+  // Le mot de passe est demandé : au plus 10 essais par quart d'heure
+  if (!(await comptes(c.env).limiter("email:" + joueur.id, 10, 900_000))) return c.redirect("/compte?erreur=trop_essais", 303);
+  const r = await comptes(c.env).changer_email(joueur.id, texte(f.mdp), texte(f.email));
+  return c.redirect(r.ok ? "/compte?ok=email" : "/compte?erreur=" + r.erreur, 303);
+});
+
 routes_comptes.post("/compte/delier/:f", async (c) => {
   const f = c.req.param("f");
   if (!est_fournisseur(f)) return c.notFound();

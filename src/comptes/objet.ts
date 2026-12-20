@@ -36,6 +36,9 @@ export class ComptesDO extends DurableObject<Env> {
   changer_mdp(compte: number, ancien: string | null, nouveau: string, email: string | null) {
     return this.c.changer_mdp(compte, ancien, nouveau, email);
   }
+  changer_email(compte: number, mdp: string, email: string) { return this.c.changer_email(compte, mdp, email); }
+  inscription(compte: number) { return this.c.inscription(compte); }
+  popularite(depuis: number) { return this.c.popularite(depuis); }
   supprimer(compte: number) { this.c.supprimer(compte); }
   ouvrir_session(compte: number) { return this.c.ouvrir_session(compte); }
   session(jeton: string) { return this.c.session(jeton); }

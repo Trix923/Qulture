@@ -116,6 +116,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           <span class="visually-hidden"> – ${t("nav.accueil")}</span>
         </a>
 
+          <!-- Réglages : langue, thème, son (et le morceau en cours) -->
+          <div class="d-flex align-items-center gap-2 entete-reglages">
           <!-- Langue : deux drapeaux dans une pastille, la langue ACTUELLE est en couleur et cerclée d'orange.
                Un clic fait faire un demi-tour à la pastille (comme le bouton jour / nuit) puis passe à l'autre langue. -->
           <a class="lien-langue" href="${esc(lien_langue)}" hreflang="${autre}" lang="${autre}"
@@ -149,19 +151,25 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
                    aria-label="${t("son.volume")}">
           </div>
+          <!-- Morceau en cours (musique d'ambiance, rempli par assets/js/sons.js) : titre et auteur -->
+          <span class="musique-en-cours d-none" id="musique-en-cours" aria-live="off">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.5a2 2 0 1 1-1-1.73V3.6l8-1.6v8.5a2 2 0 1 1-1-1.73V4.2L6 5.4z"/></svg>
+            <span class="morceau-texte"><span class="morceau-titre"></span> <span class="morceau-auteur"></span></span>
+          </span>
+          </div>
 
       </div>
 
       <div class="d-flex align-items-center gap-2 entete-droite">
           <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
-          <a class="btn btn-sm btn-primary bouton-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
+          <a class="btn btn-sm btn-primary bouton-jouer entete-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
             <span>${t("nav.jouer")}</span>
           </a>
 
           <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
                Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
-          <div class="dropdown d-none" id="en-ligne">
+          <div class="dropdown entete-en-ligne d-none" id="en-ligne">
             <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
                     data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
               <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
@@ -171,10 +179,23 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
                  data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
                  data-erreur="${t("nav.en_ligne_erreur")}"></div>
           </div>
+          <!-- Le dernier nombre connu s'affiche TOUT DE SUITE (sans attendre le serveur) : la pastille ne
+               disparaît pas puis ne réapparaît pas à chaque changement de page -->
+          <script nonce="${nonce}">
+            (function () {
+              try {
+                var d = JSON.parse(localStorage.getItem("en-ligne") || "null");
+                if (!d || typeof d.n !== "number" || Date.now() - d.quand > 180000) return;
+                var b = document.querySelector("#en-ligne button");
+                document.getElementById("en-ligne-texte").textContent = (d.n > 1 ? b.dataset.plusieurs : b.dataset.un).replace("{n}", d.n);
+                document.getElementById("en-ligne").classList.remove("d-none");
+              } catch (e) {}
+            })();
+          </script>
           <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
                menu : Profil (statistiques), Mon compte, Se déconnecter -->
           ${joueur ? `
-          <div class="dropdown">
+          <div class="dropdown entete-compte">
             <button class="btn btn-sm btn-contour bouton-profil dropdown-toggle${page === "profil" ? " active" : ""}" type="button"
                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t("nav.profil")} : ${esc(joueur.pseudo)}">
               ${avatar(joueur.photo, 24)}
@@ -191,7 +212,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
               </li>
             </ul>
           </div>` : `
-          <a class="btn btn-sm btn-primary" href="/connexion">${t("nav.connexion")}</a>`}
+          <a class="btn btn-sm btn-primary entete-compte" href="/connexion">${t("nav.connexion")}</a>`}
       </div>
     </div>
   </nav>
@@ -258,6 +279,12 @@ ${contenu}
             <section class="credit h-100">
               <h2 class="credit-titre">${t("pied.credits_site_titre")}</h2>
               <p>${t("pied.credits_site")}</p>
+            </section>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <section class="credit h-100">
+              <h2 class="credit-titre">${t("pied.credits_musique_titre")}</h2>
+              <p>${t("pied.credits_musique")}</p>
             </section>
           </div>
         </div>

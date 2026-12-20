@@ -24,7 +24,10 @@ const QultureSons = (function () {
     "fin":           { fichier: "game-over.mp3",      volume: 0.36 },
     "fin-timer":     { fichier: "end-timer.mp3",      volume: 0.50 },
     "parfait":       { fichier: "success_1000.mp3",   volume: 0.40 },  // 1000 points (5 dB plus faible que valid-answer)
-    "autre-trouve":  { fichier: "autre-trouve.mp3",   volume: 0.12 }   // un autre joueur a trouvé (discret)
+    "autre-trouve":  { fichier: "autre-trouve.mp3",   volume: 0.12 },  // un autre joueur a trouvé (discret)
+    "bip":           { fichier: "bip.mp3",            volume: 0.07 },  // compte à rebours : 3, 2, 1...
+    "bip-final":     { fichier: "bip-final.mp3",      volume: 0.07 },  // ... partez ! (plus long, plus aigu)
+    "message":       { fichier: "message.mp3",        volume: 0.06 }   // nouveau message dans la discussion
   };
 
   // Sur la page de jeu, tous les sons sont préchargés (ils doivent partir sans délai). Ailleurs, seuls
@@ -95,6 +98,7 @@ const QultureSons = (function () {
   // d'attente ; musique(false) : plus de musique
   function musique(choix) {
     const nom = choix === true ? "manche" : (choix && pistes[choix] ? choix : null);
+    if (nom) ambiance(false);   // une musique du jeu remplace la musique d'ambiance
     for (const autre in pistes) if (autre !== nom) arreterPiste(autre);
     pisteEnCours = nom;
     if (!nom) return;
@@ -111,6 +115,7 @@ const QultureSons = (function () {
       clearInterval(pistes[nom].fondu);
       pistes[nom].volume = volumePiste(nom);
     }
+    majAmbiance();
     if (!pisteEnCours) return;
     const a = pistes[pisteEnCours];
     if (sonActive()) a.play().catch(function () {});
@@ -147,6 +152,168 @@ const QultureSons = (function () {
       if (ensuite) ensuite();
     });
   }
+
+  // ---------- Musique d'ambiance ----------
+  // Partout où il n'y a pas de musique du jeu : la playlist "lounge jazz" du site, en ordre aléatoire
+  // (accueil, FAQ, profil, fin de partie...), et la musique d'attente du salon (en attendant que la partie
+  // commence). Un morceau s'enchaîne au suivant (ou à lui-même, pour le salon) en fondu croisé : deux
+  // lecteurs, l'un baisse pendant que l'autre monte. Tous les morceaux ont été égalisés (même loudness,
+  // -21,5 LUFS, comme game.mp3 et attente.mp3).
+  // D'une page à l'autre, la playlist reprend là où elle en était (morceau, position, ordre retenus
+  // pour l'onglet dans sessionStorage).
+  const PLAYLIST = [
+    { fichier: "musique/monume-lounge-jazz.mp3",                titre: "Lounge Jazz Elevator Music",            auteur: "Monume" },
+    { fichier: "musique/arpmedia-lounge-jazz.mp3",              titre: "Lounge Jazz Elevator Music",            auteur: "ArpMedia" },
+    { fichier: "musique/starostin-lounge-jazz.mp3",             titre: "Lounge Jazz Elevator Music",            auteur: "Starostin" },
+    { fichier: "musique/oscar12-waiting-screen.mp3",            titre: "Waiting Screen Music",                  auteur: "Oscar_12" },
+    { fichier: "musique/aurosonmusic-relaxing-lounge-jazz.mp3", titre: "Relaxing Lounge Jazz Background Music", auteur: "AurosonMusic" },
+    { fichier: "musique/aurosonmusic-jazz-elevator.mp3",        titre: "Jazz Elevator Music",                   auteur: "AurosonMusic" },
+  ];
+  const MUSIQUE_SALON = { fichier: "salon.mp3", titre: "Waiting On Hold Music", auteur: "HitsLab" };
+  const VOLUME_AMBIANCE = 0.10;   // comme la musique d'attente du jeu : bien en dessous des bruitages
+  const FONDU = 4;                // s : fondu croisé entre deux morceaux
+  const FONDU_ENTREE = 1.2;       // s : montée du son au début (nouvelle page, son remis...)
+  const FONDU_SORTIE = 0.6;       // s : quand l'ambiance s'arrête (début de la partie)
+
+  let modeAmbiance = null;        // "site", "salon" ou null
+  let voix = [];                  // lecteurs en cours : { audio, morceau, entree, sortie }
+  let tic = null;
+  let bloque = false;             // lecture refusée par le navigateur (pas encore de clic) : on réessaie au 1er geste
+  const affichage = document.getElementById("musique-en-cours");
+
+  function lireSession(cle) { try { return JSON.parse(sessionStorage.getItem(cle)); } catch (e) { return null; } }
+  function ecrireSession(cle, v) { try { sessionStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
+
+  // Ordre aléatoire de la playlist (mélange de Fisher-Yates), sans rejouer tout de suite le dernier morceau
+  function melanger(dernier) {
+    const ordre = PLAYLIST.map(function (_, i) { return i; });
+    for (let i = ordre.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const x = ordre[i]; ordre[i] = ordre[j]; ordre[j] = x;
+    }
+    if (ordre[0] === dernier && ordre.length > 1) { ordre[0] = ordre[1]; ordre[1] = dernier; }
+    return ordre;
+  }
+  let playlist = lireSession("playlist");
+  if (!playlist || !Array.isArray(playlist.ordre) || playlist.ordre.length !== PLAYLIST.length) {
+    playlist = { ordre: melanger(-1), i: 0, position: 0 };
+  }
+  function morceauSuivant() {
+    playlist.i++;
+    if (playlist.i >= playlist.ordre.length) {
+      playlist.ordre = melanger(playlist.ordre[playlist.ordre.length - 1]);
+      playlist.i = 0;
+    }
+    playlist.position = 0;
+    return PLAYLIST[playlist.ordre[playlist.i]];
+  }
+
+  function maintenantS() { return performance.now() / 1000; }
+  function gainVoix(v, t) {
+    let g = Math.min(1, Math.max(0, (t - v.entree) / v.duree_entree));
+    if (v.sortie !== null) g *= Math.max(0, 1 - (t - v.sortie) / v.duree_sortie);
+    return g;
+  }
+
+  function nouvelleVoix(morceau, position, duree_entree) {
+    const audio = new Audio(DOSSIER + morceau.fichier);
+    audio.preload = "auto";
+    if (position) audio.currentTime = position;
+    const v = { audio: audio, morceau: morceau, entree: maintenantS(), duree_entree: duree_entree, sortie: null, duree_sortie: FONDU };
+    audio.volume = 0;
+    voix.push(v);
+    if (sonActive()) lancer(v);
+    afficherMorceau(morceau);
+    demarrerTic();
+    return v;
+  }
+  function lancer(v) {
+    v.audio.play().then(function () { bloque = false; }).catch(function () { bloque = true; });
+  }
+  function sortirVoix(v, duree) {
+    if (v.sortie !== null) return;
+    v.sortie = maintenantS();
+    v.duree_sortie = duree;
+  }
+
+  function demarrerTic() {
+    if (tic) return;
+    tic = setInterval(function () {
+      const t = maintenantS();
+      const base = volumeReel(VOLUME_AMBIANCE);
+      const actif = sonActive();
+      voix = voix.filter(function (v) {
+        const g = gainVoix(v, t);
+        if (v.sortie !== null && g <= 0) { v.audio.pause(); v.audio.src = ""; return false; }
+        v.audio.volume = Math.min(1, base * g);
+        return true;
+      });
+      // Morceau principal (le dernier lancé) bientôt fini : le suivant commence en fondu croisé
+      const principale = voix[voix.length - 1];
+      if (principale && principale.sortie === null && modeAmbiance && actif && !principale.audio.paused) {
+        const d = principale.audio.duration;
+        if (d && isFinite(d) && principale.audio.currentTime >= d - FONDU) {
+          sortirVoix(principale, FONDU);
+          nouvelleVoix(modeAmbiance === "salon" ? MUSIQUE_SALON : morceauSuivant(), 0, FONDU);
+        } else if (modeAmbiance === "site") {
+          playlist.position = principale.audio.currentTime;
+        }
+      }
+      if (voix.length === 0) { clearInterval(tic); tic = null; }
+    }, 50);
+  }
+
+  // ambiance("site") : playlist du site ; ambiance("salon") : attente du salon ; ambiance(false) : plus rien
+  function ambiance(mode) {
+    mode = mode === "site" || mode === "salon" ? mode : null;
+    if (mode === modeAmbiance) return;
+    modeAmbiance = mode;
+    voix.forEach(function (v) { sortirVoix(v, mode ? FONDU / 2 : FONDU_SORTIE); });
+    if (!mode) { afficherMorceau(null); return; }
+    if (mode === "salon") nouvelleVoix(MUSIQUE_SALON, 0, FONDU_ENTREE);
+    else nouvelleVoix(PLAYLIST[playlist.ordre[playlist.i]], playlist.position || 0, FONDU_ENTREE);
+  }
+
+  // Son coupé : l'ambiance se met en pause ; remis : elle reprend (avec une petite montée)
+  function majAmbiance() {
+    const actif = sonActive();
+    voix.forEach(function (v) {
+      if (!actif) v.audio.pause();
+      else if (v.audio.paused && v.sortie === null) { v.entree = maintenantS(); v.duree_entree = FONDU_ENTREE; lancer(v); }
+    });
+    if (actif) demarrerTic();
+  }
+
+  // Titre et auteur du morceau, à côté du bouton du son
+  function afficherMorceau(m) {
+    if (!affichage) return;
+    if (!m) { affichage.classList.add("d-none"); return; }
+    affichage.querySelector(".morceau-titre").textContent = m.titre;
+    affichage.querySelector(".morceau-auteur").textContent = m.auteur;
+    affichage.title = m.titre + " – " + m.auteur;
+    affichage.classList.remove("d-none");
+  }
+
+  // Le navigateur a refusé de lancer la musique (aucun clic encore sur le site) : premier geste = musique
+  function premierGeste() {
+    if (!bloque) return;
+    bloque = false;
+    majAmbiance();
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, premierGeste, { capture: true, passive: true });
+  });
+
+  // On quitte la page : on retient où en est la playlist, pour la reprendre sur la page suivante
+  window.addEventListener("pagehide", function () {
+    if (modeAmbiance === "site") ecrireSession("playlist", playlist);
+  });
+  // Retour arrière (page gardée en mémoire par le navigateur) : la musique continue
+  window.addEventListener("pageshow", function (e) { if (e.persisted) majAmbiance(); });
+
+  // Pages sans musique du jeu : la playlist du site démarre toute seule. La page du salon choisit elle-même
+  // (attente du salon, musiques des manches, playlist à la fin de la partie).
+  if (!PAGE_JEU) ambiance("site");
 
   // ---------- Survol et clic ----------
   // Éléments qui font du bruit : tous les boutons du site, quels qu'ils soient
@@ -288,5 +455,5 @@ const QultureSons = (function () {
     });
   }
 
-  return { jouer: jouer, musique: musique };
+  return { jouer: jouer, musique: musique, ambiance: ambiance };
 })();

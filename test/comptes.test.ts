@@ -1,7 +1,7 @@
 // Comptes (src/comptes/logique.ts), avec une base SQLite de Node à la place de celle du Durable Object.
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Comptes, PHOTO_MAX, type_image } from "../src/comptes/logique";
+import { Comptes, FIN_BETA, PHOTO_MAX, pionnier, type_image } from "../src/comptes/logique";
 import { photo_sure } from "../src/comptes/oauth";
 
 let comptes: Comptes;
@@ -85,6 +85,39 @@ describe("sessions", () => {
     expect((await comptes.changer_mdp(r.joueur.id, "faux", "nouveaumdp", null))).toEqual({ ok: false, erreur: "ancien_mdp" });
     expect((await comptes.changer_mdp(r.joueur.id, "motdepasse1", "nouveaumdp", null)).ok).toBe(true);
     expect(await comptes.session(jeton)).toBeNull();
+  });
+});
+
+describe("adresse e-mail, inscription, popularité", () => {
+  it("change d'adresse avec le bon mot de passe, vers une adresse libre", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    await comptes.inscrire("c@d.fr", "Bob", "motdepasse1");
+    if (!a.ok) throw new Error();
+    const id = a.joueur.id;
+    expect(await comptes.changer_email(id, "faux", "e@f.fr")).toEqual({ ok: false, erreur: "ancien_mdp" });
+    expect(await comptes.changer_email(id, "motdepasse1", "pas-une-adresse")).toEqual({ ok: false, erreur: "email_invalide" });
+    expect(await comptes.changer_email(id, "motdepasse1", "C@D.fr")).toEqual({ ok: false, erreur: "email_pris" });
+    expect(await comptes.changer_email(id, "motdepasse1", "a@b.fr")).toEqual({ ok: false, erreur: "email_identique" });
+    expect(await comptes.changer_email(id, "motdepasse1", " E@F.fr ")).toEqual({ ok: true, email: "e@f.fr" });
+    expect((await comptes.connecter("e@f.fr", "motdepasse1")).ok).toBe(true);
+    expect((await comptes.connecter("a@b.fr", "motdepasse1")).ok).toBe(false);
+    // Compte sans mot de passe (Google, Discord, Twitch) : il ajoute d'abord un mot de passe
+    const t = comptes.inscrire_identite("twitch", "t9", "Zed");
+    if (!t.ok) throw new Error();
+    expect(await comptes.changer_email(t.joueur.id, "", "z@z.fr")).toEqual({ ok: false, erreur: "sans_mdp" });
+  });
+  it("date d'inscription, badge pionnier, catégories les plus jouées", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1", 1_000);
+    if (!a.ok) throw new Error();
+    expect(comptes.inscription(a.joueur.id)).toBe(1_000);
+    expect(comptes.infos(a.joueur.id)).toMatchObject({ cree: 1_000, pionnier: true });
+    expect(pionnier(FIN_BETA - 1)).toBe(true);
+    expect(pionnier(FIN_BETA)).toBe(false);
+    comptes.enregistrer_manche(a.joueur.id, "jeu", true, 3, 900, false, 5_000);
+    comptes.enregistrer_manche(a.joueur.id, "jeu", false, null, 0, false, 6_000);
+    comptes.enregistrer_manche(a.joueur.id, "film", true, 3, 900, false, 6_000);
+    comptes.enregistrer_manche(a.joueur.id, "club", true, 3, 900, false, 100);   // trop ancienne
+    expect(comptes.popularite(1_000)).toEqual({ jeu: 2, film: 1 });
   });
 });
 

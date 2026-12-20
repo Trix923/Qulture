@@ -2403,3 +2403,187 @@ html.changement-theme .theme-icones .theme-item {
 .bouton-theme.tourne {
   animation: rebond-pastille 0.35s ease-out;
 }
+
+/* ---------- Morceau en cours (à droite du bouton du son) ----------
+   Petit texte sur deux lignes : le titre en gras, l'auteur dessous. Seulement sur grand écran
+   (sur téléphone et tablette, la place manque dans l'en-tête). */
+.musique-en-cours {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 15rem;
+  min-width: 0;
+  margin-left: 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  color: var(--q-texte);
+}
+.musique-en-cours svg {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: var(--q-orange);
+  stroke: var(--q-encre);
+  stroke-width: 0.6px;
+  paint-order: stroke fill;
+}
+.musique-en-cours .morceau-texte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.musique-en-cours .morceau-titre,
+.musique-en-cours .morceau-auteur {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.musique-en-cours .morceau-titre { font-weight: 700; }
+.musique-en-cours .morceau-auteur { opacity: 0.7; }
+@media (min-width: 992px) {
+  .musique-en-cours:not(.d-none) { display: inline-flex; }
+}
+
+/* ---------- En-tête sur téléphone et tablette (moins de 992 px) ----------
+   Deux lignes rangées en grille, alignées des deux côtés :
+     ligne 1 : logo ........................ Jouer · profil
+     ligne 2 : langue · thème · son ................ en ligne
+   Les deux groupes de l'en-tête "s'effacent" (display: contents) : leurs éléments sont placés dans la grille
+   (la langue, le thème et le son restent ensemble dans .entete-reglages). */
+@media (max-width: 991.98px) {
+  .navbar > .container.entete {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 0.45rem;
+    row-gap: 0.6rem;
+  }
+  .entete-gauche,
+  .entete-droite { display: contents !important; }
+  .entete-gauche .navbar-brand { grid-row: 1; grid-column: 1; justify-self: start; margin-right: 0; }
+  .entete .entete-reglages { grid-row: 2; grid-column: 1; justify-self: start; gap: 0.45rem !important; }
+  .entete .entete-jouer    { grid-row: 1; grid-column: 2; }
+  .entete .entete-compte   { grid-row: 1; grid-column: 3; }
+  .entete .entete-en-ligne { grid-row: 2; grid-column: 2 / 4; justify-self: end; }
+  .pseudo-menu { max-width: 6rem; }
+}
+/* Téléphones : le profil n'affiche que la photo (la place manque à côté du logo et de Jouer) */
+@media (max-width: 439.98px) {
+  .entete .bouton-profil .pseudo-menu { display: none; }
+}
+.vignette-code .code-salon { margin-right: -0.1em; }
+
+/* Tranche noire en 3D, même dessin que les vignettes (épaisseur --tranche) */
+.vignette-code,
+.compte-rebours,
+.modale-qulture,
+.badge-pionnier {
+  --tranche: 6px;
+  border: 2px solid var(--q-encre);
+  box-shadow:
+    calc(var(--tranche) * 1 / 6) calc(var(--tranche) * 1 / 6) 0 0 var(--q-encre),
+    calc(var(--tranche) * 2 / 6) calc(var(--tranche) * 2 / 6) 0 0 var(--q-encre),
+    calc(var(--tranche) * 3 / 6) calc(var(--tranche) * 3 / 6) 0 0 var(--q-encre),
+    calc(var(--tranche) * 4 / 6) calc(var(--tranche) * 4 / 6) 0 0 var(--q-encre),
+    calc(var(--tranche) * 5 / 6) calc(var(--tranche) * 5 / 6) 0 0 var(--q-encre),
+    calc(var(--tranche) * 6 / 6) calc(var(--tranche) * 6 / 6) 0 0 var(--q-encre);
+}
+
+/* ---------- En-tête du salon : la vignette du code, et le bouton Copier à côté ---------- */
+.vignette-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.75rem 0.6rem 1.4rem;
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--q-creme);
+  color: var(--q-texte);
+}
+.vignette-code .code-salon {
+  font-size: clamp(2.2rem, 7vw, 3.2rem);
+  line-height: 1;
+}
+.bouton-copier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.bouton-copier svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+@media (max-width: 400px) {
+  .vignette-code { gap: 0.6rem; padding-left: 1rem; }
+  .bouton-copier .texte-copier { display: none; }   /* l'icône seule */
+}
+
+/* ---------- Compte à rebours avant la manche ----------
+   L'image très pixellisée reste visible derrière ; le chiffre est dans une vignette sable en 3D. */
+.ecran-depart {
+  background-color: color-mix(in srgb, #000 18%, transparent);
+}
+.compte-rebours {
+  --tranche: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  border-width: 3px;
+  background-color: var(--q-sable);
+  color: var(--q-texte);
+  font-size: 4rem;
+}
+@media (max-width: 575.98px) {
+  .compte-rebours { width: 5rem; height: 5rem; font-size: 3rem; }
+}
+
+/* ---------- Quitter le salon : fenêtre de confirmation aux couleurs du site ---------- */
+.modale-qulture {
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--q-creme);
+  color: var(--q-texte);
+  --bs-secondary-color: color-mix(in srgb, var(--q-texte) 75%, transparent);
+}
+.modale-qulture .btn-danger,
+.bouton-quitter {
+  font-weight: 700;
+}
+
+/* ---------- Tri des catégories (en haut à droite de l'étape 1) ---------- */
+.tri-categories {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+/* ---------- Profil : badge Pionnier et date d'inscription ---------- */
+.badge-pionnier {
+  --tranche: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.badge-pionnier svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.inscrit-depuis {
+  font-size: 0.95rem;
+}

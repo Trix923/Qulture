@@ -13,6 +13,7 @@ import type { Variables } from "../comptes/session";
 import type { Env } from "../env";
 import { lire_image } from "../images";
 import { page_salon, page_salons } from "../pages/salon";
+import { comptes } from "../comptes/session";
 
 export const routes_salon = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -38,11 +39,25 @@ routes_salon.post("/creer", async (c) => {
 
 routes_salon.get("/rejoindre", (c) => c.redirect(`/salon/${encodeURIComponent((c.req.query("code") ?? "").trim().toUpperCase())}`));
 
+// Popularité des catégories (images jouées ces 30 derniers jours, tous joueurs) pour trier les cartes des
+// réglages : gardée 10 minutes en mémoire, pour ne pas interroger la base à chaque page
+let popularite: { quand: number; valeurs: Record<string, number> } | null = null;
+async function lire_popularite(c: Context<{ Bindings: Env; Variables: Variables }>): Promise<Record<string, number>> {
+  if (popularite && Date.now() - popularite.quand < 600_000) return popularite.valeurs;
+  try {
+    popularite = { quand: Date.now(), valeurs: await comptes(c.env).popularite(Date.now() - 30 * 86400_000) };
+  } catch {
+    popularite = { quand: Date.now(), valeurs: popularite?.valeurs ?? {} };
+  }
+  return popularite.valeurs;
+}
+
 routes_salon.get("/:code", async (c) => {
   const code = c.req.param("code");
   if (code !== code.toUpperCase() && est_code(code.toUpperCase())) return c.redirect(`/salon/${code.toUpperCase()}`);
   if (!est_code(code) || !(await salon(c, code).existe())) return c.redirect("/salon?erreur=introuvable");
-  return afficher(c, "salon", "titre.salon", (t) => page_salon(t, code),
+  const pop = await lire_popularite(c);
+  return afficher(c, "salon", "titre.salon", (t) => page_salon(t, code, pop),
     ["nombres.js", "reglages.js", "confettis.js", "manche.js", "salon.js", "appel.js"]);
 });
 

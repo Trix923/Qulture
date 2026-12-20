@@ -59,6 +59,28 @@ const QultureReglages = (function () {
                 bouton.dispatchEvent(new Event("change", { bubbles: true }));
             });
         });
+        // Tri des cartes des catégories : les plus jouées, ou les dernières ajoutées au site (choix retenu)
+        const grille = form.querySelector(".grille-categories");
+        const boutons_tri = form.querySelectorAll("[data-tri]");
+        function trier(tri) {
+            if (!grille) return;
+            const cle = tri === "recente" ? "rangRecente" : "rangPopulaire";
+            Array.from(grille.children)
+                .sort(function (a, b) { return Number(a.dataset[cle]) - Number(b.dataset[cle]); })
+                .forEach(function (carte) { grille.appendChild(carte); });
+            boutons_tri.forEach(function (b) {
+                const actif = b.dataset.tri === tri;
+                b.classList.toggle("active", actif);
+                b.setAttribute("aria-pressed", actif ? "true" : "false");
+            });
+            try { localStorage.setItem("tri-categories", tri); } catch (e) {}
+        }
+        boutons_tri.forEach(function (b) {
+            b.addEventListener("click", function () { trier(b.dataset.tri); });
+        });
+        let tri_retenu = null;
+        try { tri_retenu = localStorage.getItem("tri-categories"); } catch (e) {}
+        if (tri_retenu === "recente") trier("recente");
         maj(form);
     });
 

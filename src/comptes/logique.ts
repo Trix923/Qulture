@@ -121,6 +121,10 @@ async function verifier_mdp(mdp: string, stocke: string): Promise<boolean> {
 // prenne autant de temps (on ne peut pas deviner quelles adresses ont un compte en chronométrant)
 let leurre: Promise<string> | null = null;
 
+// Pionniers : les comptes créés pendant la bêta du site (avant cette date) ont un badge sur leur profil
+export const FIN_BETA = Date.UTC(2027, 0, 1);   // 1er janvier 2027, 00 h UTC
+export const pionnier = (cree: number) => cree < FIN_BETA;
+
 // Pseudo : 3 à 20 lettres, chiffres, espaces, - _ . ; unique sans tenir compte des majuscules ni des accents
 export function nettoyer_pseudo(brut: string): string {
   return brut.normalize("NFC").replace(/\s+/g, " ").trim();
@@ -281,12 +285,13 @@ export class Comptes {
   }
 
   infos(compte: number): InfosCompte | null {
-    const ligne = this.un<{ pseudo: string; email: string | null; mdp: string | null; photo: string | null }>(
-      "SELECT pseudo, email, mdp, photo FROM comptes WHERE id = ?", compte);
+    const ligne = this.un<{ pseudo: string; email: string | null; mdp: string | null; photo: string | null; cree: number }>(
+      "SELECT pseudo, email, mdp, photo, cree FROM comptes WHERE id = ?", compte);
     if (!ligne) return null;
     const identites = this.sql("SELECT fournisseur, photo_url FROM identites WHERE compte = ? ORDER BY fournisseur", compte);
     return {
       pseudo: ligne.pseudo, email: ligne.email, a_mdp: ligne.mdp !== null, photo: ligne.photo ?? null,
+      cree: ligne.cree, pionnier: pionnier(ligne.cree),
       fournisseurs: identites.map((l) => l.fournisseur as Fournisseur),
       photos_services: identites.filter((l) => l.photo_url).map((l) => l.fournisseur as Fournisseur),
     };
@@ -343,6 +348,34 @@ export class Comptes {
     // Les autres appareils sont déconnectés (la session de ce navigateur est recréée par l'appelant)
     this.sql("DELETE FROM sessions WHERE compte = ?", compte);
     return { ok: true };
+  }
+
+  // Nouvelle adresse e-mail (comptes avec mot de passe : le mot de passe actuel est demandé)
+  async changer_email(compte: number, mdp: string, email_brut: string): Promise<Resultat<{ email: string }>> {
+    const ligne = this.un<{ email: string | null; mdp: string | null }>("SELECT email, mdp FROM comptes WHERE id = ?", compte);
+    if (!ligne) return { ok: false, erreur: "compte" };
+    if (!ligne.mdp) return { ok: false, erreur: "sans_mdp" };
+    if (!(await verifier_mdp(mdp, ligne.mdp))) return { ok: false, erreur: "ancien_mdp" };
+    const email = nettoyer_email(email_brut);
+    if (!email_valide(email)) return { ok: false, erreur: "email_invalide" };
+    if (email === ligne.email) return { ok: false, erreur: "email_identique" };
+    if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
+    this.sql("UPDATE comptes SET email = ? WHERE id = ?", email, compte);
+    return { ok: true, email };
+  }
+
+  // Date d'inscription (profil : "inscrit depuis...")
+  inscription(compte: number): number | null {
+    return this.un<{ cree: number }>("SELECT cree FROM comptes WHERE id = ?", compte)?.cree ?? null;
+  }
+
+  // Popularité des catégories : nombre d'images jouées dans chacune depuis "depuis" (tous les joueurs)
+  popularite(depuis: number): Record<string, number> {
+    const r: Record<string, number> = {};
+    for (const l of this.sql("SELECT categorie, COUNT(*) AS n FROM manches WHERE quand >= ? GROUP BY categorie", depuis)) {
+      r[String(l.categorie)] = Number(l.n);
+    }
+    return r;
   }
 
   // Suppression du compte et de tout ce qui le concerne
@@ -424,6 +457,8 @@ export interface InfosCompte {
   email: string | null;
   a_mdp: boolean;
   photo: string | null;
+  cree: number;
+  pionnier: boolean;
   fournisseurs: Fournisseur[];
   photos_services: Fournisseur[];   // services liés dont on connaît la photo
 }

@@ -53,7 +53,7 @@ const question = (t: Traduire, c: string) => {
   return propre === "jeu.question_" + c ? t("jeu.question") : propre;
 };
 
-export function page_salon(t: Traduire, code: string): string {
+export function page_salon(t: Traduire, code: string, popularite: Record<string, number> = {}): string {
   return `
 <section class="hero py-3 py-md-4">
   <div class="container salon" id="salon" data-code="${esc(code)}"
@@ -74,13 +74,21 @@ export function page_salon(t: Traduire, code: string): string {
 
     <!-- Salle d'attente -->
     <div id="ecran-attente" class="ecran d-none">
-      <div class="text-center mb-4">
-        <p class="text-body-secondary mb-1">${t("salon.code")}</p>
-        <h1 class="code-salon mb-2">${esc(code)}</h1>
-        <p class="text-body-secondary mb-2">${t("salon.inviter")}</p>
-        <div class="input-group mx-auto lien-salon">
-          <input type="text" class="form-control" id="lien-salon" readonly aria-label="${t("salon.lien")}">
-          <button class="btn btn-contour" type="button" id="bouton-copier">${t("salon.copier")}</button>
+      <!-- En-tête : juste une vignette avec le code du salon, et à côté un bouton pour copier le code ou le lien -->
+      <div class="d-flex justify-content-center mb-4">
+        <div class="vignette-code">
+          <h1 class="code-salon mb-0"><span class="visually-hidden">${t("salon.code")} : </span>${esc(code)}</h1>
+          <div class="dropdown">
+            <button class="btn btn-primary bouton-copier dropdown-toggle" type="button" id="bouton-copier"
+                    data-bs-toggle="dropdown" aria-expanded="false" data-copie="${esc(t("salon.copie"))}">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 3.5V3a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5H4"/></svg>
+              <span class="texte-copier">${t("salon.copier")}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><button class="dropdown-item" type="button" data-copier="code">${t("salon.copier_code")}</button></li>
+              <li><button class="dropdown-item" type="button" data-copier="lien">${t("salon.copier_lien")}</button></li>
+            </ul>
+          </div>
         </div>
       </div>
       <div class="row g-4">
@@ -92,6 +100,7 @@ export function page_salon(t: Traduire, code: string): string {
             <span class="badge text-bg-primary d-none" id="mention-verrou">${t("salon.verrouille")}</span>
           </div>
           <ul class="list-group liste-joueurs" id="liste-attente"></ul>
+          <button type="button" class="btn btn-danger w-100 mt-3 bouton-quitter" data-bs-toggle="modal" data-bs-target="#modale-quitter">${t("salon.quitter")}</button>
           <div class="place-chat" data-ecran="ecran-attente"></div>
         </div>
         <div class="col-lg-8">
@@ -101,7 +110,7 @@ export function page_salon(t: Traduire, code: string): string {
           <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
           <form id="form-salon" class="form-reglages">
             <fieldset id="champs-salon">
-${champs_reglages(t)}
+${champs_reglages(t, popularite)}
             </fieldset>
           </form>
           <p class="text-danger small d-none" id="erreur-lancer" role="alert"></p>
@@ -112,7 +121,7 @@ ${champs_reglages(t)}
 
     <!-- Manche (et résultat de la manche) -->
     <div id="ecran-jeu" class="ecran d-none">
-      <div class="row g-4">
+      <div class="row g-4 justify-content-center">
         <div class="col-lg-8 jeu">
           <div class="text-center mb-3" aria-live="polite">
             <div class="d-flex justify-content-center flex-wrap gap-2 mb-2">
@@ -164,7 +173,8 @@ ${champs_reglages(t)}
             </div>
           </div>
         </div>
-        <div class="col-lg-4">
+        <!-- Classement de la manche (caché quand on joue seul) -->
+        <div class="col-lg-4" id="colonne-classement">
           <h2 class="h5 fw-bold mb-3">${t("salon.classement")}</h2>
           <ol class="list-group list-group-numbered liste-joueurs" id="classement"></ol>
           <div class="place-chat" data-ecran="ecran-jeu"></div>
@@ -185,7 +195,7 @@ ${champs_reglages(t)}
             <button type="button" class="btn btn-primary btn-lg d-none" id="bouton-rejouer">${t("salon.rejouer")}</button>
             <button type="button" class="btn btn-contour d-none" id="bouton-reglages">${t("salon.modifier")}</button>
             <p class="text-center text-body-secondary d-none" id="attente-hote-fin">${t("salon.attente_hote")}</p>
-            <a href="/salon" class="btn btn-link">${t("salon.quitter")}</a>
+            <button type="button" class="btn btn-danger bouton-quitter" data-bs-toggle="modal" data-bs-target="#modale-quitter">${t("salon.quitter")}</button>
           </div>
           <div class="place-chat" data-ecran="ecran-fin"></div>
         </div>
@@ -208,6 +218,22 @@ ${champs_reglages(t)}
           <button class="btn btn-primary" type="submit">${t("salon.chat_envoyer")}</button>
         </form>
         <p class="small text-danger mb-0 mt-1 d-none" id="chat-erreur" role="alert"></p>
+      </div>
+    </div>
+
+    <!-- Quitter le salon : on demande confirmation -->
+    <div class="modal fade" id="modale-quitter" tabindex="-1" aria-labelledby="titre-quitter" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modale-qulture">
+          <div class="modal-body text-center p-4">
+            <h2 class="h4 fw-bold mb-2" id="titre-quitter">${t("salon.quitter_titre")}</h2>
+            <p class="text-body-secondary mb-4">${t("salon.quitter_texte")}</p>
+            <div class="d-flex justify-content-center gap-2">
+              <button type="button" class="btn btn-contour" data-bs-dismiss="modal">${t("salon.rester")}</button>
+              <a href="/salon" class="btn btn-danger" id="confirmer-quitter">${t("salon.quitter_confirmer")}</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

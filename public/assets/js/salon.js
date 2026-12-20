@@ -49,6 +49,8 @@
     const liste_chat = $("chat-messages");
     function jouer_son(nom, vitesse) { if (typeof QultureSons !== "undefined") QultureSons.jouer(nom, null, vitesse); }
     function musique(lancer) { if (typeof QultureSons !== "undefined") QultureSons.musique(lancer); }
+    // Musique d'ambiance : "salon" (en attendant la partie), "site" (fin de partie), false (pendant les manches)
+    function ambiance(mode) { if (typeof QultureSons !== "undefined" && QultureSons.ambiance) QultureSons.ambiance(mode); }
 
     // ---------- Connexion ----------
     let ws = null;
@@ -118,6 +120,8 @@
         } else if (message.type === "heure") {
             noter_heure(message.maintenant);
         } else if (message.type === "chat") {
+            // Petit son quand quelqu'un d'autre écrit
+            if (etat && message.message && message.message.joueur !== etat.toi && message.message.numero > dernier_message) jouer_son("message");
             ajouter_messages([message.message]);
         } else if (message.type === "verdict") {
             recevoir_verdict(message);
@@ -280,7 +284,7 @@
         arreter_manche();
         manche_affichee = 0;
         montrer("ecran-attente");
-        $("lien-salon").value = location.origin + "/salon/" + CODE;
+        ambiance("salon");
         afficher_joueurs("liste-attente", false);
         texte($("nombre-joueurs"), "(" + etat.joueurs.length + ")");
         const hote = suis_hote();
@@ -397,19 +401,24 @@
         envoyer({ type: "lancer" });
     });
 
-    $("bouton-copier").addEventListener("click", function () {
-        const champ = $("lien-salon");
-        const bouton = $("bouton-copier");
-        const fini = function () {
-            const avant = bouton.textContent;
-            bouton.textContent = T("salon.copie");
-            setTimeout(function () { bouton.textContent = avant; }, 1500);
-        };
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(champ.value).then(fini, function () { champ.select(); });
-        } else {
-            champ.select();
-        }
+    // Copier le code du salon, ou le lien pour le rejoindre (menu du bouton à côté du code)
+    racine.querySelectorAll("[data-copier]").forEach(function (choix) {
+        choix.addEventListener("click", function () {
+            const valeur = choix.dataset.copier === "code" ? CODE : location.origin + "/salon/" + CODE;
+            const bouton = $("bouton-copier");
+            const etiquette = bouton.querySelector(".texte-copier");
+            const fini = function () {
+                if (!etiquette.dataset.avant) etiquette.dataset.avant = etiquette.textContent;
+                etiquette.textContent = bouton.dataset.copie;
+                bouton.classList.add("copie");
+                clearTimeout(bouton.minuteur);
+                bouton.minuteur = setTimeout(function () {
+                    etiquette.textContent = etiquette.dataset.avant;
+                    bouton.classList.remove("copie");
+                }, 1500);
+            };
+            if (navigator.clipboard) navigator.clipboard.writeText(valeur).then(fini, function () {});
+        });
     });
 
     // ---------- Manche ----------
@@ -473,6 +482,10 @@
 
     function afficher_jeu() {
         montrer("ecran-jeu");
+        ambiance(false);
+        // Seul dans le salon : pas de classement à côté de l'image
+        const seul = etat.joueurs.length <= 1;
+        $("colonne-classement").classList.toggle("d-none", seul);
         if (cle_manche() !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
         montrer_ratees();
@@ -560,6 +573,7 @@
         canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
         $("compte-rebours").classList.remove("d-none");
         texte($("chiffre-rebours"), "");
+        dernier_bip = null;
 
         // L'image de la manche, relayée par le serveur (son adresse d'origine n'est pas dans la page).
         // L'heure de début de la manche rend l'adresse unique : la manche 1 d'une nouvelle partie ne doit pas
@@ -593,19 +607,30 @@
     }
 
     // Boucle d'animation : compte à rebours, puis dépixellisation au rythme de l'heure du serveur
+    let dernier_bip = null;   // dernier chiffre du compte à rebours qui a fait "bip"
     function boucle() {
         animation = null;
         if (etat.phase !== "manche" || cle_manche() !== manche_affichee) return;
         const t = (heure_serveur() - etat.debut) / 1000;
         if (t < 0 || !image_prete) {
-            texte($("chiffre-rebours"), t < 0 ? Math.ceil(-t) : "");
+            const chiffre = t < 0 ? Math.ceil(-t) : 0;
+            texte($("chiffre-rebours"), chiffre > 0 ? chiffre : "");
+            $("chiffre-rebours").classList.toggle("d-none", chiffre <= 0);
+            // Derrière le compte à rebours : l'image aussi pixellisée qu'au début de la manche
+            if (image_prete) pixels.apercu();
+            // Un bip à chaque chiffre (3, 2, 1), comme au départ d'une course
+            if (chiffre > 0 && chiffre <= 3 && chiffre !== dernier_bip && !mon_tour_fini) {
+                dernier_bip = chiffre;
+                jouer_son("bip");
+            }
             animation = requestAnimationFrame(boucle);
             return;
         }
         if (!$("compte-rebours").classList.contains("d-none")) {
             $("compte-rebours").classList.add("d-none");
             if (!mon_tour_fini) {
-                jouer_son("debut");
+                // ... et le long bip aigu du départ (seulement si le compte à rebours a été entendu)
+                if (dernier_bip !== null && t < 1) jouer_son("bip-final");
                 musique(true);
                 ouvrir_saisie(true);
             } else {
@@ -630,20 +655,20 @@
     }
 
     // ---------- Réponses ----------
-    let verification_en_cours = false;
+    // On peut enchaîner les réponses : seulement 0,1 s au moins entre deux envois (le serveur fait pareil)
+    const INTERVALLE_REPONSES = 100;
+    let dernier_envoi = 0;
     form.addEventListener("submit", function (e) {
         e.preventDefault();
         const proposition = input.value.trim();
-        if (!saisie_ouverte || mon_tour_fini || verification_en_cours || proposition === "") return;
+        const maintenant = performance.now();
+        if (!saisie_ouverte || mon_tour_fini || proposition === "" || maintenant - dernier_envoi < INTERVALLE_REPONSES) return;
+        dernier_envoi = maintenant;
         input.value = "";
-        verification_en_cours = true;
         envoyer({ type: "reponse", texte: proposition, temps: Math.round((heure_serveur() - etat.debut) / 10) / 100 });
-        // Sans réponse du serveur (connexion coupée), on peut réessayer
-        setTimeout(function () { verification_en_cours = false; }, 3000);
     });
 
     function recevoir_verdict(v) {
-        verification_en_cours = false;
         if (etat.phase !== "manche" || mon_tour_fini) return;
         if (v.bonne) {
             mon_tour_fini = true;
@@ -746,6 +771,7 @@
     function afficher_fin() {
         arreter_manche();
         montrer("ecran-fin");
+        ambiance("site");
         afficher_joueurs("classement-final", false);
         const premier = etat.joueurs[0];
         const egalite = etat.joueurs.length > 1 && etat.joueurs[1].score === premier.score;

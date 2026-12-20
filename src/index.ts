@@ -87,8 +87,8 @@ app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_l
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;
-  const stats = await comptes(c.env).stats(joueur.id);
-  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur), ["appel.js", "profil.js"]);
+  const [stats, cree] = await Promise.all([comptes(c.env).stats(joueur.id), comptes(c.env).inscription(joueur.id)]);
+  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, cree), ["appel.js", "profil.js"]);
 });
 
 // Profil : 10 parties de plus (bouton sous le tableau des dernières parties)

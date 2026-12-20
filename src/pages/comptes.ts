@@ -176,7 +176,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
       <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
           <h2 class="h5 fw-bold mb-3">${t(i.a_mdp ? "compte.changer_mdp" : "compte.ajouter_mdp")}</h2>
-          ${i.email ? `<p class="small text-body-secondary">${t("compte.ton_email", { email: esc(i.email) })}</p>` : `<p class="small text-body-secondary">${t("compte.ajouter_mdp_aide")}</p>`}
+          ${i.email ? "" : `<p class="small text-body-secondary">${t("compte.ajouter_mdp_aide")}</p>`}
           <form method="post" action="/compte/mdp">
             ${i.email ? "" : `
             <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
@@ -191,6 +191,21 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
           </form>
         </div></div>
       </div>
+
+      ${i.a_mdp && i.email ? `
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-3">${t("compte.changer_email")}</h2>
+          <p class="small text-body-secondary">${t("compte.ton_email", { email: esc(i.email) })}</p>
+          <form method="post" action="/compte/email">
+            <label class="form-label fw-bold" for="nouvel-email">${t("compte.nouvel_email")}</label>
+            <input type="email" class="form-control mb-3" id="nouvel-email" name="email" autocomplete="email" required>
+            <label class="form-label fw-bold" for="mdp-email">${t("compte.ancien_mdp")}</label>
+            <input type="password" class="form-control mb-3" id="mdp-email" name="mdp" autocomplete="current-password" required>
+            <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
+          </form>
+        </div></div>
+      </div>` : ""}
 
       ${i.disponibles.length > 0 ? `
       <div class="col-lg-6">

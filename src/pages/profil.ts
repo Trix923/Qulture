@@ -1,6 +1,6 @@
 // Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
-import { PARTIES_PAR_PAGE, type Joueur, type Stats } from "../comptes/logique";
+import { PARTIES_PAR_PAGE, pionnier, type Joueur, type Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
 import type { Langue } from "../types";
@@ -30,19 +30,33 @@ export function lignes_parties(langue: Langue, historique: Stats["historique"]):
               </tr>`).join("");
 }
 
-// En-tête : photo, pseudo, lien vers Mon compte (pour changer la photo ou le pseudo)
-const entete = (t: Traduire, joueur: Joueur) => `
+// En-tête : photo, pseudo, date d'inscription ("Inscrit depuis décembre 2026") et badge Pionnier (comptes
+// créés pendant la bêta)
+const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null) => {
+  const mois = cree === null ? "" : new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
+    month: "long", year: "numeric", timeZone: "Europe/Paris",
+  }).format(new Date(cree));
+  const jour = cree === null ? "" : new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris",
+  }).format(new Date(cree));
+  return `
   <div class="d-flex align-items-center gap-3 mb-4 entete-profil">
     ${avatar(joueur.photo, 80)}
     <div class="min-w-0">
-      <h1 class="fw-bold mb-0 pseudo-profil">${esc(joueur.pseudo)}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <h1 class="fw-bold mb-0 pseudo-profil">${esc(joueur.pseudo)}</h1>
+        ${cree !== null && pionnier(cree) ? `<span class="badge-pionnier" title="${esc(t("profil.pionnier_aide"))}">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13M3.6 2.2h8.6l-2 3 2 3H3.6"/></svg>${t("profil.pionnier")}</span>` : ""}
+      </div>
+      ${cree !== null ? `<p class="text-body-secondary mb-0 mt-1 inscrit-depuis"><time datetime="${new Date(cree).toISOString()}" title="${esc(jour)}">${t("profil.inscrit_depuis", { date: mois })}</time></p>` : ""}
     </div>
   </div>`;
+};
 
-export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur): string {
+export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur, cree: number | null = null): string {
   if (s.manches === 0 && s.parties === 0) {
     return `<div class="container py-5">
-  ${entete(t, joueur)}
+  ${entete(t, langue, joueur, cree)}
   <div class="card text-center py-5">
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
@@ -81,7 +95,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
       </button>` : "";
 
   return `<div class="container py-5">
-  ${entete(t, joueur)}
+  ${entete(t, langue, joueur, cree)}
 
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}

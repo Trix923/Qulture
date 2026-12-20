@@ -18,13 +18,13 @@ const QultureManche = (function () {
     // Chaque gros pixel est la moyenne EXACTE de la zone qu'il recouvre, même quand ses bords
     // tombent au milieu de pixels de l'image d'origine (pondération par l'aire recouverte).
 
-    const RATIO_NETTE = 0.85; // l'image est nette quand cette part du temps total est ÉCOULÉE (0.8 -> à 80 %)
+    const AVANCE_NETTE = 5;   // l'image est nette 5 s avant la fin de la manche (25 s pour 30 s, 40 s pour 45 s)
     // Durée d'une manche (choisie par l'hôte du salon : 20, 30 ou 45 s) et instants qui en dépendent.
     // regler_duree() les change avant chaque manche.
     let t_total, t_nette;
     function regler_duree(duree) {
         t_total = duree > 0 ? duree : 30;   // durée totale d'une manche (en secondes) : barre de temps et score
-        t_nette = RATIO_NETTE * t_total;     // instant où l'image devient nette
+        t_nette = Math.max(t_total / 2, t_total - AVANCE_NETTE);   // instant où l'image devient nette
     }
     regler_duree(30);
     const N_DEBUT = 10;      // nombre de gros pixels en largeur au tout début
@@ -42,6 +42,7 @@ const QultureManche = (function () {
         let cols_affiche = 0;    // nombre de colonnes actuellement dessinées (0 = rien encore)
         let image_nette = false; // passe à true quand la dépixellisation est terminée
         let revelee = false;     // montrée en entier à la fin de la manche (montrer_nette, reveler)
+        let generation = 0;      // +1 à chaque nouvelle image (arrête une révélation encore en cours)
 
         // ---------- Image intégrale ----------
         // S contient, pour chaque coin (x, y) de la grille de pixels, la somme des couleurs
@@ -179,6 +180,7 @@ const QultureManche = (function () {
         // de sa valeur actuelle à 0 (même principe que la transition de fin). Appelle ensuite() à la fin.
         function reveler(duree, ensuite) {
             revelee = true;
+            const ma_generation = generation;
             if (image_nette || cols_affiche === 0) {   // déjà nette (ou rien encore dessiné) : rien à animer
                 dessiner_nette();
                 image_nette = true;
@@ -188,6 +190,9 @@ const QultureManche = (function () {
             const bloc_initial = W / cols_affiche;
             const debut = performance.now();
             function etape(maintenant) {
+                // Une nouvelle image a été préparée entre-temps (manche suivante lancée pendant l'animation) :
+                // on s'arrête, sinon on dessinerait la NOUVELLE image nette pendant le compte à rebours
+                if (generation !== ma_generation) return;
                 const a = Math.min((maintenant - debut) / 1000 / duree, 1);   // avancement de 0 à 1
                 const bloc = bloc_initial * (1 - a);
                 if (bloc <= 1) {           // moins d'1 pixel par bloc : c'est l'image d'origine
@@ -208,6 +213,7 @@ const QultureManche = (function () {
         // intégrale, est proportionnel au nombre de pixels ; une affiche 780x1170 devient 600x900, deux fois
         // moins d'attente au chargement, sans différence visible à l'écran)
         function preparer(image) {
+            generation++;
             img = image;
             // (une petite image, comme un logo de 139 x 181, est agrandie à COTE_MIN : plus de gros pixels possibles)
             const cote = Math.max(img.naturalWidth, img.naturalHeight);
@@ -246,6 +252,11 @@ const QultureManche = (function () {
                 }
                 if (!image_nette) image_nette = pixeliser(t);
                 return image_nette;
+            },
+            // Aperçu pendant le compte à rebours : l'image aussi pixellisée qu'au tout début de la manche
+            apercu: function () {
+                if (revelee || cols_affiche !== 0) return;
+                dessiner_grille(Math.max(1, cols_courbe(0)));
             },
             montrer_nette: function () {
                 revelee = true;

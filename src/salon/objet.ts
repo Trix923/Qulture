@@ -40,7 +40,7 @@ interface Attache {
 }
 
 const TAILLE_MAX_MESSAGE = 4000;
-const INTERVALLE_REPONSES = 250;   // ms minimum entre deux réponses d'un même joueur
+const INTERVALLE_REPONSES = 100;   // ms minimum entre deux réponses d'un même joueur (on peut enchaîner)
 const CHAT_RAFALE = 5;             // discussion : 5 messages au plus...
 const CHAT_PERIODE = 10_000;       // ... par tranche de 10 secondes, pour chaque joueur
 

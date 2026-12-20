@@ -50,7 +50,7 @@ export function points(t: number, duree = T_TOTAL): number {
 // ---------- Salon ----------
 export const MAX_JOUEURS = 8;
 export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque manche (le temps de charger l'image)
-export const PAUSE_RESULTAT = 8_000;         // affichage de la réponse avant la manche suivante
+export const PAUSE_RESULTAT = 5_000;         // affichage de la réponse avant la manche suivante (5 s)
 // Fin automatique d'une manche : une seconde de plus pour les réponses en route
 const fin_manche = (duree: number) => DELAI_DEPART + duree * 1000 + 1_000;
 const MARGE_RESEAU = 1;                      // écart toléré (s) entre le temps du navigateur et celui du serveur
