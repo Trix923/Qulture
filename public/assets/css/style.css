@@ -3164,3 +3164,10 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 /* Salon public : carte du départ automatique, à la place des réglages */
 .carte-public #texte-public { color: var(--q-orange); -webkit-text-stroke: 1.5px var(--q-encre); paint-order: stroke fill;
   text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre); font-weight: 900; }
+/* Classement : 1re ligne = numéro, photo, pseudo, badges et score (calé à droite, jamais renvoyé à la
+   ligne) ; 2e ligne, sous le pseudo = ce qu'il fait dans la manche (« trouvé en 12,1 s · +652 »), puis ses
+   mauvaises réponses */
+.liste-joueurs .joueur-statut { order: 9; flex: 0 0 100%; padding-left: calc(32px + 0.5rem); line-height: 1.25; }
+.liste-joueurs.list-group-numbered .joueur-statut { padding-left: calc(32px + 1.5rem + 0.5rem); }
+.liste-joueurs .joueur-score { flex: none; white-space: nowrap; padding-left: 0.4rem; }
+.liste-joueurs .joueur-pseudo { min-width: 0; }
