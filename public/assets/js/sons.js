@@ -47,8 +47,8 @@ const QultureSons = (function () {
   // Musiques : celle de la manche (30 s, comme la manche), et celle de l'attente (en boucle), jouée quand on a
   // trouvé ou perdu ses vies et que les autres cherchent encore
   const PISTES = {
-    manche:  { fichier: "game.mp3",    volume: 0.18 },   // environ 12 dB sous les bruitages
-    attente: { fichier: "attente.mp3", volume: 0.15, boucle: true },
+    manche:  { fichier: "game.mp3",    volume: 0.16 },   // même niveau que toutes les musiques
+    attente: { fichier: "attente.mp3", volume: 0.16, boucle: true },
   };
   const pistes = {};
   for (const nom in PISTES) {
@@ -158,7 +158,7 @@ const QultureSons = (function () {
   // (accueil, FAQ, profil, fin de partie...), et la musique d'attente du salon (en attendant que la partie
   // commence). Un morceau s'enchaîne au suivant (ou à lui-même, pour le salon) en fondu croisé : deux
   // lecteurs, l'un baisse pendant que l'autre monte. Tous les morceaux ont été égalisés (même loudness,
-  // -21,5 LUFS, comme game.mp3 et attente.mp3).
+  // -21,9 LUFS, comme game.mp3 et attente.mp3, égalisés en deux passes, sans compression).
   // D'une page à l'autre, la playlist reprend là où elle en était (morceau, position, ordre retenus
   // pour l'onglet dans sessionStorage).
   const PLAYLIST = [
@@ -170,7 +170,7 @@ const QultureSons = (function () {
     { fichier: "musique/aurosonmusic-jazz-elevator.mp3",        titre: "Jazz Elevator Music",                   auteur: "AurosonMusic" },
   ];
   const MUSIQUE_SALON = { fichier: "salon.mp3", titre: "Waiting On Hold Music", auteur: "HitsLab" };
-  const VOLUME_AMBIANCE = 0.15;   // comme la musique d'attente du jeu : en dessous des bruitages
+  const VOLUME_AMBIANCE = 0.16;   // même niveau que les musiques du jeu (tous les fichiers sont à -21,9 LUFS)
   const FONDU = 4;                // s : fondu croisé entre deux morceaux
   const FONDU_ENTREE = 1.2;       // s : montée du son au début (nouvelle page, son remis...)
   const FONDU_SORTIE = 0.6;       // s : quand l'ambiance s'arrête (début de la partie)

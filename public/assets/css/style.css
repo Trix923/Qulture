@@ -2595,3 +2595,10 @@ html.changement-theme .theme-icones .theme-item {
   .entete .musique-en-cours { margin-left: 0.75rem; flex: 0 1 auto; }
   .entete .entete-gauche, .entete .entete-droite { flex: none; }
 }
+/* Salle d'attente : le dessus des boutons 3D est soulevé vers le haut à gauche (de --q-relief). On les
+   décale d'autant vers la droite pour que leur dessus soit aligné sur la liste des joueurs. */
+#ecran-attente .bouton-quitter,
+#bouton-verrou {
+  position: relative;
+  left: var(--q-relief);
+}
