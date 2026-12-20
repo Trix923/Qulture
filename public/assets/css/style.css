@@ -1941,8 +1941,8 @@ button.en-ligne:focus-visible {
   flex-wrap: wrap;
   row-gap: 0.6rem;
 }
-.entete-gauche .navbar-brand {
-  margin-right: 0.6rem;
+.entete .navbar-brand {
+  margin-right: 0.4rem;
 }
 .entete-droite {
   margin-left: auto;
@@ -2442,37 +2442,6 @@ html.changement-theme .theme-icones .theme-item {
 .musique-en-cours .morceau-auteur { opacity: 0.7; }
 .musique-en-cours:not(.d-none) { display: inline-flex; }
 
-/* ---------- En-tête sur téléphone et tablette (moins de 992 px) ----------
-   Deux lignes rangées en grille, alignées des deux côtés :
-     ligne 1 : logo ........................ Jouer · profil
-     ligne 2 : langue · thème · son ................ en ligne
-   Les deux groupes de l'en-tête "s'effacent" (display: contents) : leurs éléments sont placés dans la grille
-   (la langue, le thème et le son restent ensemble dans .entete-reglages). */
-@media (max-width: 991.98px) {
-  .navbar > .container.entete {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    column-gap: 0.45rem;
-    row-gap: 0.6rem;
-  }
-  .entete-gauche,
-  .entete-droite { display: contents !important; }
-  .entete-gauche .navbar-brand { grid-row: 1; grid-column: 1; justify-self: start; margin-right: 0; }
-  .entete .entete-reglages { grid-row: 2; grid-column: 1; justify-self: start; gap: 0.45rem !important; }
-  .entete .entete-jouer    { grid-row: 1; grid-column: 2; }
-  .entete .entete-compte   { grid-row: 1; grid-column: 3; }
-  .entete .entete-en-ligne { grid-row: 2; grid-column: 2 / 4; justify-self: end; }
-  /* Morceau en cours : une 3e ligne, sur toute la largeur, titre et auteur à la suite */
-  .entete .musique-en-cours { grid-row: 3; grid-column: 1 / -1; max-width: 100%; margin: -0.15rem 0 0; }
-  .entete .musique-en-cours .morceau-texte { flex-direction: row; gap: 0.35rem; }
-  .entete .musique-en-cours .morceau-auteur::before { content: "– "; }
-  .pseudo-menu { max-width: 6rem; }
-}
-/* Téléphones : le profil n'affiche que la photo (la place manque à côté du logo et de Jouer) */
-@media (max-width: 439.98px) {
-  .entete .bouton-profil .pseudo-menu { display: none; }
-}
 .vignette-code .code-salon { margin-right: -0.1em; }
 
 /* Tranche noire en 3D, même dessin que les vignettes (épaisseur --tranche) */
@@ -2589,12 +2558,6 @@ html.changement-theme .theme-icones .theme-item {
 .inscrit-depuis {
   font-size: 0.95rem;
 }
-/* Grand écran : tout sur une ligne ; le morceau en cours se resserre (texte coupé "...") s'il manque de place */
-@media (min-width: 992px) {
-  .navbar > .container.entete { flex-wrap: nowrap; }
-  .entete .musique-en-cours { margin-left: 0.75rem; flex: 0 1 auto; }
-  .entete .entete-gauche, .entete .entete-droite { flex: none; }
-}
 /* Salle d'attente : le dessus des boutons 3D est soulevé vers le haut à gauche (de --q-relief). On les
    décale d'autant vers la droite pour que leur dessus soit aligné sur la liste des joueurs. */
 #ecran-attente .bouton-quitter,
@@ -2602,3 +2565,109 @@ html.changement-theme .theme-icones .theme-item {
   position: relative;
   left: var(--q-relief);
 }
+
+/* ---------- En-tête : une ligne sur grand écran, un menu (trois traits) sur téléphone et tablette ---------- */
+.navbar > .container.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+.entete .entete-reglages { gap: 0.5rem !important; }
+
+/* Bouton menu : une pastille en 3D comme le son, la langue et le thème, avec trois traits */
+.bouton-menu {
+  --q-relief: 5px;
+  --q-decalage: var(--q-relief);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--q-encre);
+  border-radius: var(--bs-border-radius-pill);
+  background-color: var(--q-pastille);
+  color: var(--q-texte);
+  cursor: pointer;
+  box-shadow:
+    calc(var(--q-decalage) * 1 / 6) calc(var(--q-decalage) * 1 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 2 / 6) calc(var(--q-decalage) * 2 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 3 / 6) calc(var(--q-decalage) * 3 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 4 / 6) calc(var(--q-decalage) * 4 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 5 / 6) calc(var(--q-decalage) * 5 / 6) 0 0 var(--q-encre),
+    calc(var(--q-decalage) * 6 / 6) calc(var(--q-decalage) * 6 / 6) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+.bouton-menu .traits {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 20px;
+  height: 14px;
+}
+.bouton-menu .traits span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+/* Ouvert : le bouton reste enfoncé, orange, et les trois traits forment une croix */
+.bouton-menu[aria-expanded="true"] {
+  --q-decalage: 0px;
+  background-color: var(--q-orange);
+  color: #000;
+}
+.bouton-menu[aria-expanded="true"] .traits span:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+.bouton-menu[aria-expanded="true"] .traits span:nth-child(2) { opacity: 0; }
+.bouton-menu[aria-expanded="true"] .traits span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+@media (hover: hover) {
+  .bouton-menu:hover { --q-decalage: calc(var(--q-relief) / 2); background-color: var(--q-orange); color: #000; }
+}
+.bouton-menu:active { --q-decalage: 0px; }
+.bouton-menu:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .bouton-menu, .bouton-menu .traits span { transition: none; }
+}
+
+@media (min-width: 992px) {
+  .navbar > .container.entete { flex-wrap: nowrap; }
+  .bouton-menu { display: none; }
+  /* Le bloc du menu s'efface : la langue, le son, en ligne et le profil se rangent dans la ligne */
+  .menu-entete { display: contents !important; }
+  .entete .navbar-brand     { order: 1; }
+  .entete .entete-reglages  { order: 2; }
+  .entete .musique-en-cours { order: 3; margin-left: 0.75rem; flex: 0 1 auto; }
+  .entete .entete-jouer     { order: 4; margin-left: auto; flex: none; }
+  .entete .entete-en-ligne  { order: 5; flex: none; }
+  .entete .entete-compte    { order: 6; flex: none; }
+}
+@media (max-width: 991.98px) {
+  .entete .entete-jouer { margin-left: auto; }
+  .bouton-menu { margin-left: 0.35rem; }
+  /* Menu déplié, sous l'en-tête :
+       langue · thème · son ............ en ligne
+       profil
+       ♪ morceau en cours – auteur */
+  .menu-entete { flex-basis: 100%; }
+  .menu-entete.show,
+  .menu-entete.collapsing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "reglages enligne" "compte compte" "musique musique";
+    align-items: center;
+    gap: 0.8rem 0.6rem;
+  }
+  .menu-entete.show { padding: 0.9rem 0 0.3rem; }
+  .menu-entete .entete-reglages  { grid-area: reglages; justify-self: start; }
+  .menu-entete .entete-en-ligne  { grid-area: enligne; }
+  .menu-entete .entete-compte    { grid-area: compte; justify-self: start; }
+  .menu-entete .musique-en-cours { grid-area: musique; max-width: 100%; margin: 0; }
+  .menu-entete .musique-en-cours .morceau-texte { flex-direction: row; gap: 0.35rem; }
+  .menu-entete .musique-en-cours .morceau-auteur::before { content: "– "; }
+  .menu-entete .pseudo-menu { max-width: 14rem; }
+}
+/* Verrou : son dessus est aussi soulevé vers le haut ; on le redescend pour qu'il soit centré sur le titre */
+#bouton-verrou { top: var(--q-relief); }

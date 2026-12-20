@@ -104,11 +104,11 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   <!-- Lien invisible, visible au clavier (Tab) : accessibilité -->
   <a class="visually-hidden-focusable p-2" href="#contenu">${t("nav.aller_contenu")}</a>
 
-  <!-- En-tête : à gauche le logo (accueil), la langue, le thème et le son ; à droite le bouton Jouer,
-       les personnes en ligne et le profil. Sur téléphone, la partie droite passe sur une deuxième ligne. -->
+  <!-- En-tête : le logo (accueil) ; la langue, le thème et le son ; le morceau en cours ; à droite le bouton
+       Jouer, les personnes en ligne et le profil. Sur téléphone et tablette : le logo, Jouer et un bouton menu
+       (trois traits) qui déplie le reste sous l'en-tête. -->
   <nav class="navbar bg-body-tertiary border-bottom sticky-top">
     <div class="container entete">
-      <div class="d-flex align-items-center gap-2 entete-gauche">
         <!-- Le logo sert de "Q" : le lecteur d'écran lit "Q" + "ulture" = "Qulture" -->
         <a class="navbar-brand d-flex align-items-center fw-bold fs-3" href="/" title="${t("nav.accueil")}"${page === "accueil" ? ' aria-current="page"' : ""}>
           <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="logo" width="38" height="35">
@@ -116,6 +116,20 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           <span class="visually-hidden"> – ${t("nav.accueil")}</span>
         </a>
 
+          <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
+          <a class="btn btn-sm btn-primary bouton-jouer entete-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
+            <span>${t("nav.jouer")}</span>
+          </a>
+
+          <!-- Menu (téléphone et tablette) : déplie la langue, le thème, le son, les personnes en ligne et le profil -->
+          <button class="bouton-menu" type="button" data-bs-toggle="collapse" data-bs-target="#menu-entete"
+                  aria-controls="menu-entete" aria-expanded="false" aria-label="${t("nav.menu")}" title="${t("nav.menu")}">
+            <span class="traits" aria-hidden="true"><span></span><span></span><span></span></span>
+          </button>
+
+        <!-- Sur grand écran, ce bloc s'efface (display: contents) : ses éléments se rangent dans la ligne -->
+        <div class="collapse menu-entete" id="menu-entete">
           <!-- Réglages : langue, thème, son (et le morceau en cours) -->
           <div class="d-flex align-items-center gap-2 entete-reglages">
           <!-- Langue : deux drapeaux dans une pastille, la langue ACTUELLE est en couleur et cerclée d'orange.
@@ -153,20 +167,11 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           </div>
           </div>
 
-      </div>
-
       <!-- Morceau en cours (musique d'ambiance, rempli par assets/js/sons.js) : titre et auteur -->
       <span class="musique-en-cours d-none" id="musique-en-cours" aria-live="off">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.5a2 2 0 1 1-1-1.73V3.6l8-1.6v8.5a2 2 0 1 1-1-1.73V4.2L6 5.4z"/></svg>
             <span class="morceau-texte"><span class="morceau-titre"></span> <span class="morceau-auteur"></span></span>
       </span>
-
-      <div class="d-flex align-items-center gap-2 entete-droite">
-          <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
-          <a class="btn btn-sm btn-primary bouton-jouer entete-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
-            <span>${t("nav.jouer")}</span>
-          </a>
 
           <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
                Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
@@ -214,7 +219,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </ul>
           </div>` : `
           <a class="btn btn-sm btn-primary entete-compte" href="/connexion">${t("nav.connexion")}</a>`}
-      </div>
+        </div>
     </div>
   </nav>
 

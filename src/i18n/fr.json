@@ -413,5 +413,6 @@
   "profil.pionnier": "Pionnier",
   "profil.pionnier_aide": "A joué à Qulture pendant sa bêta",
   "pied.credits_musique_titre": "Musiques",
-  "pied.credits_musique": "Musiques d'ambiance&nbsp;: Monume, ArpMedia, Starostin, Oscar_12, AurosonMusic et HitsLab, sur <a href=\"https://pixabay.com/music/\" target=\"_blank\" rel=\"noopener\">Pixabay</a> (licence de contenu Pixabay)."
+  "pied.credits_musique": "Musiques d'ambiance&nbsp;: Monume, ArpMedia, Starostin, Oscar_12, AurosonMusic et HitsLab, sur <a href=\"https://pixabay.com/music/\" target=\"_blank\" rel=\"noopener\">Pixabay</a> (licence de contenu Pixabay).",
+  "nav.menu": "Menu"
 }
