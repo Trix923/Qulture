@@ -16,7 +16,8 @@ import { email_possible, emails, envoyer_email } from "./email";
 import { FOURNISSEURS, type Fournisseur, type Joueur, PHOTO_MAX, empreinte } from "./logique";
 import { fournisseurs_actifs, photo_sure, profil_fournisseur, url_autorisation } from "./oauth";
 import {
-  type Ctx, type Variables, comptes, effacer_cookie, ecrire_signe, fermer_session, lire_signe, maj_session, ouvrir_session, retour_sur,
+  type Ctx, type Variables, comptes, effacer_cookie, ecrire_signe, fermer_session, lire_signe, maj_session, oublier_compte, ouvrir_session,
+  retour_sur,
 } from "./session";
 
 export const routes_comptes = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -209,6 +210,17 @@ routes_comptes.post("/deconnexion", async (c) => {
   return c.redirect("/", 303);
 });
 
+// Se déconnecter partout (tous les appareils : téléphone, autre ordinateur...)
+routes_comptes.post("/deconnexion/partout", async (c) => {
+  const joueur = c.get("joueur");
+  if (joueur) {
+    await comptes(c.env).fermer_toutes_sessions(joueur.id);
+    oublier_compte(joueur.id);
+  }
+  await fermer_session(c);
+  return c.redirect("/", 303);
+});
+
 // ---------- Google / Discord / Twitch ----------
 
 interface EtatOauth { etat: string; lier: boolean; retour: string }
@@ -381,6 +393,7 @@ routes_comptes.post("/compte/mdp", async (c) => {
   }
   const r = await comptes(c.env).changer_mdp(joueur.id, texte(f.ancien) || null, texte(f.mdp), texte(f.email) || null);
   if (!r.ok) return c.redirect("/compte?erreur=" + r.erreur, 303);
+  oublier_compte(joueur.id);
   await ouvrir_session(c, joueur);   // les autres sessions ont été fermées, celle-ci est recréée
   const infos = await comptes(c.env).infos(joueur.id);
   avertir(c, infos?.email, joueur.pseudo, (l) => emails.mdp_change(l, joueur.pseudo));
@@ -417,6 +430,7 @@ routes_comptes.post("/compte/code", async (c) => {
   if (objet === "mdp") {
     const r = await comptes(c.env).confirmer_mdp(joueur.id, texte(f.code));
     if (!r.ok) return c.redirect(`/compte?code=mdp&erreur=${r.erreur}`, 303);
+    oublier_compte(joueur.id);
     await ouvrir_session(c, joueur);   // les autres sessions ont été fermées, celle-ci est recréée
     avertir(c, r.email, joueur.pseudo, (l) => emails.mdp_change(l, joueur.pseudo));
     return c.redirect("/compte?ok=mdp", 303);

@@ -61,6 +61,7 @@ export class ComptesDO extends DurableObject<Env> {
   ouvrir_session(compte: number) { return this.c.ouvrir_session(compte); }
   session(jeton: string) { return this.c.session(jeton); }
   fermer_session(jeton: string) { return this.c.fermer_session(jeton); }
+  fermer_toutes_sessions(compte: number) { this.c.fermer_toutes_sessions(compte); }
   enregistrer_manche(compte: number, categorie: string, trouve: boolean, temps: number | null, points: number, multi: boolean) {
     this.c.enregistrer_manche(compte, categorie, trouve, temps, points, multi);
   }

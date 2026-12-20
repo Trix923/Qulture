@@ -57,6 +57,12 @@ export async function fermer_session(c: Ctx) {
   deleteCookie(c, COOKIE, { path: "/", secure: securise(c) });
 }
 
+// Toutes les sessions d'un compte fermées (déconnexion partout, nouveau mot de passe) : on les oublie aussi
+// dans le cache de cette instance (les autres instances les oublient au plus tard 30 s après)
+export function oublier_compte(compte: number) {
+  for (const [jeton, s] of cache) if (s.joueur?.id === compte) cache.delete(jeton);
+}
+
 // Le pseudo a changé : la session en cache aussi
 export function maj_session(c: Ctx, joueur: Joueur) {
   const jeton = getCookie(c, COOKIE);

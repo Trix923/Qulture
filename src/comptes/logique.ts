@@ -636,6 +636,11 @@ export class Comptes {
     this.sql("DELETE FROM sessions WHERE empreinte = ?", await empreinte(jeton));
   }
 
+  // Déconnexion de tous les appareils du compte
+  fermer_toutes_sessions(compte: number) {
+    this.sql("DELETE FROM sessions WHERE compte = ?", compte);
+  }
+
   // ---------- Statistiques ----------
 
   enregistrer_manche(compte: number, categorie: string, trouve: boolean, temps: number | null, points: number, multi: boolean, maintenant = Date.now()) {

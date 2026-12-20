@@ -308,10 +308,17 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
       <!-- Dernière ligne : la session à gauche, la suppression du compte à droite (deux cartes) -->
       <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
-          <h2 class="h5 fw-bold mb-3">${t("compte.session")}</h2>
-          <form method="post" action="/deconnexion">
-            <button type="submit" class="btn btn-contour">${t("compte.se_deconnecter")}</button>
-          </form>
+          <h2 class="h5 fw-bold mb-2">${t("compte.session")}</h2>
+          <p class="small text-body-secondary">${t("compte.session_aide")}</p>
+          <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="/deconnexion">
+              <button type="submit" class="btn btn-contour">${t("compte.se_deconnecter")}</button>
+            </form>
+            <form method="post" action="/deconnexion/partout">
+              <button type="submit" class="btn btn-contour">${t("compte.deconnecter_partout")}</button>
+            </form>
+          </div>
+          <p class="small text-body-secondary mt-3 mb-0">${t("compte.session_partout_aide")}</p>
         </div></div>
       </div>
       <div class="col-lg-6">
