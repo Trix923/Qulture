@@ -390,6 +390,17 @@ describe("salon public (joueurs au hasard)", () => {
     for (let i = 1; i <= n; i++) expect(arriver(etat, jeton(i), "Joueur " + i, t).ok).toBe(true);
     return etat;
   };
+  it("salon public resté à un seul joueur : le résultat défile quand même tout seul (pas d'hôte pour passer)", () => {
+    const etat = publique(2);
+    avancer(etat, DEPART_PUBLIC);
+    const manche = manche_actuelle(etat)!;
+    partir(etat, jeton(2), manche.debut + 500);
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    avancer(etat, manche.debut + 500 + RETOUR);
+    expect(etat.phase).toBe("resultat");
+    expect(etat.echeance).not.toBeNull();
+  });
+
   it("pas d'hôte, et personne ne peut lancer ni changer les réglages", () => {
     const etat = publique(2);
     expect(etat.hote).toBeNull();

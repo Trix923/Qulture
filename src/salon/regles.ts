@@ -443,7 +443,7 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
 function finir_manche(etat: EtatSalon, maintenant: number) {
   etat.phase = "resultat";
   etat.controle = null;
-  etat.echeance = seul(etat) ? null : maintenant + PAUSE_RESULTAT;
+  etat.echeance = seul(etat) && !etat.publique ? null : maintenant + PAUSE_RESULTAT;
 }
 
 function manche_suivante(etat: EtatSalon, maintenant: number) {
