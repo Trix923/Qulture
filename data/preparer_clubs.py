@@ -1,8 +1,9 @@
 """Clubs de foot : les logos des clubs des 25 meilleurs championnats européens (saison 2026-2027).
 
-Source : dépôt GitHub luukhopman/football-logos (PNG transparents, 139 x 181). Les logos ne sont pas copiés
-dans Qulture : le site les relaie depuis ce dépôt, à une version fixe (le dépôt change à chaque saison, une
-version fixe garde les adresses valables). Les logos appartiennent à leurs clubs.
+Liste des clubs : dépôt GitHub luukhopman/football-logos (version fixe). Ses logos sont petits (139 x 181) :
+chaque club est donc cherché sur Wikidata (club de foot, du bon pays), et son logo pris sur Wikipédia en
+grand (600 px de large, dessiné depuis le SVG le plus souvent). Si rien de sûr n'est trouvé, le logo du dépôt
+reste. Les logos ne sont pas copiés dans Qulture : le site les relaie. Ils appartiennent à leurs clubs.
 
 Popularité : les grands championnats d'abord (classement UEFA des pays), et dans chacun les clubs les plus
 connus en premier ("Grand public" : surtout les clubs des 5 grands championnats).
@@ -10,13 +11,16 @@ connus en premier ("Grand public" : surtout les clubs des 5 grands championnats)
     pip install requests
     python preparer_clubs.py           -> clubs.csv.gz (quelques secondes)
     python preparer_clubs.py <dossier> -> pareil, depuis une copie locale du dépôt (git clone), sans l'API GitHub
+    --sans-wikipedia                   -> garder les petits logos du dépôt
 """
 
 import csv
 import gzip
 import os
+import re
 import subprocess
 import sys
+import time
 from urllib.parse import quote
 
 import requests
@@ -72,6 +76,106 @@ SURNOMS = {
 }
 
 
+# --- Logos en grand, depuis Wikipédia ---
+
+ENTETES = {"User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)"}
+LARGEUR = 600
+# Pays Wikidata de chaque championnat (Royaume-Uni en plus pour l'Angleterre et l'Écosse)
+PAYS_WIKIDATA = {
+    "England": {"Q21", "Q145"}, "Spain": {"Q29"}, "Italy": {"Q38"}, "Germany": {"Q183"}, "France": {"Q142"},
+    "Portugal": {"Q45"}, "Netherlands": {"Q55"}, "Belgium": {"Q31"}, "Türkiye": {"Q43"}, "Scotland": {"Q22", "Q145"},
+    "Austria": {"Q40"}, "Switzerland": {"Q39"}, "Greece": {"Q41"}, "Czech Republic": {"Q213"}, "Norway": {"Q20"},
+    "Denmark": {"Q35"}, "Poland": {"Q36"}, "Croatia": {"Q224"}, "Serbia": {"Q403"}, "Israel": {"Q801"},
+    "Ukraine": {"Q212"}, "Sweden": {"Q34"}, "Romania": {"Q218"}, "Bulgaria": {"Q219"}, "Russia": {"Q159"},
+}
+# Nature (P31) acceptée : club / équipe de football, club sportif
+CLUB = {"Q476028", "Q15944511", "Q847017", "Q12973014", "Q103229495", "Q1194951"}
+PAS_CLUB_PRO = re.compile(r"women|femin|féminin|frauen|reserve|\bB\b|\bII\b|U-?\d\d|under-\d\d|youth|academy|futsal|basket|hockey|handball|volley", re.I)
+PAS_LOGO = re.compile(r"\.jpe?g$|stadi|estadio|park|arena|ground|squad|team photo|players|\bkits?\b", re.I)
+session = requests.Session()
+session.headers.update(ENTETES)
+
+
+def wiki(url, params):
+    """Appel à une API Wikimedia (JSON), en réessayant un peu si elle demande d'attendre."""
+    for essai in range(4):
+        try:
+            r = session.get(url, params={**params, "format": "json", "maxlag": 5}, timeout=30)
+            if r.status_code == 200 and "error" not in r.json():
+                return r.json()
+        except (requests.RequestException, ValueError):
+            pass
+        time.sleep(2 + 3 * essai)
+    return {}
+
+
+def entite_du_club(club, pays):
+    """L'élément Wikidata du club (club de foot du bon pays, avec un article Wikipédia), ou None."""
+    noms = [club] + [re.sub(r"^(FC|AS|AC|SC|SV|SK|FK|NK|GNK|HNK|KV|KRC|RSC|SL|CF|CD|SD|UD|RC|OGC|LOSC|PFC)\s+|\s+(FC|CF|SC|SV|KV|JK|AS|FK|SK)$", "", club)]
+    vus = []
+    for nom in dict.fromkeys(noms):
+        for langue in ("en", "fr"):
+            r = wiki("https://www.wikidata.org/w/api.php", {"action": "wbsearchentities", "search": nom,
+                     "language": langue, "type": "item", "limit": 10})
+            vus += [e["id"] for e in r.get("search", []) if e["id"] not in vus]
+    if not vus:
+        return None
+    r = wiki("https://www.wikidata.org/w/api.php", {"action": "wbgetentities", "ids": "|".join(vus[:50]), "props": "claims|sitelinks"})
+    entites = r.get("entities", {})
+    for qid in vus:
+        e = entites.get(qid, {})
+        valeurs = lambda p: {c["mainsnak"].get("datavalue", {}).get("value", {}).get("id") for c in e.get("claims", {}).get(p, [])
+                             if c["mainsnak"].get("datavalue", {}).get("type") == "wikibase-entityid"}
+        titre_en = e.get("sitelinks", {}).get("enwiki", {}).get("title")
+        if not (valeurs("P31") & CLUB) or not (valeurs("P17") & pays) or not titre_en or PAS_CLUB_PRO.search(titre_en):
+            continue
+        logo = [c["mainsnak"]["datavalue"]["value"] for c in e.get("claims", {}).get("P154", []) if "datavalue" in c["mainsnak"]]
+        return {"qid": qid, "titre": titre_en, "logo_commons": logo[0] if logo else None}
+    return None
+
+
+def logos_wikipedia(clubs):
+    """{club: adresse du logo en grand} pour les clubs trouvés (clubs : [(club, dossier du championnat)])."""
+    trouves = {}
+    for i, (club, dossier) in enumerate(clubs):
+        e = entite_du_club(club, PAYS_WIKIDATA.get(dossier.split(" - ")[0], set()))
+        if e:
+            trouves[club] = e
+        if i % 50 == 49:
+            print(f"  Wikidata : {i + 1}/{len(clubs)} clubs cherchés, {len(trouves)} trouvés", flush=True)
+    # Image principale de l'article (le logo, dans l'infobox), y compris les logos non libres
+    par_titre = {e["titre"]: c for c, e in trouves.items()}
+    titres = list(par_titre)
+    adresses = {}
+    for i in range(0, len(titres), 50):
+        r = wiki("https://en.wikipedia.org/w/api.php", {"action": "query", "prop": "pageimages", "piprop": "thumbnail|name",
+                 "pilicense": "any", "pithumbsize": LARGEUR, "titles": "|".join(titres[i:i + 50]), "redirects": 1})
+        renvois = {x["to"]: x["from"] for x in r.get("query", {}).get("redirects", [])}
+        for page in r.get("query", {}).get("pages", {}).values():
+            club = par_titre.get(renvois.get(page.get("title"), page.get("title")))
+            if club and page.get("thumbnail") and not PAS_LOGO.search(page.get("pageimage", "")):
+                adresses[club] = page["thumbnail"]["source"]
+    # Sinon : le logo indiqué sur Wikidata (fichier de Wikimedia Commons)
+    reste = {e["logo_commons"]: c for c, e in trouves.items() if c not in adresses and e["logo_commons"]}
+    fichiers = list(reste)
+    for i in range(0, len(fichiers), 50):
+        r = wiki("https://commons.wikimedia.org/w/api.php", {"action": "query", "prop": "imageinfo", "iiprop": "url",
+                 "iiurlwidth": LARGEUR, "titles": "|".join("File:" + f for f in fichiers[i:i + 50])})
+        normal = {x["to"]: x["from"] for x in r.get("query", {}).get("normalized", [])}
+        for page in r.get("query", {}).get("pages", {}).values():
+            info = (page.get("imageinfo") or [{}])[0]
+            nom = normal.get(page.get("title"), page.get("title", ""))
+            club = reste.get(nom.removeprefix("File:"))
+            if club and (info.get("thumburl") or info.get("url")):
+                adresses[club] = info.get("thumburl") or info["url"]
+    for club, dossier in clubs:
+        print(f"  {club} ({dossier.split(' - ')[0]}) -> " + (f"{trouves[club]['titre']} : {adresses[club].rsplit('/', 1)[-1]}"
+              if club in adresses else "logo du dépôt (" + ("pas trouvé sur Wikidata" if club not in trouves else "pas d'image") + ")"))
+    print(f"Logos en grand : {len(adresses)}/{len(clubs)} clubs (les autres gardent le logo du dépôt)")
+    return adresses
+
+
+
 def fichiers_du_depot(version):
     """Chemins des logos de la saison en cours (dossier logos/), à une version donnée du dépôt."""
     arbre = requests.get(f"https://api.github.com/repos/{DEPOT}/git/trees/{version}?recursive=1", timeout=60).json()
@@ -87,13 +191,16 @@ def fichiers_locaux(dossier):
 
 
 def main():
-    if len(sys.argv) > 1:
-        version, chemins = fichiers_locaux(sys.argv[1])
+    dossiers = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if dossiers:
+        version, chemins = fichiers_locaux(dossiers[0])
     else:
         version = requests.get(f"https://api.github.com/repos/{DEPOT}/commits/HEAD", timeout=30).json()["sha"]
         chemins = fichiers_du_depot(version)
     rang = {dossier: i for i, (dossier, _, _) in enumerate(CHAMPIONNATS)}
     infos = {dossier: (pays, nom) for dossier, pays, nom in CHAMPIONNATS}
+    grands = {} if "--sans-wikipedia" in sys.argv else logos_wikipedia(
+        [(c.split("/")[2][:-4], c.split("/")[1]) for c in chemins if c.split("/")[1] in rang])
     lignes = []
     for chemin in chemins:
         _, dossier, fichier = chemin.split("/")
@@ -107,7 +214,7 @@ def main():
             "source": "logo", "source_id": f"{dossier}/{club}", "categorie": "club",
             "titre": club, "titre_alt": "|".join(SURNOMS.get(club, [])), "annee": "",
             "resume": f"Club de {championnat} ({pays}), saison 2026-2027.", "createurs": "",
-            "image": f"https://raw.githubusercontent.com/{DEPOT}/{version}/{quote(chemin)}",
+            "image": grands.get(club) or f"https://raw.githubusercontent.com/{DEPOT}/{version}/{quote(chemin)}",
             "popularite": popularite, "note": "", "genres": pays,
             "resume_en": f"{championnat} club ({dossier.split(' - ')[0]}), 2026-2027 season.", "page": "",
         })
