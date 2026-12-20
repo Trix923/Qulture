@@ -55,7 +55,13 @@ const QultureSuperposition = (function () {
           titre.textContent = doc.title;
           // Le pseudo ou la photo ont pu changer (page Mon compte) : le bouton du profil de l'en-tête suit
           const compte = document.querySelector(".entete-compte"), compte2 = doc.querySelector(".entete-compte");
-          if (compte && compte2) compte.replaceWith(document.adoptNode(compte2));
+          if (compte && compte2) {
+            // (la page téléchargée est le profil ou le compte : son bouton y est "enfoncé" ; ici, non)
+            compte2.querySelectorAll(".active, .show").forEach(function (e) { e.classList.remove("active", "show"); });
+            compte2.querySelectorAll("[aria-current]").forEach(function (e) { e.removeAttribute("aria-current"); });
+            compte2.querySelectorAll("[aria-expanded]").forEach(function (e) { e.setAttribute("aria-expanded", "false"); });
+            compte.replaceWith(document.adoptNode(compte2));
+          }
           fenetre.show();
           corps.scrollTop = 0;
           modale.querySelector(".modal-body").scrollTop = 0;
