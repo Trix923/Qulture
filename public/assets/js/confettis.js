@@ -4,7 +4,8 @@
 // (ou en sortant de l'écran s'il n'est pas visible).
 // Usage : lancer_confettis(); arreter_confettis() les enlève tout de suite (nouvelle manche).
 // Dessinés dans un <canvas> posé par-dessus la page (ne bloque aucun clic), supprimé à la fin.
-// Rien ne s'affiche si le joueur a demandé moins d'animations dans son système.
+// (Affichés même avec les animations réduites du système : c'est la récompense du score parfait, et ils
+// s'arrêtent d'eux-mêmes, au plus tard à la manche suivante.)
 
 const COULEURS_CONFETTIS = ["#FF6B6B", "#FFA94D", "#FFD93D", "#69DB7C", "#4DABF7", "#B197FC"];
 const NB_CONFETTIS = 135;
@@ -12,7 +13,6 @@ const DUREE_LACHER = 6000;   // ms pendant lesquelles de nouveaux confettis part
 const DUREE_MAX = 30000;     // sécurité : le canvas est supprimé au plus tard après 30 s
 
 function lancer_confettis() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const canvas = document.createElement("canvas");
     canvas.className = "confettis";
