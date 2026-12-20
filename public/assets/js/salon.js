@@ -613,12 +613,27 @@
         if (!ouverte && typeof fermer_suggestions === "function") fermer_suggestions();
         input.disabled = !ouverte;
         form.querySelector("button").disabled = !ouverte;
-        // Le curseur va dans le champ de réponse, sauf si le joueur est en train d'écrire ailleurs
-        // (dans la discussion) : sinon la fin de son message partirait comme réponse
+        // Le curseur va dans le champ de réponse, sauf si le joueur est EN TRAIN d'écrire ailleurs (une touche
+        // tapée dans la discussion il y a moins de 2 s) : sinon la fin de son message partirait comme réponse.
+        // (Un message commencé puis laissé de côté ne bloque plus : avant, le curseur restait dans la discussion.)
         const actif = document.activeElement;
-        const ecrit_ailleurs = actif && actif !== input && actif.matches("input[type=text], textarea") && actif.value !== "";
+        const ecrit_ailleurs = actif && actif !== input && actif.matches("input[type=text], textarea")
+            && Date.now() - derniere_frappe_ailleurs < 2000;
         if (ouverte && !ecrit_ailleurs) input.focus({ preventScroll: true });
     }
+    let derniere_frappe_ailleurs = 0;
+    document.addEventListener("keydown", function (e) {
+        const cible = e.target;
+        if (cible !== input && cible.matches && cible.matches("input[type=text], textarea")) {
+            derniere_frappe_ailleurs = Date.now();
+            return;
+        }
+        // Une lettre tapée pendant la manche alors que le curseur n'est nulle part (clic sur l'image, sur la
+        // page...) : elle va dans le champ de réponse
+        if (!saisie_ouverte || cible === input || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+        if (cible.closest && cible.closest("input, textarea, select, [contenteditable], .modal.show")) return;
+        input.focus({ preventScroll: true });
+    }, true);
 
     function arreter_manche() {
         if (animation) cancelAnimationFrame(animation);
