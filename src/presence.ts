@@ -2,9 +2,9 @@
 // Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 45 s ;
 // quelqu'un est compté s'il s'est signalé dans les 2 dernières minutes. Pour un joueur connecté, on garde
 // aussi son pseudo et sa photo : les joueurs connectés peuvent voir qui est en ligne (clic sur le compteur).
-// Un seul Durable Object, qui garde tout en mémoire. Une copie est enregistrée au plus une fois par minute :
-// quand l'objet redémarre (nouvelle version du site, par exemple), la liste repart de cette copie au lieu de
-// repartir de zéro (sinon, pendant 45 s, seuls ceux qui viennent de se signaler étaient comptés).
+// Un seul Durable Object, qui garde tout en mémoire, avec une copie enregistrée (voir COPIE_INTERVALLE) : quand
+// l'objet redémarre (déchargé faute de requêtes, nouvelle version du site...), la liste repart de cette copie
+// au lieu de repartir de zéro (sinon, pendant 45 s, seuls ceux qui venaient de se signaler étaient comptés).
 
 import { DurableObject } from "cloudflare:workers";
 import type { Joueur } from "./comptes/logique";
@@ -43,7 +43,10 @@ const PUBLIC_PLACES = 10;          // joueurs au plus (MAX_JOUEURS du salon)
 interface JoueurSalon { id: number; pseudo: string; photo: string | null }
 const SALON_OUBLI = 3 * 3600_000;
 
-const COPIE_INTERVALLE = 60_000;
+// L'objet peut être déchargé de la mémoire à tout moment (quelques dizaines de secondes sans requête suffisent) :
+// les salons sont enregistrés à chaque changement (c'est rare), les pages qui se signalent au plus toutes les
+// 15 s (elles se resignalent de toute façon toutes les 45 s)
+const COPIE_INTERVALLE = 15_000;
 const COPIE_MAX = 2000;   // personnes gardées dans la copie (les plus récentes)
 
 export class PresenceDO extends DurableObject<Env> {
@@ -60,6 +63,8 @@ export class PresenceDO extends DurableObject<Env> {
       for (const [id, vu] of copie ?? []) if (maintenant - vu.quand <= PRESENCE_DUREE) this.vus.set(id, vu);
       const salons = await ctx.storage.get<[string, { joueurs: JoueurSalon[]; maj: number }][]>("salons");
       for (const [code, s] of salons ?? []) if (maintenant - s.maj <= SALON_OUBLI) this.salons.set(code, s);
+      const publics = await ctx.storage.get<[string, SalonPublic][]>("publics");
+      for (const [code, s] of publics ?? []) if (maintenant - s.maj <= PUBLIC_OUBLI) this.publics.set(code, s);
       this.copie = maintenant;
     });
   }
@@ -75,7 +80,7 @@ export class PresenceDO extends DurableObject<Env> {
   signaler_salon(code: string, joueurs: JoueurSalon[], maintenant = Date.now()) {
     if (joueurs.length === 0) this.salons.delete(code);
     else this.salons.set(code, { joueurs: joueurs.slice(0, 32), maj: maintenant });
-    this.enregistrer(maintenant);
+    this.ctx.storage.put("salons", [...this.salons.entries()]).catch(() => {});
   }
 
   // Joueurs connectés (par compte) : ceux dont la page s'est signalée, et ceux qui sont dans un salon
@@ -97,6 +102,12 @@ export class PresenceDO extends DurableObject<Env> {
   signaler_public(code: string, joueurs: number, phase: string, ferme = false, maintenant = Date.now()) {
     if (ferme) this.publics.delete(code);
     else this.publics.set(code, { joueurs, phase, maj: maintenant });
+    this.enregistrer_publics();
+  }
+
+  // Salons publics : enregistrés à chaque changement (l'objet peut être déchargé de la mémoire à tout moment)
+  private enregistrer_publics() {
+    this.ctx.storage.put("publics", [...this.publics.entries()]).catch(() => {});
   }
 
   // Salon public où envoyer un nouveau joueur : d'abord une salle d'attente qui a déjà du monde (la partie va
@@ -110,6 +121,7 @@ export class PresenceDO extends DurableObject<Env> {
     const choix = libres[0];
     if (!choix) return null;
     choix[1].joueurs++;
+    this.enregistrer_publics();
     return choix[0];
   }
 
