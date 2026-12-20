@@ -289,7 +289,13 @@ body::before {
    ils font partie de l'identité du site. */
 .fond-pixels {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* "lvh" : la hauteur de l'écran quand la barre d'adresse du téléphone est cachée. Elle ne change pas pendant
+     qu'on fait défiler (avec "vh" ou bottom: 0, la barre qui apparaît et disparaît faisait sauter le fond) */
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
@@ -314,7 +320,7 @@ body::before {
   0%   { transform: translate3d(0, 20px, 0); opacity: 0; }
   12%  { opacity: var(--opacite); }
   80%  { opacity: var(--opacite); }
-  100% { transform: translate3d(var(--derive), calc(-100vh - 80px), 0); opacity: 0; }
+  100% { transform: translate3d(var(--derive), calc(-100lvh - 80px), 0); opacity: 0; }
 }
 
 /* Aperçu de l'image pixelisée */
@@ -2872,4 +2878,60 @@ html.changement-theme .theme-icones .theme-item {
 @keyframes invite-musique {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
+}
+
+/* ---------- Pied de page dans la DA ----------
+   Le logo en pastille 3D, "Qulture" écrit comme le logo de l'en-tête, et les liens en petites pastilles
+   crème en 3D (orange au survol, enfoncées au clic). */
+.pied-contenu { font-size: 0.9rem; }
+.pied-logo { filter: none; }
+.pied-copyright { font-weight: 700; color: var(--q-texte); }
+.pied-nom {
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: var(--q-orange);
+  -webkit-text-stroke: 2.5px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
+  letter-spacing: 0.01em;
+}
+.pastille-pied {
+  --q-relief: 3px;
+  --q-decalage: var(--q-relief);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.75rem;
+  border: 2px solid var(--q-encre);
+  border-radius: 999px;
+  background-color: var(--q-pastille);
+  color: var(--q-texte) !important;
+  font-weight: 800;
+  text-decoration: none !important;
+  box-shadow: calc(var(--q-decalage) / 2) calc(var(--q-decalage) / 2) 0 0 var(--q-encre), var(--q-decalage) var(--q-decalage) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+.pastille-pied svg { width: 15px; height: 15px; }
+.pastille-pied[aria-current="page"] { background-color: var(--q-orange); color: #000 !important; --q-decalage: 0px; }
+@media (hover: hover) {
+  .pastille-pied:hover { --q-decalage: calc(var(--q-relief) / 2); background-color: var(--q-orange); color: #000 !important; }
+}
+.pastille-pied:active { --q-decalage: 0px; }
+.pastille-pied:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+@media (max-width: 575.98px) {
+  .pied-contenu { justify-content: center !important; }
+  .pied-liens { justify-content: center; }
+}
+/* Version du site, à côté de GitHub : une étiquette orange (pas un lien : pas de relief ni de survol) */
+.version-site {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border: 2px dashed var(--q-encre);
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  font-weight: 800;
+  cursor: default;
 }
