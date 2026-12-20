@@ -2935,3 +2935,10 @@ html.changement-theme .theme-icones .theme-item {
   font-weight: 800;
   cursor: default;
 }
+/* Pied de page plus fin : pastilles et textes plus petits */
+.pied-contenu { font-size: 0.8rem; row-gap: 0.5rem !important; }
+.pied-nom { font-size: 0.95rem; -webkit-text-stroke: 2px var(--q-encre); }
+.pastille-pied, .version-site { padding: 0.08rem 0.6rem; border-width: 1.5px; }
+.pastille-pied { --q-relief: 2.5px; }
+.pastille-pied svg { width: 13px; height: 13px; }
+.pied-liens { gap: 0.4rem !important; }
