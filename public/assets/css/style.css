@@ -265,7 +265,9 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(circle at 80% 20%, rgba(234, 137, 9, 0.15), transparent 55%);
+  /* Dégradé entre les deux beiges du site : le beige clair des pages en haut à gauche, le sable de
+     l'en-tête et du pied en bas à droite (en sombre : du noir au brun du sable) */
+  background: linear-gradient(155deg, var(--bs-body-bg) 0%, var(--bs-body-bg) 15%, var(--q-sable) 100%);
 }
 
 /* ---------- Fond animé de l'accueil ----------
