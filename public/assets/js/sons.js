@@ -376,6 +376,9 @@ const QultureSons = (function () {
     if (nouvelOnglet || href.startsWith("#") || href.startsWith("javascript:")) return;
 
     e.preventDefault();
+    // Page simple du site pendant que la musique joue : elle s'ouvre sans recharger (navigation.js), la
+    // musique continue
+    if (!lien.classList.contains("lien-langue") && typeof QultureNavigation !== "undefined" && QultureNavigation.suivre(lien.href)) return;
     setTimeout(function () {
       window.location.href = lien.href;
     }, DUREE_CLIC);
@@ -455,5 +458,10 @@ const QultureSons = (function () {
     });
   }
 
-  return { jouer: jouer, musique: musique, ambiance: ambiance };
+  // La playlist du site est-elle en train de jouer ? (navigation.js : changer de page sans la couper)
+  function ambianceDuSite() {
+    return modeAmbiance === "site" && sonActive() && voix.some(function (v) { return v.sortie === null && !v.audio.paused; });
+  }
+
+  return { jouer: jouer, musique: musique, ambiance: ambiance, ambianceDuSite: ambianceDuSite };
 })();

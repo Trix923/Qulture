@@ -25,6 +25,7 @@
 
     function passage() {
       clearTimeout(minuteur);
+      if (!bouton.isConnected) return;   // page quittée sans recharger (navigation.js)
       enCours = true;
       const animation = reflet.animate([
         { transform: "translateX(-150%) skewX(-20deg)" },

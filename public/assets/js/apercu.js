@@ -29,6 +29,7 @@ if (canvas) {
   }
 
   function suivante() {
+    if (!canvas.isConnected) return;   // on a changé de page sans recharger (navigation.js) : on s'arrête
     dessiner(etapes[etape]);
 
     if (etape < etapes.length - 1) {

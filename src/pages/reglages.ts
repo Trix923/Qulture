@@ -6,6 +6,7 @@ import type { Traduire } from "../i18n";
 import { CHOIX_DUREES, CHOIX_MANCHES, CHOIX_VIES, NB_MANCHES, T_TOTAL, VIES } from "../salon/regles";
 import { NIVEAUX, SORTES_FILM } from "../tirage";
 import type { Categorie } from "../types";
+import { par_popularite } from "../popularite";
 import { esc } from "./layout";
 
 // Pour trier sans tenir compte des accents ni des majuscules ("Téléfilm" avant "Thriller")
@@ -127,10 +128,9 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
 
   // Une carte par catégorie, côte à côte, rangées de la plus jouée à la moins jouée (ces 30 derniers jours) ;
   // le bouton "Les plus récentes" les range de la dernière ajoutée au site à la première (assets/js/reglages.js)
-  const par_popularite = [...CATEGORIES_PRESENTES].sort((a, b) =>
-    (popularite[b] ?? 0) - (popularite[a] ?? 0) || CATEGORIES_PRESENTES.indexOf(a) - CATEGORIES_PRESENTES.indexOf(b));
+  const populaires = par_popularite(popularite);
   const rang = (type: Categorie) => ({
-    populaire: par_popularite.indexOf(type),
+    populaire: populaires.indexOf(type),
     recente: ORDRE_AJOUT.length - 1 - ORDRE_AJOUT.indexOf(type),
   });
   const carte_type = (type: Categorie, coche: boolean) => `
@@ -151,7 +151,7 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
           <button type="button" class="btn btn-sm btn-contour" data-tri="recente" aria-pressed="false">${t("mode.tri_recentes")}</button>
         </div>
       </div>
-      <div class="row g-3 mb-3 grille-categories">${par_popularite.map((c) => carte_type(c, c === CATEGORIES_PRESENTES[0])).join("")}
+      <div class="row g-3 mb-3 grille-categories">${populaires.map((c) => carte_type(c, c === CATEGORIES_PRESENTES[0])).join("")}
       </div>${CATEGORIES_PRESENTES.includes("film") ? `
       <!-- Films et séries : les deux, ou une seule des deux -->
       <div class="d-flex flex-wrap gap-2 mb-4${cache_si("film")}" data-pour="film" role="group" aria-label="${t("mode.type_film")}">${SORTES_FILM.map((s) => `

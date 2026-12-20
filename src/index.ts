@@ -13,6 +13,7 @@ import { type Variables, comptes, exiger_compte, meme_origine, session } from ".
 import { NONCE, secureHeaders } from "hono/secure-headers";
 import type { Env } from "./env";
 import { page_accueil } from "./pages/accueil";
+import { lire_popularite } from "./popularite";
 import { page_erreur } from "./pages/erreur";
 import { page_faq } from "./pages/faq";
 import { page_legal } from "./pages/legal";
@@ -63,7 +64,10 @@ app.use(exiger_compte);
 app.route("/", routes_comptes);
 
 // ---------- Pages simples ----------
-app.get("/", (c) => afficher(c, "accueil", "titre.accueil", page_accueil, ["apercu.js", "appel.js"]));
+app.get("/", async (c) => {
+  const pop = await lire_popularite(c.env);
+  return afficher(c, "accueil", "titre.accueil", (t) => page_accueil(t, pop), ["apercu.js", "appel.js"]);
+});
 app.get("/faq", (c) => afficher(c, "faq", "titre.faq", page_faq));
 // Personnes en ligne : le navigateur se signale (identifiant au hasard) et reçoit le nombre ; un joueur
 // connecté peut aussi voir la liste des pseudos

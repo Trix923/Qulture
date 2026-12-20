@@ -312,6 +312,7 @@ ${contenu}
   <script src="${v("js/sons.js")}"></script>
   <script src="${v("js/langue.js")}"></script>
   <script src="${v("js/en-ligne.js")}"></script>
+  <script src="${v("js/navigation.js")}"></script>
 ${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;

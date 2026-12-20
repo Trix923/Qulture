@@ -1,5 +1,5 @@
 // Page d'accueil.
-import { CATEGORIES_PRESENTES } from "../donnees";
+import { par_popularite } from "../popularite";
 import type { Traduire } from "../i18n";
 import type { Categorie } from "../types";
 import { v } from "./layout";
@@ -23,7 +23,7 @@ const TEXTES_CATEGORIES: Record<Categorie, string> = {
   drapeau: "accueil.drapeaux", club: "accueil.clubs", album: "accueil.albums", livre: "accueil.livres",
 };
 const carte_categorie = (titre: string, texte: string) => `
-      <div class="col-sm-6 col-lg-3">
+      <div class="col-md-4">
         <div class="card h-100 carte-accueil categorie">
           <div class="card-body">
             <h3 class="h5 card-title">${titre}</h3>
@@ -42,7 +42,8 @@ const carte_etape = (numero: number, texte: string) => `
         </div>
       </div>`;
 
-export const page_accueil = (t: Traduire) => `
+// Accueil : seulement les 3 catégories les plus jouées ces 30 derniers jours
+export const page_accueil = (t: Traduire, popularite: Record<string, number> = {}) => `
 <!-- Bandeau principal -->
 <section class="hero hero-accueil py-5">
   <div class="pixels-fond" aria-hidden="true">
@@ -82,7 +83,7 @@ export const page_accueil = (t: Traduire) => `
 <section class="pt-5">
   <div class="container">
     <h2 class="h3 fw-bold mb-4">${t("accueil.univers")}</h2>
-    <div class="row g-4">${CATEGORIES_PRESENTES.map((c) => carte_categorie(t("type." + c), t(TEXTES_CATEGORIES[c]))).join("")}
+    <div class="row g-4">${par_popularite(popularite).slice(0, 3).map((c) => carte_categorie(t("type." + c), t(TEXTES_CATEGORIES[c]))).join("")}
     </div>
   </div>
 </section>
