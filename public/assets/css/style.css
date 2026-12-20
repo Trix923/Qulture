@@ -2639,7 +2639,7 @@ html.changement-theme .theme-icones .theme-item {
   .menu-entete { display: contents !important; }
   .entete .navbar-brand     { order: 1; }
   .entete .entete-reglages  { order: 2; }
-  .entete .musique-en-cours { order: 3; margin-left: 0.75rem; flex: 0 1 auto; }
+  .entete .musique-en-cours { order: 3; margin-left: -0.1rem; flex: 0 1 auto; }   /* collé au bouton du son */
   .entete .entete-jouer     { order: 4; margin-left: auto; flex: none; }
   .entete .entete-en-ligne  { order: 5; flex: none; }
   .entete .entete-compte    { order: 6; flex: none; }
