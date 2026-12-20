@@ -3148,3 +3148,13 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 [data-bs-theme="dark"] .etat-lien.non-lie { color: #ff7a70; }
 .logo-x { color: #000; }
 [data-bs-theme="dark"] .logo-x { color: #fff; }
+
+/* Pseudos dans le salon (listes, classements) : orange en 3D, contour et tranche noirs */
+.joueur-pseudo {
+  font-weight: 900;
+  color: var(--q-orange) !important;
+  -webkit-text-stroke: 2.5px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
+  letter-spacing: 0.01em;
+}

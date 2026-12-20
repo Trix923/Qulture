@@ -435,6 +435,8 @@
     const modale_quitter = $("modale-quitter");
     const confirmer_quitter = $("confirmer-quitter");
     let envoi_confirme = null;   // formulaire à envoyer après confirmation (déconnexion)
+    let retour_demande = false;  // la confirmation vient du bouton "retour" du navigateur
+    let depart_confirme = false; // "Quitter" cliqué : plus aucune question
     function demander_confirmation(destination, formulaire) {
         if (!modale_quitter || !window.bootstrap) return false;
         confirmer_quitter.setAttribute("href", destination || "/salon");
@@ -446,8 +448,19 @@
         modale_quitter.addEventListener("hidden.bs.modal", function () {
             confirmer_quitter.setAttribute("href", "/salon");
             envoi_confirme = null;
+            retour_demande = false;
         });
         confirmer_quitter.addEventListener("click", function (e) {
+            depart_confirme = true;
+            if (retour_demande) {
+                // Retour arrière du navigateur confirmé : on recule pour de bon (2 pas : la garde, puis le salon)
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                history.go(-2);
+                // Pas de page avant le salon (onglet ouvert directement dessus) : la liste des salons
+                setTimeout(function () { if (document.body.contains(racine)) location.href = "/salon"; }, 600);
+                return;
+            }
             if (!envoi_confirme) return;
             e.preventDefault();
             const f = envoi_confirme;
@@ -475,6 +488,32 @@
         e.stopImmediatePropagation();
         demander_confirmation("/salon", f);
     }, true);
+
+    // Rafraîchir (F5) ou fermer l'onglet : le navigateur affiche sa propre fenêtre "Quitter le site ?" (une page
+    // ne peut pas la remplacer par la sienne)
+    window.addEventListener("beforeunload", function (e) {
+        if (!etat || depart_confirme || !document.body.contains(racine)) return;
+        e.preventDefault();
+        e.returnValue = "";
+    });
+
+    // Retour / avant du navigateur : une "garde" (même adresse) est posée au-dessus du salon. Reculer revient
+    // sur le salon : on remet la garde et on ouvre la fenêtre de confirmation ; "Quitter" recule pour de bon.
+    if (history.pushState) {
+        history.replaceState({ salon: CODE }, "", location.href);
+        history.pushState({ salon: CODE, garde: true }, "", location.href);
+        window.addEventListener("popstate", function (e) {
+            if (!document.body.contains(racine)) {
+                // Salon quitté puis bouton "avant" : on revient sur un salon, la page est rechargée
+                if (e.state && e.state.salon && !document.getElementById("salon")) location.reload();
+                return;
+            }
+            if (depart_confirme || (e.state && e.state.garde)) return;
+            history.pushState({ salon: CODE, garde: true }, "", location.href);
+            if (!etat) return;
+            if (demander_confirmation("/salon")) retour_demande = true;
+        });
+    }
 
     // Copier le code du salon, ou le lien pour le rejoindre (menu du bouton à côté du code)
     racine.querySelectorAll("[data-copier]").forEach(function (choix) {
