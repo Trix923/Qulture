@@ -13,7 +13,7 @@ let rotationTheme = themeActuel() === "dark" ? 180 : 0;
 // Pendant un changement (demi-tour de l'icône + fondu des couleurs), on retient AU PLUS un clic de
 // plus, joué juste après : un double clic revient bien au thème de départ, mais cliquer vite
 // dix fois n'empile pas dix changements qui continueraient longtemps après les clics.
-const DUREE_CHANGEMENT = 420;   // ms : un peu plus que l'animation (0,4 s dans style.css)
+const DUREE_CHANGEMENT = 620;   // ms : un peu plus que le demi-tour des icônes (0,6 s dans style.css)
 let changementEnCours = false;
 let clicEnAttente = false;
 
@@ -30,6 +30,10 @@ function animerChangement() {
 function tournerIcone() {
   rotationTheme += 180;
   if (iconesTheme) iconesTheme.style.setProperty("--rotation", rotationTheme + "deg");
+  // Petit rebond de la pastille (rejoué à chaque clic : on retire la classe, puis on la remet)
+  boutonTheme.classList.remove("tourne");
+  void boutonTheme.offsetWidth;
+  boutonTheme.classList.add("tourne");
 }
 
 function themeSysteme() {

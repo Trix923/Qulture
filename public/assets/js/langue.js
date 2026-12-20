@@ -9,7 +9,7 @@
 
 (function () {
   const CLE = "qulture-defilement";
-  const DUREE_TOUR = 420;   // ms : un peu plus que la durée du demi-tour (0,4 s dans style.css)
+  const DUREE_TOUR = 620;   // ms : un peu plus que la durée du demi-tour (0,6 s dans style.css)
 
   const lien = document.querySelector(".lien-langue");
   const icones = lien ? lien.querySelector(".langue-icones") : null;
@@ -31,11 +31,12 @@
         drapeau.classList.toggle("actif");
       });
 
-      let duree = DUREE_TOUR;
-      // Sans animation : on attend quand même la fin du son du clic (sinon la nouvelle page le coupe net)
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) duree = 180;
+      // Le demi-tour se joue même quand les animations sont réduites (Windows, téléphone) : il est court,
+      // et c'est lui qui montre que la langue change
+      const duree = DUREE_TOUR;
       rotation += 180;
       if (icones) icones.style.setProperty("--rotation", rotation + "deg");
+      lien.classList.add("tourne");   // petit rebond de la pastille
 
       setTimeout(function () {
         window.location.href = lien.href;
