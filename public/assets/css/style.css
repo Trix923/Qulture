@@ -688,8 +688,8 @@ input[type=number]::-webkit-outer-spin-button {
 
 /* ---------- Son : haut-parleur + curseur de volume ----------
    Le contour noir est sur .controle-son (le bloc entier) : au repos c'est un rond de la taille d'une
-   icône, comme les pastilles langue et thème ; au survol, le rond s'allonge vers la gauche et le
-   curseur de volume apparaît DEDANS. L'icône est cerclée d'orange quand le son est activé, grisée
+   icône, comme les pastilles langue et thème ; au survol, le rond s'allonge vers la droite (l'icône
+   reste en place) et le curseur de volume apparaît DEDANS. L'icône est cerclée d'orange quand le son est activé, grisée
    et barrée quand il est coupé. */
 
 .bouton-son {
@@ -830,8 +830,8 @@ html[lang=en] .langue-icones {
 .controle-son:has(.volume-son:active) .volume-son {
   width: 6rem;
   opacity: 1;
-  margin-left: 0.75rem;
-  margin-right: 0.3rem;
+  margin-left: 0.3rem;
+  margin-right: 0.75rem;
 }
 /* Téléphones et tablettes (pas de survol) : curseur toujours visible dans la pastille */
 @media (hover: none) {
@@ -2356,4 +2356,9 @@ button.en-ligne:focus-visible {
 .controle-son:hover,
 .controle-son:has(:focus-visible) {
   background-color: var(--q-pastille);
+}
+/* ...et il ne s'enfonce pas au survol : l'icône reste exactement à sa place quand le curseur s'ouvre */
+.controle-son:hover,
+.controle-son:has(:focus-visible) {
+  --q-decalage: var(--q-relief);
 }

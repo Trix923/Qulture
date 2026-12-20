@@ -134,11 +134,9 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </span>
           </button>
 
-          <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son,
-               le curseur de volume apparaît au survol (ou au clavier, quand le bouton a le focus) -->
+          <!-- Son (géré par assets/js/sons.js) : le bouton coupe / remet le son ; le curseur de volume
+               s'ouvre à sa droite au survol (ou au clavier, quand le bouton a le focus), l'icône ne bouge pas -->
           <div class="controle-son">
-            <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
-                   aria-label="${t("son.volume")}">
             <button id="bouton-son" class="bouton-son" type="button" aria-label="${t("js.son.couper")}" title="${t("js.son.couper")}" aria-pressed="false">
               <span class="son-item">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -148,6 +146,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
                 </svg>
               </span>
             </button>
+            <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
+                   aria-label="${t("son.volume")}">
           </div>
 
       </div>
