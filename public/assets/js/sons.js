@@ -229,7 +229,7 @@ const QultureSons = (function () {
     return v;
   }
   function lancer(v) {
-    v.audio.play().then(function () { bloque = false; }).catch(function () { bloque = true; });
+    v.audio.play().then(function () { bloque = false; marquerBloque(false); }).catch(function () { bloque = true; marquerBloque(true); });
   }
   function sortirVoix(v, duree) {
     if (v.sortie !== null) return;
@@ -305,7 +305,16 @@ const QultureSons = (function () {
     bloque = false;
     majAmbiance();
   }
-  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+  // Musique bloquée : la pastille l'indique ("Clique pour la musique") jusqu'au premier geste
+  function marquerBloque(oui) {
+    affichages.forEach(function (a) {
+      a.classList.toggle("musique-bloquee", oui);
+      if (oui) a.dataset.invite = T("son.cliquer");
+    });
+  }
+
+  // (tous les gestes qui comptent pour les navigateurs : appui, relâché, clic, touche du clavier)
+  ["pointerdown", "pointerup", "click", "keydown", "touchend"].forEach(function (ev) {
     document.addEventListener(ev, premierGeste, { capture: true, passive: true });
   });
 

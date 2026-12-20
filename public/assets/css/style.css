@@ -2858,3 +2858,18 @@ html.changement-theme .theme-icones .theme-item {
   overflow: visible;
   filter: drop-shadow(1px 1px 0 var(--q-encre)) drop-shadow(0.6px 0.6px 0 var(--q-encre));
 }
+/* Musique bloquée par le navigateur (aucun clic encore sur la page) : à la place du titre, une invitation
+   à cliquer, qui pulse doucement ; elle disparaît dès que la musique démarre */
+.musique-en-cours.musique-bloquee .morceau-texte { display: none; }
+.musique-en-cours.musique-bloquee::after {
+  content: attr(data-invite);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: invite-musique 1.6s ease-in-out infinite;
+}
+@keyframes invite-musique {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
