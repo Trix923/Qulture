@@ -417,5 +417,6 @@
   "nav.menu": "Menu",
   "profil.chargement": "Loading…",
   "js.badge.pionnier": "Pioneer: played during the beta",
-  "nav.fermer": "Close"
+  "nav.fermer": "Close",
+  "accueil.et_plus": "And {n} more categories, and much more"
 }

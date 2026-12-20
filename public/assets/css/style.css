@@ -1037,12 +1037,12 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
    Le Q est une image : son contour est fait d'ombres dans les 4 directions, puis la tranche en biais
    (chaque ombre s'ajoute à la précédente : 4 ombres de 1 px = une tranche de 4 px). */
 .navbar-brand .logo {
+  /* contour fin et ombre légère : le "Q" a le même relief que le texte "ulture" */
   filter:
-    drop-shadow(1.5px 0 0 var(--q-encre))
-    drop-shadow(-1.5px 0 0 var(--q-encre))
-    drop-shadow(0 1.5px 0 var(--q-encre))
-    drop-shadow(0 -1.5px 0 var(--q-encre))
-    drop-shadow(1px 1px 0 var(--q-encre))
+    drop-shadow(1px 0 0 var(--q-encre))
+    drop-shadow(-1px 0 0 var(--q-encre))
+    drop-shadow(0 1px 0 var(--q-encre))
+    drop-shadow(0 -1px 0 var(--q-encre))
     drop-shadow(1px 1px 0 var(--q-encre));
 }
 /* "ulture" : contour noir et même tranche de 2 px que le Q */
@@ -2841,4 +2841,19 @@ html.changement-theme .theme-icones .theme-item {
 }
 @media (prefers-reduced-motion: reduce) {
   .carte-accueil, .carte-accueil .etape { transition: none; }
+}
+/* Accueil : "Et 4 autres catégories..." sous les 3 vignettes (bouton sable en 3D, vers les salons) */
+.et-plus { text-align: center; }
+.et-plus-lien {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 1.4rem;
+  font-weight: 800;
+}
+.et-plus-noms {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.8;
 }
