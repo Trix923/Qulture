@@ -40,7 +40,10 @@ routes_amis.use("/*", async (c, next) => {
   c.header("Cache-Control", "no-store");
 });
 
-routes_amis.get("/", (c) => afficher(c, "amis", "titre.amis", (t) => page_amis(t), ["amis.js"]));
+routes_amis.get("/", (c) => {
+  const avec = Number(c.req.query("avec"));
+  return afficher(c, "amis", "titre.amis", (t) => page_amis(t, entier(avec)), ["amis.js"]);
+});
 
 routes_amis.get("/liste", async (c) => {
   const liste = await comptes(c.env).amis(moi(c));

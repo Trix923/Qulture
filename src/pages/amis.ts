@@ -5,8 +5,9 @@ import type { Traduire } from "../i18n";
 import { MESSAGE_AMI_MAX } from "../comptes/amis";
 import { PSEUDO_MAX } from "../comptes/logique";
 
-export function page_amis(t: Traduire): string {
-  return `<div class="container py-4 page-amis" id="page-amis">
+// avec : ami dont la discussion s'ouvre tout de suite (/amis?avec=ID, lien "Discuter" d'un profil)
+export function page_amis(t: Traduire, avec: number | null = null): string {
+  return `<div class="container py-4 page-amis" id="page-amis"${avec ? ` data-avec="${avec}"` : ""}>
   <div class="row g-4">
     <div class="col-md-5 colonne-amis">
       <h2 class="h4 fw-bold mb-3">${t("js.amis.ajouter")}</h2>

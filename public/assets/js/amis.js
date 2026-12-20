@@ -307,7 +307,7 @@
 
     charger().then(function () {
         // Ouverte depuis une invitation ou la pastille d'un ami : sa discussion directement (/amis?avec=ID)
-        const avec = Number(new URLSearchParams(location.search).get("avec") || racine.dataset.avec);
+        const avec = Number(racine.dataset.avec);
         const a = amis.find(function (x) { return x.id === avec; });
         if (a) ouvrir(a);
     });
