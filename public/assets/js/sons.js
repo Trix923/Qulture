@@ -224,7 +224,7 @@ const QultureSons = (function () {
     audio.volume = 0;
     voix.push(v);
     if (sonActive()) lancer(v);
-    afficherMorceau(morceau);
+    afficherMorceau(sonActive() ? morceau : null);   // son coupé : la musique est en pause, pas de titre
     demarrerTic();
     return v;
   }
@@ -276,6 +276,7 @@ const QultureSons = (function () {
   }
 
   // Son coupé : l'ambiance se met en pause ; remis : elle reprend (avec une petite montée)
+  // (le morceau reprend là où il s'était arrêté ; son titre disparaît pendant la pause)
   function majAmbiance() {
     const actif = sonActive();
     voix.forEach(function (v) {
@@ -283,6 +284,8 @@ const QultureSons = (function () {
       else if (v.audio.paused && v.sortie === null) { v.entree = maintenantS(); v.duree_entree = FONDU_ENTREE; lancer(v); }
     });
     if (actif) demarrerTic();
+    const enCours = voix.filter(function (v) { return v.sortie === null; }).pop();
+    afficherMorceau(actif && enCours && modeAmbiance ? enCours.morceau : null);
   }
 
   // Titre et auteur du morceau, à côté du bouton du son
