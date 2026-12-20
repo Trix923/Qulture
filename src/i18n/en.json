@@ -163,7 +163,7 @@
   "faq.q7": "Do I need an account?",
   "faq.r7": "Yes, to play: it's free, with an email and a password, or in one click with Google, Discord or Twitch. Your stats are saved on your account: you get them on all your devices, in your profile (the button with your nickname, top right).",
   "faq.q8": "I forgot my password, what can I do?",
-  "faq.r8": "The site doesn't send emails yet, so it can't be reset. If you linked Google, Discord or Twitch to your account (My account page), log in with it. Otherwise, you'll need to create a new account.",
+  "faq.r8": "On the log-in page, click “Forgot your password?”: you'll get an email with a link (valid for 1 hour) to choose a new one. Check your spam folder too. You can also log in with Google, Discord or Twitch if you linked them to your account.",
   "faq.q9": "Does the site work on a phone?",
   "faq.r9": "Yes. The site adapts to phones and tablets: on small screens, the menu is tucked behind the ☰ button.",
   "faq.q10": "How do I switch to the light or dark theme?",
@@ -422,5 +422,17 @@
   "js.son.cliquer": "Click the page to start the music",
   "pied.liens": "Footer links",
   "pied.version": "Beta version",
-  "pied.version_aide": "Qulture is still in beta: thanks for your feedback!"
+  "pied.version_aide": "Qulture is still in beta: thanks for your feedback!",
+  "titre.mdp_oublie": "Forgot password",
+  "compte.mdp_oublie_lien": "Forgot your password?",
+  "compte.mdp_oublie_titre": "Forgot your password",
+  "compte.mdp_oublie_texte": "Enter your account's email address: you'll get a link to choose a new password.",
+  "compte.mdp_oublie_envoyer": "Send me the link",
+  "compte.mdp_oublie_renvoyer": "Send a new link",
+  "compte.mdp_oublie_envoye": "If an account exists with this address, an email is on its way with a link valid for 1 hour. Check your spam folder too.",
+  "compte.retour_connexion": "Back to log in",
+  "compte.nouveau_mdp_titre": "New password",
+  "compte.ok.mdp_reinitialise": "New password saved: you're logged in. Your other devices have been logged out.",
+  "compte.erreur.lien_invalide": "This link is no longer valid (already used, or older than one hour). Ask for a new one.",
+  "compte.erreur.email_indisponible": "Sending emails isn't available yet. If you linked Google, Discord or Twitch, log in with it."
 }

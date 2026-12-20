@@ -12,5 +12,8 @@ export interface Env {
   DISCORD_CLIENT_SECRET?: string;
   TWITCH_CLIENT_ID?: string;
   TWITCH_CLIENT_SECRET?: string;
+  // E-mails (mot de passe oublié) envoyés par Brevo : clé de l'API et adresse d'envoi validée chez Brevo
+  BREVO_CLE?: string;
+  BREVO_EXPEDITEUR?: string;
 }
 

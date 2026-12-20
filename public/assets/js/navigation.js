@@ -7,7 +7,7 @@
 // En cas de souci (erreur, autre langue, page d'un salon), on retombe sur un chargement normal.
 
 const QultureNavigation = (function () {
-  const DOUCES = /^\/(?:faq|legal|credits|profil|compte|salon|connexion|inscription)?\/?$/;
+  const DOUCES = /^\/(?:faq|legal|credits|profil|compte|salon|connexion|inscription|mdp-oublie)?\/?$/;
   // Scripts présents sur toutes les pages (déjà chargés) : les autres sont propres à une page
   const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js"];
   const nonce = (document.querySelector("script[nonce]") || {}).nonce || "";

@@ -267,7 +267,8 @@ body::before {
   pointer-events: none;
   /* Dégradé entre les deux beiges du site : le beige clair des pages en haut à gauche, le sable de
      l'en-tête et du pied en bas à droite (en sombre : du noir au brun du sable) */
-  background: linear-gradient(170deg, var(--bs-body-bg) 0%, color-mix(in srgb, var(--bs-body-bg) 55%, var(--q-sable)) 55%, var(--q-sable) 100%);
+  /* Symétrique : du beige clair en haut au sable en bas, tout droit */
+  background: linear-gradient(180deg, var(--bs-body-bg) 0%, color-mix(in srgb, var(--bs-body-bg) 55%, var(--q-sable)) 55%, var(--q-sable) 100%);
 }
 
 /* ---------- Fond animé de l'accueil ----------
@@ -2984,32 +2985,33 @@ html.changement-theme .theme-icones .theme-item {
 .pied-marque:active { --q-decalage: 0px; }
 .pied-marque:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
 
-/* Fond : par-dessus le dégradé de base (body::before), de grandes taches de lumière douces qui dérivent
-   lentement — crème en haut, sable et une pointe d'orange en bas. Une seule couche, animée en "transform"
-   (léger), derrière les pixels. */
+/* Fond : par-dessus le dégradé de base (body::before), des taches de lumière douces, placées en MIROIR
+   (gauche = droite) : crème en haut, une touche d'orange au milieu, sable en bas. Elles "respirent" lentement
+   (grossissent puis rapetissent, en restant centrées), donc le fond reste symétrique. Animé en "transform". */
 .fond-pixels::before {
   content: "";
   position: absolute;
-  inset: -25%;
+  inset: -15%;
   background:
-    radial-gradient(38% 32% at 22% 18%, color-mix(in srgb, var(--q-creme) 85%, transparent), transparent 70%),
-    radial-gradient(34% 30% at 78% 30%, color-mix(in srgb, var(--q-orange) 10%, transparent), transparent 70%),
-    radial-gradient(40% 34% at 30% 82%, color-mix(in srgb, var(--q-sable) 90%, transparent), transparent 70%),
-    radial-gradient(32% 28% at 82% 78%, color-mix(in srgb, var(--q-orange) 13%, transparent), transparent 70%);
-  animation: fond-derive 48s ease-in-out infinite alternate;
+    radial-gradient(34% 30% at 24% 16%, color-mix(in srgb, var(--q-creme) 85%, transparent), transparent 70%),
+    radial-gradient(34% 30% at 76% 16%, color-mix(in srgb, var(--q-creme) 85%, transparent), transparent 70%),
+    radial-gradient(30% 26% at 18% 55%, color-mix(in srgb, var(--q-orange) 10%, transparent), transparent 70%),
+    radial-gradient(30% 26% at 82% 55%, color-mix(in srgb, var(--q-orange) 10%, transparent), transparent 70%),
+    radial-gradient(60% 30% at 50% 92%, color-mix(in srgb, var(--q-orange) 9%, transparent), transparent 70%);
+  animation: fond-respire 24s ease-in-out infinite alternate;
   will-change: transform;
 }
 [data-bs-theme=dark] .fond-pixels::before {
   background:
-    radial-gradient(38% 32% at 22% 18%, color-mix(in srgb, var(--q-sable) 70%, transparent), transparent 70%),
-    radial-gradient(34% 30% at 78% 30%, color-mix(in srgb, var(--q-orange) 9%, transparent), transparent 70%),
-    radial-gradient(40% 34% at 30% 82%, color-mix(in srgb, var(--q-sable) 80%, transparent), transparent 70%),
-    radial-gradient(32% 28% at 82% 78%, color-mix(in srgb, var(--q-orange) 12%, transparent), transparent 70%);
+    radial-gradient(34% 30% at 24% 16%, color-mix(in srgb, var(--q-sable) 70%, transparent), transparent 70%),
+    radial-gradient(34% 30% at 76% 16%, color-mix(in srgb, var(--q-sable) 70%, transparent), transparent 70%),
+    radial-gradient(30% 26% at 18% 55%, color-mix(in srgb, var(--q-orange) 9%, transparent), transparent 70%),
+    radial-gradient(30% 26% at 82% 55%, color-mix(in srgb, var(--q-orange) 9%, transparent), transparent 70%),
+    radial-gradient(60% 30% at 50% 92%, color-mix(in srgb, var(--q-orange) 10%, transparent), transparent 70%);
 }
-@keyframes fond-derive {
-  0%   { transform: translate3d(-5%, -3%, 0) rotate(0deg) scale(1); }
-  50%  { transform: translate3d(4%, 2%, 0) rotate(6deg) scale(1.06); }
-  100% { transform: translate3d(-2%, 5%, 0) rotate(-4deg) scale(1.02); }
+@keyframes fond-respire {
+  0%   { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(1.1); opacity: 1; }
 }
 /* Fenêtre par-dessus la page : jamais de défilement horizontal (les rangées Bootstrap à grandes gouttières
    dépassaient de quelques pixels), et une vraie marge autour du contenu */

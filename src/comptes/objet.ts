@@ -15,6 +15,9 @@ export class ComptesDO extends DurableObject<Env> {
     // Les images sont passées à SQLite en ArrayBuffer (BLOB)
     const brut = (v: Valeur) => (v instanceof Uint8Array ? v.slice().buffer : v);
     this.c = new Comptes((requete, ...valeurs) => sql.exec(requete, ...valeurs.map(brut)).toArray() as Record<string, unknown>[]);
+    // Arrivée des e-mails (dès que Brevo est configuré) : tout le monde est déconnecté une fois, pour recevoir
+    // l'e-mail de bienvenue à la reconnexion
+    if (env.BREVO_CLE && env.BREVO_EXPEDITEUR) this.c.deconnecter_tout_le_monde_une_fois("deconnexion-emails-2026-12");
   }
 
   inscrire(email: string, pseudo: string, mdp: string) { return this.c.inscrire(email, pseudo, mdp); }
@@ -38,6 +41,10 @@ export class ComptesDO extends DurableObject<Env> {
   }
   changer_email(compte: number, mdp: string, email: string) { return this.c.changer_email(compte, mdp, email); }
   inscription(compte: number) { return this.c.inscription(compte); }
+  bienvenue_a_envoyer(compte: number) { return this.c.bienvenue_a_envoyer(compte); }
+  demander_reinitialisation(email: string) { return this.c.demander_reinitialisation(email); }
+  lien_valable(jeton: string) { return this.c.lien_valable(jeton); }
+  reinitialiser(jeton: string, mdp: string) { return this.c.reinitialiser(jeton, mdp); }
   popularite(depuis: number) { return this.c.popularite(depuis); }
   supprimer(compte: number) { this.c.supprimer(compte); }
   ouvrir_session(compte: number) { return this.c.ouvrir_session(compte); }

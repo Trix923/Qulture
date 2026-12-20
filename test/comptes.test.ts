@@ -1,7 +1,7 @@
 // Comptes (src/comptes/logique.ts), avec une base SQLite de Node à la place de celle du Durable Object.
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Comptes, FIN_BETA, PHOTO_MAX, pionnier, type_image } from "../src/comptes/logique";
+import { Comptes, DUREE_REINITIALISATION, FIN_BETA, PHOTO_MAX, pionnier, type_image } from "../src/comptes/logique";
 import { photo_sure } from "../src/comptes/oauth";
 
 let comptes: Comptes;
@@ -118,6 +118,53 @@ describe("adresse e-mail, inscription, popularité", () => {
     comptes.enregistrer_manche(a.joueur.id, "film", true, 3, 900, false, 6_000);
     comptes.enregistrer_manche(a.joueur.id, "club", true, 3, 900, false, 100);   // trop ancienne
     expect(comptes.popularite(1_000)).toEqual({ jeu: 2, film: 1 });
+  });
+});
+
+describe("e-mails : bienvenue, déconnexion de tout le monde", () => {
+  it("bienvenue une seule fois ; tout le monde déconnecté une seule fois", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!a.ok) throw new Error();
+    expect(comptes.bienvenue_a_envoyer(a.joueur.id)).toEqual({ email: "a@b.fr", pseudo: "Léa" });
+    expect(comptes.bienvenue_a_envoyer(a.joueur.id)).toBeNull();
+    const t = comptes.inscrire_identite("twitch", "t3", "Zed");   // sans adresse : pas d'e-mail
+    if (!t.ok) throw new Error();
+    expect(comptes.bienvenue_a_envoyer(t.joueur.id)).toBeNull();
+    const s1 = await comptes.ouvrir_session(a.joueur.id);
+    comptes.deconnecter_tout_le_monde_une_fois("test");
+    expect(await comptes.session(s1)).toBeNull();
+    const s2 = await comptes.ouvrir_session(a.joueur.id);
+    comptes.deconnecter_tout_le_monde_une_fois("test");   // déjà fait : rien
+    expect(await comptes.session(s2)).toMatchObject({ pseudo: "Léa" });
+  });
+});
+
+describe("mot de passe oublié", () => {
+  it("un lien par e-mail, valable 1 heure, utilisable une seule fois", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!a.ok) throw new Error();
+    const jeton_session = await comptes.ouvrir_session(a.joueur.id);
+    expect(await comptes.demander_reinitialisation("inconnu@b.fr")).toBeNull();
+    const d = await comptes.demander_reinitialisation(" A@B.fr ", 1_000);
+    expect(d).toMatchObject({ pseudo: "Léa" });
+    const jeton = d!.jeton;
+    expect(await comptes.lien_valable(jeton, 2_000)).toBe(true);
+    expect(await comptes.lien_valable(jeton, 1_000 + DUREE_REINITIALISATION + 1)).toBe(false);   // trop tard
+    expect(await comptes.reinitialiser(jeton, "court", 2_000)).toEqual({ ok: false, erreur: "mdp_court" });
+    expect(await comptes.reinitialiser("0".repeat(64), "nouveaumdp", 2_000)).toEqual({ ok: false, erreur: "lien_invalide" });
+    expect(await comptes.reinitialiser(jeton, "nouveaumdp", 2_000)).toMatchObject({ ok: true, joueur: { pseudo: "Léa" } });
+    expect(await comptes.reinitialiser(jeton, "autremdp1", 3_000)).toEqual({ ok: false, erreur: "lien_invalide" });   // déjà servi
+    expect((await comptes.connecter("a@b.fr", "nouveaumdp")).ok).toBe(true);
+    expect(await comptes.session(jeton_session)).toBeNull();   // les autres sessions sont fermées
+    // Une nouvelle demande remplace l'ancienne
+    const d1 = await comptes.demander_reinitialisation("a@b.fr", 10_000);
+    const d2 = await comptes.demander_reinitialisation("a@b.fr", 11_000);
+    expect(await comptes.lien_valable(d1!.jeton, 12_000)).toBe(false);
+    expect(await comptes.lien_valable(d2!.jeton, 12_000)).toBe(true);
+    // Compte sans mot de passe (Google, Discord, Twitch) : pas de lien
+    const t = comptes.inscrire_identite("twitch", "t2", "Zed");
+    if (!t.ok) throw new Error();
+    expect(await comptes.demander_reinitialisation("z@z.fr")).toBeNull();
   });
 });
 

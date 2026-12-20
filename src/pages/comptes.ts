@@ -69,10 +69,37 @@ export const page_connexion = (t: Traduire, { erreur, email, retour, fournisseur
           <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
           <input type="email" class="form-control form-control-lg mb-3" id="email" name="email" value="${esc(email)}" autocomplete="email" required>
           <label class="form-label fw-bold" for="mdp">${t("compte.mdp")}</label>
-          <input type="password" class="form-control form-control-lg mb-4" id="mdp" name="mdp" autocomplete="current-password" required>
+          <input type="password" class="form-control form-control-lg mb-2" id="mdp" name="mdp" autocomplete="current-password" required>
+          <p class="text-end small mb-4"><a href="/mdp-oublie">${t("compte.mdp_oublie_lien")}</a></p>
           <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.se_connecter")}</button>
         </form>
         <p class="text-center mt-4 mb-0">${t("compte.pas_de_compte")} <a href="/inscription?retour=${encodeURIComponent(retour)}">${t("compte.creer_compte")}</a></p>`);
+
+// Mot de passe oublié : on donne son adresse, un lien est envoyé par e-mail
+export const page_mdp_oublie = (t: Traduire, { email, envoye, erreur }: { email: string; envoye: boolean; erreur: string | null }) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.mdp_oublie_titre")}</h1>
+        <p class="text-body-secondary mb-4">${t("compte.mdp_oublie_texte")}</p>
+        ${alerte(t, erreur)}
+        ${envoye ? `<div class="alert alert-success" role="status">${t("compte.mdp_oublie_envoye")}</div>` : ""}
+        ${erreur === "email_indisponible" ? "" : `
+        <form method="post" action="/mdp-oublie">
+          <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
+          <input type="email" class="form-control form-control-lg mb-4" id="email" name="email" value="${esc(email)}" autocomplete="email" required>
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t(envoye ? "compte.mdp_oublie_renvoyer" : "compte.mdp_oublie_envoyer")}</button>
+        </form>`}
+        <p class="text-center mt-4 mb-0"><a href="/connexion">${t("compte.retour_connexion")}</a></p>`);
+
+// Lien reçu par e-mail : choisir le nouveau mot de passe
+export const page_nouveau_mdp = (t: Traduire, { jeton, erreur }: { jeton: string; erreur: string | null }) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.nouveau_mdp_titre")}</h1>
+        ${alerte(t, erreur)}
+        ${erreur === "lien_invalide" ? `<p class="mb-0"><a class="btn btn-primary" href="/mdp-oublie">${t("compte.mdp_oublie_renvoyer")}</a></p>` : `
+        <form method="post" action="/mdp-oublie/${esc(jeton)}">
+          <label class="form-label fw-bold mt-3" for="mdp">${t("compte.nouveau_mdp")}</label>
+          <input type="password" class="form-control form-control-lg" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
+          <p class="form-text mb-4">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.enregistrer")}</button>
+        </form>`}`);
 
 export const page_inscription = (t: Traduire, { erreur, email, retour, fournisseurs, pseudo }: InfosConnexion & { pseudo: string }) => cadre_carte(`
         <h1 class="h3 fw-bold mb-1">${t("compte.inscription_titre")}</h1>
@@ -183,7 +210,8 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
             <input type="email" class="form-control mb-3" id="email" name="email" autocomplete="email" required>`}
             ${i.a_mdp ? `
             <label class="form-label fw-bold" for="ancien">${t("compte.ancien_mdp")}</label>
-            <input type="password" class="form-control mb-3" id="ancien" name="ancien" autocomplete="current-password" required>` : ""}
+            <input type="password" class="form-control mb-1" id="ancien" name="ancien" autocomplete="current-password" required>
+            <p class="text-end small mb-3"><a href="/mdp-oublie?email=${encodeURIComponent(i.email ?? "")}">${t("compte.mdp_oublie_lien")}</a></p>` : ""}
             <label class="form-label fw-bold" for="mdp">${t("compte.nouveau_mdp")}</label>
             <input type="password" class="form-control" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
             <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>

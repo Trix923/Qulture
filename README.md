@@ -103,6 +103,14 @@ Optional, for "Continue with Google / Discord / Twitch" (a service without keys 
 
 To test them locally, put the same keys in `.dev.vars`.
 
+Optional, for emails — welcome, "Forgot your password?", and a notice when the email address, password or
+username changes or the account is deleted (sent with [Brevo](https://www.brevo.com), free plan: 300 emails a day).
+The first deploy with these keys logs everyone out once, so that existing players get the welcome email when they
+log back in:
+`BREVO_CLE` (Brevo > SMTP & API > API Keys > Generate a new API key) and `BREVO_EXPEDITEUR` (the sender
+address, validated in Brevo > Senders, Domains & Dedicated IPs > Senders). Without them, the page explains that
+emails aren't available yet.
+
 The site is then at `https://qulture.<your-subdomain>.workers.dev`.
 
 To deploy by hand instead: `npx wrangler login`, then `npm run deploy`, and once `npx wrangler secret put SECRET`.

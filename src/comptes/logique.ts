@@ -83,12 +83,20 @@ const SCHEMA = [
      type TEXT NOT NULL,
      image BLOB NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS photos_compte ON photos (compte)`,
+  // Mot de passe oublié : liens envoyés par e-mail (seule l'empreinte du jeton est gardée), valables 1 heure
+  // Opérations faites une seule fois sur la base (ex. : déconnecter tout le monde)
+  `CREATE TABLE IF NOT EXISTS operations (nom TEXT PRIMARY KEY, quand INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS reinitialisations (
+     empreinte TEXT PRIMARY KEY,
+     compte INTEGER NOT NULL,
+     expire INTEGER NOT NULL)`,
 ];
 
 // Colonnes ajoutées après la création des premières tables (ajoutées aux bases existantes au démarrage)
 const COLONNES: [string, string, string][] = [
   ["comptes", "photo", "TEXT"],              // clé de la photo de profil
   ["identites", "photo_url", "TEXT"],        // photo du compte Google / Discord / Twitch (dernière connexion)
+  ["comptes", "bienvenue", "INTEGER"],       // 1 : l'e-mail de bienvenue est parti
 ];
 
 // ---------- Outils ----------
@@ -122,7 +130,8 @@ async function verifier_mdp(mdp: string, stocke: string): Promise<boolean> {
 let leurre: Promise<string> | null = null;
 
 // Pionniers : les comptes créés pendant la bêta du site (avant cette date) ont un badge sur leur profil
-export const FIN_BETA = Date.UTC(2027, 0, 1);   // 1er janvier 2027, 00 h UTC
+export const FIN_BETA = Date.UTC(2027, 0, 1);
+export const DUREE_REINITIALISATION = 3600_000;   // un lien "mot de passe oublié" vaut 1 heure   // 1er janvier 2027, 00 h UTC
 export const pionnier = (cree: number) => cree < FIN_BETA;
 
 // Pseudo : 3 à 20 lettres, chiffres, espaces, - _ . ; unique sans tenir compte des majuscules ni des accents
@@ -158,6 +167,28 @@ export class Comptes {
         // colonne déjà ajoutée
       }
     }
+  }
+
+  // Une seule fois (le nom est retenu dans la base) : tout le monde est déconnecté. Appelé par objet.ts quand
+  // les e-mails sont configurés : à la reconnexion, ceux qui ont une adresse reçoivent l'e-mail de bienvenue.
+  deconnecter_tout_le_monde_une_fois(nom: string) {
+    this.une_fois(nom, () => this.sql("DELETE FROM sessions"));
+  }
+
+  private une_fois(nom: string, faire: () => void) {
+    if (this.un("SELECT nom FROM operations WHERE nom = ?", nom)) return;
+    faire();
+    this.sql("INSERT INTO operations (nom, quand) VALUES (?, ?)", nom, Date.now());
+  }
+
+  // E-mail de bienvenue pas encore envoyé à ce compte (et il a une adresse) : son adresse et son pseudo, et
+  // il est noté comme envoyé (une seule fois, même si deux connexions arrivent en même temps)
+  bienvenue_a_envoyer(compte: number): { email: string; pseudo: string } | null {
+    const ligne = this.un<{ email: string | null; pseudo: string; bienvenue: number | null }>(
+      "SELECT email, pseudo, bienvenue FROM comptes WHERE id = ?", compte);
+    if (!ligne || !ligne.email || ligne.bienvenue) return null;
+    this.sql("UPDATE comptes SET bienvenue = 1 WHERE id = ?", compte);
+    return { email: ligne.email, pseudo: ligne.pseudo };
   }
 
   private un<T>(requete: string, ...valeurs: Valeur[]): T | undefined {
@@ -364,6 +395,42 @@ export class Comptes {
     return { ok: true, email };
   }
 
+  // ---------- Mot de passe oublié ----------
+  // 1. Demande : si un compte avec mot de passe a cette adresse, un jeton secret (envoyé par e-mail) est créé.
+  //    Seule son empreinte est gardée, valable 1 heure ; une nouvelle demande remplace l'ancienne.
+  //    Adresse inconnue : null (l'appelant affiche le même message, on ne révèle pas qui a un compte).
+  async demander_reinitialisation(email_brut: string, maintenant = Date.now()): Promise<{ jeton: string; pseudo: string } | null> {
+    const email = nettoyer_email(email_brut);
+    if (!email_valide(email)) return null;
+    const ligne = this.un<{ id: number; pseudo: string; mdp: string | null }>("SELECT id, pseudo, mdp FROM comptes WHERE email = ?", email);
+    if (!ligne || !ligne.mdp) return null;
+    const jeton = aleatoire(32);
+    this.sql("DELETE FROM reinitialisations WHERE compte = ? OR expire < ?", ligne.id, maintenant);
+    this.sql("INSERT INTO reinitialisations (empreinte, compte, expire) VALUES (?, ?, ?)", await empreinte(jeton), ligne.id, maintenant + DUREE_REINITIALISATION);
+    return { jeton, pseudo: ligne.pseudo };
+  }
+
+  // Le lien est-il encore valable ?
+  async lien_valable(jeton: string, maintenant = Date.now()): Promise<boolean> {
+    if (!/^[0-9a-f]{64}$/.test(jeton)) return false;
+    return Boolean(this.un("SELECT compte FROM reinitialisations WHERE empreinte = ? AND expire >= ?", await empreinte(jeton), maintenant));
+  }
+
+  // 2. Nouveau mot de passe avec le lien : le lien est usé, toutes les sessions sont fermées
+  async reinitialiser(jeton: string, nouveau: string, maintenant = Date.now()): Promise<Resultat<{ joueur: Joueur }>> {
+    if (!/^[0-9a-f]{64}$/.test(jeton)) return { ok: false, erreur: "lien_invalide" };
+    if (nouveau.length < MDP_MIN || nouveau.length > 200) return { ok: false, erreur: "mdp_court" };
+    const hache = await hacher_mdp(nouveau);
+    const e = await empreinte(jeton);
+    const ligne = this.un<{ compte: number }>("SELECT compte FROM reinitialisations WHERE empreinte = ? AND expire >= ?", e, maintenant);
+    if (!ligne) return { ok: false, erreur: "lien_invalide" };
+    this.sql("DELETE FROM reinitialisations WHERE compte = ?", ligne.compte);
+    this.sql("UPDATE comptes SET mdp = ? WHERE id = ?", hache, ligne.compte);
+    this.sql("DELETE FROM sessions WHERE compte = ?", ligne.compte);
+    const joueur = this.joueur(ligne.compte);
+    return joueur ? { ok: true, joueur } : { ok: false, erreur: "compte" };
+  }
+
   // Date d'inscription (profil : "inscrit depuis...")
   inscription(compte: number): number | null {
     return this.un<{ cree: number }>("SELECT cree FROM comptes WHERE id = ?", compte)?.cree ?? null;
@@ -380,7 +447,7 @@ export class Comptes {
 
   // Suppression du compte et de tout ce qui le concerne
   supprimer(compte: number) {
-    for (const table of ["identites", "sessions", "manches", "parties", "photos"]) this.sql(`DELETE FROM ${table} WHERE compte = ?`, compte);
+    for (const table of ["identites", "sessions", "manches", "parties", "photos", "reinitialisations"]) this.sql(`DELETE FROM ${table} WHERE compte = ?`, compte);
     this.sql("DELETE FROM comptes WHERE id = ?", compte);
   }
 

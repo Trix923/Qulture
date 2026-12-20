@@ -163,7 +163,7 @@
   "faq.q7": "Faut-il un compte ?",
   "faq.r7": "Oui, pour jouer : c'est gratuit, avec une adresse et un mot de passe, ou en un clic avec Google, Discord ou Twitch. Tes statistiques sont enregistrées sur ton compte : tu les retrouves sur tous tes appareils, dans ton profil (le bouton à ton pseudo, en haut à droite).",
   "faq.q8": "J'ai oublié mon mot de passe, que faire ?",
-  "faq.r8": "Le site n'envoie pas encore d'e-mails, donc on ne peut pas le réinitialiser. Si tu as lié Google, Discord ou Twitch à ton compte (page Mon compte), connecte-toi avec. Sinon, il faut créer un nouveau compte.",
+  "faq.r8": "Sur la page de connexion, clique sur « Mot de passe oublié ? » : tu reçois par e-mail un lien (valable 1 heure) pour en choisir un nouveau. Pense à regarder dans les spams. Tu peux aussi te connecter avec Google, Discord ou Twitch si tu les as liés à ton compte.",
   "faq.q9": "Le site fonctionne-t-il sur téléphone ?",
   "faq.r9": "Oui. Le site s'adapte aux téléphones et aux tablettes : sur petit écran, le menu se range derrière le bouton ☰.",
   "faq.q10": "Comment passer en thème clair ou sombre ?",
@@ -422,5 +422,17 @@
   "js.son.cliquer": "Clique sur la page pour la musique",
   "pied.liens": "Liens du pied de page",
   "pied.version": "Version bêta",
-  "pied.version_aide": "Qulture est encore en bêta : merci de vos retours !"
+  "pied.version_aide": "Qulture est encore en bêta : merci de vos retours !",
+  "titre.mdp_oublie": "Mot de passe oublié",
+  "compte.mdp_oublie_lien": "Mot de passe oublié ?",
+  "compte.mdp_oublie_titre": "Mot de passe oublié",
+  "compte.mdp_oublie_texte": "Donne l'adresse e-mail de ton compte : tu recevras un lien pour choisir un nouveau mot de passe.",
+  "compte.mdp_oublie_envoyer": "Recevoir le lien",
+  "compte.mdp_oublie_renvoyer": "Renvoyer un lien",
+  "compte.mdp_oublie_envoye": "Si un compte existe avec cette adresse, un e-mail vient de partir avec un lien valable 1 heure. Pense à regarder dans les spams.",
+  "compte.retour_connexion": "Retour à la connexion",
+  "compte.nouveau_mdp_titre": "Nouveau mot de passe",
+  "compte.ok.mdp_reinitialise": "Nouveau mot de passe enregistré : tu es connecté. Tes autres appareils ont été déconnectés.",
+  "compte.erreur.lien_invalide": "Ce lien n'est plus valable (il a déjà servi, ou il a plus d'une heure). Demandes-en un nouveau.",
+  "compte.erreur.email_indisponible": "L'envoi d'e-mails n'est pas encore disponible. Si tu as lié Google, Discord ou Twitch, connecte-toi avec."
 }
