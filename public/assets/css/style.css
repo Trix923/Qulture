@@ -2817,3 +2817,28 @@ html.changement-theme .theme-icones .theme-item {
 @media (min-width: 992px) {
   .superposition-fenetre { max-height: calc(100vh - 3.5rem); }
 }
+
+/* Accueil : les vignettes (catégories, étapes) se soulèvent un peu au survol, la tranche noire s'épaissit
+   (comme un bouton 3D qu'on approche) */
+.carte-accueil {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+@media (hover: hover) {
+  .carte-accueil:hover {
+    transform: translate(-3px, -3px) rotate(-0.6deg);
+    box-shadow:
+      calc(10px * 1 / 6) calc(10px * 1 / 6) 0 0 var(--q-encre),
+      calc(10px * 2 / 6) calc(10px * 2 / 6) 0 0 var(--q-encre),
+      calc(10px * 3 / 6) calc(10px * 3 / 6) 0 0 var(--q-encre),
+      calc(10px * 4 / 6) calc(10px * 4 / 6) 0 0 var(--q-encre),
+      calc(10px * 5 / 6) calc(10px * 5 / 6) 0 0 var(--q-encre),
+      calc(10px * 6 / 6) calc(10px * 6 / 6) 0 0 var(--q-encre) !important;
+  }
+  .carte-accueil:nth-child(even):hover,
+  .col-md-4:nth-child(even) > .carte-accueil:hover { transform: translate(-3px, -3px) rotate(0.6deg); }
+  .carte-accueil .etape { transition: transform 0.18s ease; }
+  .carte-accueil:hover .etape { transform: scale(1.12) rotate(-8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carte-accueil, .carte-accueil .etape { transition: none; }
+}

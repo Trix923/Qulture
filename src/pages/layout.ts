@@ -25,7 +25,7 @@ export function avatar(photo: string | null | undefined, taille: number, classe 
 // et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
 
-export type Page = "accueil" | "salon" | "faq" | "profil" | null;
+export type Page = "accueil" | "salon" | "faq" | "profil" | "credits" | null;
 
 export interface Cadre {
   t: Traduire;
@@ -274,8 +274,9 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
 ${contenu}
   </main>
 
-  <!-- Pied de page : une seule ligne (avec le lien vers la FAQ). Les crédits des données (obligatoires : conditions d'utilisation
-       de TMDB, IGDB, MyAnimeList et Wikidata) sont repliés et s'ouvrent avec le lien "Crédits". -->
+  <!-- Pied de page : une seule ligne (FAQ, mentions légales, crédits, GitHub). Les crédits des données (obligatoires :
+       conditions d'utilisation de TMDB, IGDB, MyAnimeList et Wikidata) sont sur la page /credits, ouverte par-dessus
+       la page actuelle (assets/js/superposition.js). -->
   <footer class="pied border-top py-3 mt-5">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary">
       <span class="d-inline-flex align-items-center gap-2">
@@ -287,7 +288,7 @@ ${contenu}
         <a href="/legal">${t("pied.legal")}</a>
       </span>
       <div class="d-flex gap-3">
-        <a href="#credits" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="credits" class="d-inline-flex align-items-center gap-1 text-decoration-none"><img src="${v("img/credits.png")}" alt="" width="20" height="20"><span class="text-decoration-underline">${t("pied.credits")}</span></a>
+        <a href="/credits" class="d-inline-flex align-items-center gap-1 text-decoration-none"><img src="${v("img/credits.png")}" alt="" width="20" height="20"><span class="text-decoration-underline">${t("pied.credits")}</span></a>
         <a href="https://github.com/Trix923/Qulture" target="_blank" rel="noopener" class="d-inline-flex align-items-center gap-1 text-decoration-none">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           <span class="text-decoration-underline">GitHub <span aria-hidden="true">&#8599;</span></span>
@@ -296,10 +297,26 @@ ${contenu}
       </div>
     </div>
 
-    <!-- Crédits : une carte par catégorie (source des données et des images, mentions obligatoires),
-         une carte pour les outils du site, puis une ligne commune sur les droits des images -->
-    <div class="collapse" id="credits">
-      <div class="container pt-3 pb-1 credits">
+  </footer>
+
+  <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="${v("js/theme.js")}"></script>
+  <script src="${v("js/menu.js")}"></script>
+  <script src="${v("js/sons.js")}"></script>
+  <script src="${v("js/langue.js")}"></script>
+  <script src="${v("js/en-ligne.js")}"></script>
+  <script src="${v("js/navigation.js")}"></script>
+  <script src="${v("js/superposition.js")}"></script>
+${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
+</body>
+</html>`;
+}
+
+// Page des crédits (/credits) : une carte par catégorie (source des données et des images, mentions
+// obligatoires), une carte pour les outils du site, une pour les musiques, puis les droits des images
+export const page_credits = (t: Traduire) => `
+<section class="container py-5 credits">
+  <h1 class="fw-bold mb-4">${t("pied.credits")}</h1>
         <div class="row g-3">
           <div class="col-md-6 col-lg-3">
             <section class="credit h-100">
@@ -342,19 +359,5 @@ ${contenu}
           </div>
         </div>
         <p class="credit-droits">${t("pied.credits_droits")}</p>
-      </div>
-    </div>
-  </footer>
-
-  <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="${v("js/theme.js")}"></script>
-  <script src="${v("js/menu.js")}"></script>
-  <script src="${v("js/sons.js")}"></script>
-  <script src="${v("js/langue.js")}"></script>
-  <script src="${v("js/en-ligne.js")}"></script>
-  <script src="${v("js/navigation.js")}"></script>
-  <script src="${v("js/superposition.js")}"></script>
-${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
-</body>
-</html>`;
-}
+  <p class="credit-droits">${t("pied.credits_droits")}</p>
+</section>`;

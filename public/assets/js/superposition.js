@@ -6,7 +6,7 @@
 // envoyés aussi. Un lien vers une autre page ferme la fenêtre et suit son cours normal.
 
 const QultureSuperposition = (function () {
-  const SECONDAIRES = /^\/(?:profil|compte|faq|legal)\/?$/;
+  const SECONDAIRES = /^\/(?:profil|compte|faq|legal|credits)\/?$/;
   const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js"];
   const modale = document.getElementById("superposition");
   const corps = document.getElementById("superposition-corps");   // le corps de la fenêtre (c'est lui qui défile)

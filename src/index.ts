@@ -16,6 +16,7 @@ import { page_accueil } from "./pages/accueil";
 import { lire_popularite } from "./popularite";
 import { page_erreur } from "./pages/erreur";
 import { page_faq } from "./pages/faq";
+import { page_credits } from "./pages/layout";
 import { page_legal } from "./pages/legal";
 import { lignes_parties, page_profil } from "./pages/profil";
 import { choisir_langue } from "./i18n";
@@ -69,6 +70,7 @@ app.get("/", async (c) => {
   return afficher(c, "accueil", "titre.accueil", (t) => page_accueil(t, pop), ["apercu.js", "appel.js"]);
 });
 app.get("/faq", (c) => afficher(c, "faq", "titre.faq", page_faq));
+app.get("/credits", (c) => afficher(c, "credits", "pied.credits", page_credits));
 // Personnes en ligne : le navigateur se signale (identifiant au hasard) et reçoit le nombre ; un joueur
 // connecté peut aussi voir la liste des pseudos
 const presence = (c: { env: Env }) => c.env.PRESENCE.get(c.env.PRESENCE.idFromName("presence"));
