@@ -451,6 +451,11 @@ function couverture_complete(morceaux: string[], noms: NomPrepare[]): boolean {
   return false;
 }
 
+// La réponse est-elle exactement un des noms (sans faute) ?
+function nom_exact(reponse: Reponse, noms: NomPrepare[]): boolean {
+  return noms.some((n) => n.complet === reponse.complet && n.nombres === reponse.nombres_sans_article);
+}
+
 // Une autre œuvre de la même catégorie, prête pour est_bonne_reponse
 export interface AutreOeuvre {
   noms: NomPrepare[];
@@ -473,7 +478,13 @@ export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cib
   const morceaux = reponse.morceaux;
   if (morceaux.length === 0) return false;
   const ecart = ecart_oeuvre(reponse, cible);
-  if (ecart === -1) return true;                          // nom complet : toujours accepté
+  if (ecart === -1) {
+    // Nom complet : accepté, sauf s'il n'y ressemble qu'avec des fautes et que c'est EXACTEMENT le nom d'une
+    // autre œuvre ("The Walking Dead: Season Two" n'est pas "Season One" avec 3 fautes)
+    if (nom_exact(reponse, cible)) return true;
+    for (const autre of autres) if (nom_exact(reponse, autre.noms)) return false;
+    return true;
+  }
   if (ecart >= PAS_DE_CORRESPONDANCE) return false;
   // La réponse a-t-elle besoin d'un acronyme pour être aussi proche ? Alors on est plus tolérant
   const avec_acronyme = ecart_oeuvre(reponse, cible, false) > ecart;
@@ -489,9 +500,11 @@ export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cib
   const noms_cible = new Set(cible.map((n) => n.complet + "#" + n.nombres));
   for (const autre of autres) {
     const e = ecart_oeuvre(reponse, autre.noms, true, true);
-    if (e === -1) return false;                           // c'est le nom complet d'une autre œuvre
-    if (e >= PAS_DE_CORRESPONDANCE || bien_moins_connue(autre, rang_cible)) continue;
+    if (e >= PAS_DE_CORRESPONDANCE) continue;
+    // Une autre édition du même jeu (un nom en commun) : la réponse vaut pour les deux
     if (autre.noms.some((n) => noms_cible.has(n.complet + "#" + n.nombres))) continue;
+    if (e === -1) return false;                           // c'est le nom complet d'une autre œuvre
+    if (bien_moins_connue(autre, rang_cible)) continue;
     if (e + tolerance <= ecart) return false;             // une autre œuvre est (nettement) plus proche
     if (avec_acronyme && e < PAS_DE_CORRESPONDANCE) {
       if (partiel === null) partiel = !couverture_complete(morceaux, cible);

@@ -20,6 +20,7 @@ Utilisation (Python 3 + pandas + requests), depuis le dossier data/ :
 Puis traduire_resumes.py pour les résumés en français (python maj_igdb.py fait tout).
 """
 import os
+import re
 import time
 from datetime import datetime, timezone
 import pandas as pd
@@ -188,12 +189,23 @@ def classement(igdb):
     return jeux[:CIBLE]
 
 
+# Noms alternatifs qu'aucun joueur ne taperait : fichiers du jeu ("hl2.exe"), chemins, noms de travail ou de code
+COMMENTAIRES_EXCLUS = ("executable", "exe name", "working title", "code name", "codename", "internal", "development",
+                       "dev title", "project name", "launcher", "steam app")
+def nom_utile(alt):
+    nom = (alt.get("name") or "").strip()
+    commentaire = (alt.get("comment") or "").lower()
+    if not nom or re.search(r"\.(exe|app|bin|bat|sh)$|[\\/]", nom, re.I):
+        return False
+    return not any(c in commentaire for c in COMMENTAIRES_EXCLUS)
+
+
 def preparer(jeux):
     lignes = []
     for j in jeux:
         titre = j["name"].strip()
         # Autres titres : noms alternatifs (titre français, abréviation...) et noms régionaux
-        noms = [a.get("name", "") for a in j.get("alternative_names") or []]
+        noms = [a.get("name", "") for a in j.get("alternative_names") or [] if nom_utile(a)]
         noms += [l.get("name", "") for l in j.get("game_localizations") or []]
         autres = [n.strip().replace("|", "/") for n in dict.fromkeys(noms)
                   if n and n.strip() and n.strip() != titre and ecriture_latine(n)]

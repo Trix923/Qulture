@@ -137,3 +137,23 @@ describe("réponses plus tolérantes (jeux)", () => {
     expect(est_bonne_reponse("last of us", noms("The Last of Us Remastered|The Last of Us"), "", [oeuvre(cible)])).toBe(true);
   });
 });
+
+describe("éditions d'un même jeu", () => {
+  const noms = (t: string) => t.split("|").map((n) => preparer_mots(mots_de(n, true)));
+  it("le surnom d'une édition vaut aussi pour l'autre", () => {
+    const se = "The Elder Scrolls V: Skyrim - Special Edition|The Elder Scrolls V: Skyrim";
+    const autre = { noms: noms("The Elder Scrolls V: Skyrim|Skyrim"), numero: "5" };
+    expect(est_bonne_reponse("skyrim", noms(se), "5", [autre])).toBe(true);
+  });
+});
+
+describe("nom exact d'une autre œuvre", () => {
+  const noms = (t: string) => t.split("|").map((n) => preparer_mots(mots_de(n, true)));
+  it("refusé même s'il ressemble au nom de l'œuvre avec quelques fautes", () => {
+    const cible = noms("The Walking Dead|The Walking Dead: Season One");
+    const autre = { noms: noms("The Walking Dead: Season Two"), numero: "" };
+    expect(est_bonne_reponse("the walking dead season two", cible, "", [autre])).toBe(false);
+    expect(est_bonne_reponse("the walking dead season one", cible, "", [autre])).toBe(true);
+    expect(est_bonne_reponse("the walking ded season one", cible, "", [autre])).toBe(true);
+  });
+});
