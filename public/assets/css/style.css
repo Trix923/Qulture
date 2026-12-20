@@ -2440,9 +2440,7 @@ html.changement-theme .theme-icones .theme-item {
 }
 .musique-en-cours .morceau-titre { font-weight: 700; }
 .musique-en-cours .morceau-auteur { opacity: 0.7; }
-@media (min-width: 992px) {
-  .musique-en-cours:not(.d-none) { display: inline-flex; }
-}
+.musique-en-cours:not(.d-none) { display: inline-flex; }
 
 /* ---------- En-tête sur téléphone et tablette (moins de 992 px) ----------
    Deux lignes rangées en grille, alignées des deux côtés :
@@ -2465,6 +2463,10 @@ html.changement-theme .theme-icones .theme-item {
   .entete .entete-jouer    { grid-row: 1; grid-column: 2; }
   .entete .entete-compte   { grid-row: 1; grid-column: 3; }
   .entete .entete-en-ligne { grid-row: 2; grid-column: 2 / 4; justify-self: end; }
+  /* Morceau en cours : une 3e ligne, sur toute la largeur, titre et auteur à la suite */
+  .entete .musique-en-cours { grid-row: 3; grid-column: 1 / -1; max-width: 100%; margin: -0.15rem 0 0; }
+  .entete .musique-en-cours .morceau-texte { flex-direction: row; gap: 0.35rem; }
+  .entete .musique-en-cours .morceau-auteur::before { content: "– "; }
   .pseudo-menu { max-width: 6rem; }
 }
 /* Téléphones : le profil n'affiche que la photo (la place manque à côté du logo et de Jouer) */
@@ -2586,4 +2588,10 @@ html.changement-theme .theme-icones .theme-item {
 }
 .inscrit-depuis {
   font-size: 0.95rem;
+}
+/* Grand écran : tout sur une ligne ; le morceau en cours se resserre (texte coupé "...") s'il manque de place */
+@media (min-width: 992px) {
+  .navbar > .container.entete { flex-wrap: nowrap; }
+  .entete .musique-en-cours { margin-left: 0.75rem; flex: 0 1 auto; }
+  .entete .entete-gauche, .entete .entete-droite { flex: none; }
 }
