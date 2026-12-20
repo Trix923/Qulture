@@ -71,7 +71,10 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   const taux = s.manches > 0 ? Math.round((s.trouvees / s.manches) * 100) : 0;
   const temps = s.temps_moyen === null ? "-" : s.temps_moyen.toFixed(1).replace(".", decimal) + " s";
 
-  const barres = CATEGORIES_PRESENTES.map((c) => {
+  // Catégories rangées de la plus jouée à la moins jouée par ce joueur (à égalité : l'ordre habituel)
+  const joues = (c: string) => s.categories[c]?.manches ?? 0;
+  const barres = [...CATEGORIES_PRESENTES].sort((a, b) =>
+    joues(b) - joues(a) || CATEGORIES_PRESENTES.indexOf(a) - CATEGORIES_PRESENTES.indexOf(b)).map((c) => {
     const cat = s.categories[c] ?? { manches: 0, trouvees: 0 };
     const pourcent = cat.manches > 0 ? Math.round((cat.trouvees / cat.manches) * 100) : 0;
     return `
