@@ -179,7 +179,8 @@ const QultureSons = (function () {
   let voix = [];                  // lecteurs en cours : { audio, morceau, entree, sortie }
   let tic = null;
   let bloque = false;             // lecture refusée par le navigateur (pas encore de clic) : on réessaie au 1er geste
-  const affichage = document.getElementById("musique-en-cours");
+  // Titre et auteur du morceau : dans la pastille du son (grand écran) et dans le menu (téléphone)
+  const affichages = Array.from(document.querySelectorAll(".musique-en-cours"));
 
   function lireSession(cle) { try { return JSON.parse(sessionStorage.getItem(cle)); } catch (e) { return null; } }
   function ecrireSession(cle, v) { try { sessionStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
@@ -286,12 +287,13 @@ const QultureSons = (function () {
 
   // Titre et auteur du morceau, à côté du bouton du son
   function afficherMorceau(m) {
-    if (!affichage) return;
-    if (!m) { affichage.classList.add("d-none"); return; }
-    affichage.querySelector(".morceau-titre").textContent = m.titre;
-    affichage.querySelector(".morceau-auteur").textContent = m.auteur;
-    affichage.title = m.titre + " – " + m.auteur;
-    affichage.classList.remove("d-none");
+    affichages.forEach(function (affichage) {
+      if (!m) { affichage.classList.add("d-none"); return; }
+      affichage.querySelector(".morceau-titre").textContent = m.titre;
+      affichage.querySelector(".morceau-auteur").textContent = m.auteur;
+      affichage.title = m.titre + " – " + m.auteur;
+      affichage.classList.remove("d-none");
+    });
   }
 
   // Le navigateur a refusé de lancer la musique (aucun clic encore sur le site) : premier geste = musique

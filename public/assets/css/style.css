@@ -2758,3 +2758,20 @@ html.changement-theme .theme-icones .theme-item {
   box-shadow: none;
   filter: drop-shadow(calc(var(--tranche) / 2) calc(var(--tranche) / 2) 0 var(--q-encre)) drop-shadow(calc(var(--tranche) / 2) calc(var(--tranche) / 2) 0 var(--q-encre));
 }
+/* Grand écran : le morceau en cours est DANS la pastille ovale du son (bouton, curseur au survol, titre) ;
+   le bloc à part (#musique-en-cours) ne sert que dans le menu du téléphone */
+.musique-pastille { display: none !important; }
+@media (min-width: 992px) {
+  #musique-en-cours { display: none !important; }
+  .controle-son .musique-pastille:not(.d-none) {
+    display: inline-flex !important;
+    max-width: 16rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0 0.95rem 0 0.4rem;
+    line-height: 1.1;
+  }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .controle-son .musique-pastille:not(.d-none) { max-width: 12rem; }
+}

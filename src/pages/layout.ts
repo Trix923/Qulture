@@ -217,6 +217,11 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             </button>
             <input type="range" id="volume-son" class="volume-son" min="0" max="100" step="1" value="50"
                    aria-label="${t("son.volume")}">
+            <!-- Grand écran : le morceau en cours, dans la même pastille ovale que le son -->
+            <span class="musique-en-cours musique-pastille d-none" aria-live="off">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.5a2 2 0 1 1-1-1.73V3.6l8-1.6v8.5a2 2 0 1 1-1-1.73V4.2L6 5.4z"/></svg>
+              <span class="morceau-texte"><span class="morceau-titre"></span> <span class="morceau-auteur"></span></span>
+            </span>
           </div>
           </div>
 
