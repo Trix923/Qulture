@@ -14,7 +14,7 @@ interface Section {
 
 const FR: { titre: string; maj: string; sections: Section[] } = {
   titre: "Mentions légales et confidentialité",
-  maj: "Dernière mise à jour : 19 décembre 2026",
+  maj: "Dernière mise à jour : 20 décembre 2026",
   sections: [
     {
       titre: "Qui édite le site",
@@ -51,9 +51,16 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           lien avec ton compte, envoyé toutes les 45 secondes pour compter les personnes sur le site ; le serveur
           l'oublie 2 minutes après ton départ. Si tu es connecté, ton pseudo et ta photo apparaissent pendant ce temps
           dans la liste « en ligne », que seuls les joueurs connectés peuvent voir.</li>
+          <li><strong>Ton profil public</strong> : ton pseudo, ta photo, ta date d'inscription, tes statistiques et tes
+          dernières parties sont visibles par les autres joueurs (page de profil ouverte depuis un salon, la discussion
+          ou la liste « en ligne »). Ton adresse e-mail ne l'est jamais.</li>
+          <li><strong>Les e-mails</strong> : bienvenue, codes de confirmation (valables 15 minutes, seule leur empreinte
+          est gardée), lien « mot de passe oublié » (1 heure) et avis quand ton compte change. Ils sont envoyés par
+          <a href="https://www.brevo.com" target="_blank" rel="noopener">Brevo</a> (Sendinblue SAS, France), qui reçoit
+          pour cela ton adresse e-mail et ton pseudo.</li>
         </ul>
-        <p>Il n'y a <strong>ni publicité, ni traceur, ni mesure d'audience</strong>. Aucune donnée n'est vendue ni
-        partagée.</p>`,
+        <p>Il n'y a <strong>ni publicité, ni traceur, ni mesure d'audience</strong>. Aucune donnée n'est vendue ; seule
+        ton adresse e-mail est transmise à Brevo, uniquement pour t'envoyer les e-mails du site.</p>`,
     },
     {
       titre: "Pourquoi",
@@ -94,7 +101,7 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
 
 const EN: typeof FR = {
   titre: "Legal notice and privacy",
-  maj: "Last updated: December 19, 2026",
+  maj: "Last updated: December 20, 2026",
   sections: [
     {
       titre: "Who publishes the site",
@@ -130,8 +137,16 @@ const EN: typeof FR = {
           account, sent every 45 seconds to count the people on the site; the server forgets it 2 minutes after you
           leave. If you are logged in, your nickname and picture appear during that time in the "online" list, which
           only logged-in players can see.</li>
+          <li><strong>Your public profile</strong>: your nickname, picture, sign-up date, stats and latest games can be
+          seen by other players (profile page opened from a room, the chat or the "online" list). Your email address
+          never is.</li>
+          <li><strong>Emails</strong>: welcome, confirmation codes (valid 15 minutes, only a fingerprint is kept),
+          "forgot your password" link (1 hour) and notices when your account changes. They are sent by
+          <a href="https://www.brevo.com" target="_blank" rel="noopener">Brevo</a> (Sendinblue SAS, France), which
+          receives your email address and nickname for that purpose.</li>
         </ul>
-        <p>There are <strong>no ads, no trackers and no analytics</strong>. No data is sold or shared.</p>`,
+        <p>There are <strong>no ads, no trackers and no analytics</strong>. No data is sold; only your email address is
+        passed to Brevo, solely to send you the site's emails.</p>`,
     },
     {
       titre: "Why",

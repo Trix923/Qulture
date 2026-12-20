@@ -359,5 +359,4 @@ export const page_credits = (t: Traduire) => `
           </div>
         </div>
         <p class="credit-droits">${t("pied.credits_droits")}</p>
-  <p class="credit-droits">${t("pied.credits_droits")}</p>
 </section>`;
