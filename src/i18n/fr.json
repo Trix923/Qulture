@@ -16,7 +16,7 @@
   "pied.credits_films_titre": "Films et séries",
   "pied.credits_films": "Affiches, données et classement (nombre de votes)&nbsp;: <a href=\"https://www.themoviedb.org\" target=\"_blank\" rel=\"noopener\">TMDB</a>. Qulture utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB.",
   "pied.credits_jeux_titre": "Jeux vidéo",
-  "pied.credits_jeux": "Fiches, jaquettes et classement (nombre de notes)&nbsp;: <a href=\"https://www.igdb.com\" target=\"_blank\" rel=\"noopener\">IGDB</a>. Jaquettes&nbsp;&copy; les éditeurs des jeux.",
+  "pied.credits_jeux": "Fiches, jaquettes et classement (jeux les plus « joués »)&nbsp;: <a href=\"https://www.igdb.com\" target=\"_blank\" rel=\"noopener\">IGDB</a>. Jaquettes&nbsp;&copy; les éditeurs des jeux.",
   "pied.credits_animes_titre": "Animés",
   "pied.credits_animes": "Affiches, données, liens entre saisons et classement de popularité&nbsp;: <a href=\"https://myanimelist.net\" target=\"_blank\" rel=\"noopener\">MyAnimeList</a>, saisons et suites regroupées en une seule œuvre. Noms alternatifs complétés avec <a href=\"https://www.wikidata.org\" target=\"_blank\" rel=\"noopener\">Wikidata</a> (CC0).",
   "pied.credits_site_titre": "Le site",

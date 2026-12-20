@@ -1,5 +1,5 @@
 // Filtre des consoles (jeux) : on simule des familles de consoles sur quelques jeux, l'index en mémoire est
-// remis comme avant à la fin (les données actuelles des jeux n'ont pas encore de consoles).
+// remis comme avant à la fin (indépendant des consoles des vraies données).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CATEGORIES, INDEX } from "../src/donnees";
 import { lire_reglages, tirer_oeuvre } from "../src/tirage";

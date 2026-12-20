@@ -4,7 +4,7 @@ Met à jour les jeux vidéo en une seule commande, depuis le dossier du projet :
 
 Étapes (voir chaque script pour le détail) :
   1. installe les bibliothèques Python nécessaires (requirements.txt) ;
-  2. preparer_igdb.py : les 1000 jeux qui ont le plus de notes sur IGDB (clés dans data/cle_igdb.txt) ;
+  2. preparer_igdb.py : les 1000 jeux les plus « joués » sur IGDB (clés dans data/cle_igdb.txt) ;
   3. télécharge une fois le modèle de traduction (environ 300 Mo, dans data/modele-traduction) ;
   4. traduire_resumes.py : traduit les résumés en français.
 Compter quelques minutes.

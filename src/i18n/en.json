@@ -16,7 +16,7 @@
   "pied.credits_films_titre": "Movies and TV series",
   "pied.credits_films": "Posters, data and ranking (number of votes): <a href=\"https://www.themoviedb.org\" target=\"_blank\" rel=\"noopener\">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.",
   "pied.credits_jeux_titre": "Video games",
-  "pied.credits_jeux": "Data, covers and ranking (number of ratings): <a href=\"https://www.igdb.com\" target=\"_blank\" rel=\"noopener\">IGDB</a>. Covers &copy; the game publishers.",
+  "pied.credits_jeux": "Data, covers and ranking (most &ldquo;played&rdquo; games): <a href=\"https://www.igdb.com\" target=\"_blank\" rel=\"noopener\">IGDB</a>. Covers &copy; the game publishers.",
   "pied.credits_animes_titre": "Anime",
   "pied.credits_animes": "Posters, data, season links and popularity ranking: <a href=\"https://myanimelist.net\" target=\"_blank\" rel=\"noopener\">MyAnimeList</a>, with seasons and sequels grouped as a single title. Alternative names completed with <a href=\"https://www.wikidata.org\" target=\"_blank\" rel=\"noopener\">Wikidata</a> (CC0).",
   "pied.credits_site_titre": "The site",

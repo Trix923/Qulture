@@ -1,7 +1,9 @@
 """
 Prépare les jeux vidéo de Qulture à partir de l'API d'IGDB (Internet Game Database) : https://api-docs.igdb.com/
 
-  - classement : nombre total de notes (joueurs et critiques) sur IGDB, depuis toujours ;
+  - classement : nombre de joueurs qui ont mis le jeu dans leur liste « Played » sur IGDB (PopScore d'IGDB,
+    le plus proche du classement « populaires » de Backloggd, qui tire toutes ses données d'IGDB : mêmes
+    jaquettes) ; s'il n'est pas disponible, le nombre total de notes ;
   - jeux complets seulement : jeux, remakes, remasters et extensions autonomes (chacun compte comme un jeu
     à part) ; pas de DLC, extensions, compilations, portages ni éditions (GOTY, Deluxe...) ;
   - sans les jeux pour adultes (thème « Erotic ») ;
@@ -14,7 +16,7 @@ https://dev.twitch.tv/console/apps. Son "Client ID" et son "Client Secret" vont 
 variables d'environnement IGDB_CLIENT_ID et IGDB_CLIENT_SECRET.
 
 Utilisation (Python 3 + pandas + requests), depuis le dossier data/ :
-  python preparer_igdb.py          -> jeux.csv.gz (quelques secondes)
+  python preparer_igdb.py          -> jeux.csv.gz (une minute environ)
 Puis traduire_resumes.py pour les résumés en français (python maj_igdb.py fait tout).
 """
 import os
@@ -131,10 +133,50 @@ def types_gardes(igdb):
     return ids
 
 
+POPULARITE_JOUE = 4   # PopScore d'IGDB : ajouts aux listes « Played » des joueurs
+
+
+def classement_joue(igdb, types):
+    """Les CIBLE jeux gardés les plus « joués » (listes Played d'IGDB), du plus au moins joué, avec leur score.
+    Les PopScore comptent aussi les DLC, éditions, portages... : on en lit bien plus que CIBLE, puis on ne garde
+    que les jeux complets (mêmes règles que le classement par notes)."""
+    scores = {}
+    for offset in range(0, 6000, 500):
+        page = igdb.requete("popularity_primitives", f"fields game_id,value; where popularity_type = {POPULARITE_JOUE}; "
+                                                     f"sort value desc; limit 500; offset {offset};")
+        for p in page:
+            scores.setdefault(p["game_id"], p["value"])
+        if len(page) < 500:
+            break
+    ordre = sorted(scores, key=lambda i: -scores[i])
+    print(f"IGDB : {len(ordre)} jeux classés par « Played »", flush=True)
+    filtre = (f"version_parent = null & cover != null & first_release_date != null"
+              f" & game_type = ({','.join(map(str, types))})")
+    jeux = []
+    for debut in range(0, len(ordre), 500):
+        ids = ordre[debut:debut + 500]
+        page = igdb.requete("games", f"fields {CHAMPS}; where id = ({','.join(map(str, ids))}) & {filtre}; limit 500;")
+        par_id = {j["id"]: j for j in page if THEME_EXCLU not in {t.get("name") for t in j.get("themes") or []}}
+        for i in ids:
+            if i in par_id:
+                par_id[i]["popularite"] = scores[i]
+                jeux.append(par_id[i])
+        print(f"IGDB : {min(len(jeux), CIBLE)} / {CIBLE} jeux", flush=True)
+        if len(jeux) >= CIBLE:
+            break
+    return jeux[:CIBLE]
+
+
 def classement(igdb):
-    """Les CIBLE jeux gardés qui ont le plus de notes (on en lit un peu plus pour compenser ceux écartés ici)."""
+    """Les CIBLE jeux gardés les plus joués ; à défaut, ceux qui ont le plus de notes (on en lit un peu plus pour
+    compenser ceux écartés ici)."""
+    types = types_gardes(igdb)
+    joues = classement_joue(igdb, types)
+    if len(joues) >= CIBLE // 2:
+        return joues
+    print("Classement « Played » indisponible : classement par nombre de notes", flush=True)
     filtre = (f"where total_rating_count != null & version_parent = null & cover != null & first_release_date != null"
-              f" & game_type = ({','.join(map(str, types_gardes(igdb)))});")
+              f" & game_type = ({','.join(map(str, types))});")
     jeux = []
     for offset in range(0, CIBLE + 500, 500):
         page = igdb.requete("games", f"fields {CHAMPS}; {filtre} sort total_rating_count desc; "
@@ -170,7 +212,7 @@ def preparer(jeux):
             "resume": "",                                      # rempli par traduire_resumes.py
             "createurs": ", ".join(list(dict.fromkeys(developpeurs))[:3]),
             "image": IMAGE.format(j["cover"]["image_id"]),
-            "popularite": j["total_rating_count"],             # nombre de notes sur IGDB
+            "popularite": j.get("popularite", j.get("total_rating_count") or 0),   # score « Played » (ou nombre de notes)
             "note": round(j["total_rating"]) if j.get("total_rating") else "",
             "genres": "|".join(dict.fromkeys(genres)),
             "plateformes": "|".join(familles(j.get("platforms"))),
