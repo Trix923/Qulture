@@ -3324,3 +3324,21 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   margin-left: var(--q-relief, 5px);
   margin-right: calc(-1 * var(--q-relief, 5px));
 }
+
+/* Code du salon : un bouton sans fond (même texte qu'avant), flouté par défaut ; un clic l'affiche */
+button.code-salon {
+  border: 0;
+  padding: 0 0.1em;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border-radius: 0.3rem;
+}
+button.code-salon:focus-visible { outline: 3px solid var(--q-encre); outline-offset: 2px; }
+.code-salon .code-texte { transition: filter 0.2s ease; }
+.code-salon.floute .code-texte {
+  filter: blur(0.35em);
+  user-select: none;
+}

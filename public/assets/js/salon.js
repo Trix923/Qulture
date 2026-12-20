@@ -651,6 +651,14 @@
         });
     }
 
+    // Code du salon flouté par défaut : un clic l'affiche (ou le floute à nouveau)
+    const code_visible = $("code-salon-visible");
+    if (code_visible) code_visible.addEventListener("click", function () {
+        const floute = code_visible.classList.toggle("floute");
+        code_visible.setAttribute("aria-pressed", String(!floute));
+        code_visible.title = floute ? code_visible.dataset.montrer : code_visible.dataset.cacher;
+    });
+
     // Copier le code du salon, ou le lien pour le rejoindre (menu du bouton à côté du code)
     racine.querySelectorAll("[data-copier]").forEach(function (choix) {
         choix.addEventListener("click", function () {

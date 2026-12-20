@@ -532,5 +532,7 @@
   "js.salon.score_solo": "{score} points · {n} of {total} images found",
   "js.salon.record": "Your best: {score} points",
   "js.salon.nouveau_record": "New personal best!",
-  "mode.etape_sorte": "Movies, TV series or both"
+  "mode.etape_sorte": "Movies, TV series or both",
+  "salon.code_montrer": "Show the code",
+  "salon.code_cacher": "Blur the code"
 }
