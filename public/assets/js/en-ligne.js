@@ -26,19 +26,24 @@
     }
     const id = identifiant();
 
+    // Le nombre et le libellé ("en ligne") à part : sur téléphone, seul le nombre reste affiché (même après
+    // avoir ouvert la liste)
+    function afficher_nombre(n) {
+        const morceaux = (n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).split("{n}");
+        const avant = document.createElement("span"), nombre = document.createElement("span"), apres = document.createElement("span");
+        avant.className = apres.className = "en-ligne-libelle";
+        avant.textContent = morceaux[0];
+        nombre.textContent = n;
+        apres.textContent = morceaux[1] || "";
+        texte.replaceChildren(avant, nombre, apres);
+    }
+
     function signaler() {
         fetch("/en-ligne?id=" + id, { method: "POST", credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
-                // Le nombre et le libellé ("en ligne") à part : sur téléphone, seul le nombre reste affiché
-                const morceaux = (d.n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).split("{n}");
-                const avant = document.createElement("span"), nombre = document.createElement("span"), apres = document.createElement("span");
-                avant.className = apres.className = "en-ligne-libelle";
-                avant.textContent = morceaux[0];
-                nombre.textContent = d.n;
-                apres.textContent = morceaux[1] || "";
-                texte.replaceChildren(avant, nombre, apres);
+                afficher_nombre(d.n);
                 zone.classList.remove("d-none");
                 try { localStorage.setItem("en-ligne", JSON.stringify({ n: d.n, quand: Date.now() })); } catch (e) {}
             })
@@ -94,7 +99,7 @@
                 });
                 // Le nombre du bouton suit la liste qu'on vient de recevoir
                 const n = d.joueurs.length + d.visiteurs;
-                if (n > 0) texte.textContent = (n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).replace("{n}", n);
+                if (n > 0) afficher_nombre(n);
                 if (d.visiteurs > 0) {
                     lignes.push(ligne((d.visiteurs > 1 ? liste.dataset.visiteurs : liste.dataset.visiteur).replace("{n}", d.visiteurs), "small text-body-secondary"));
                 }
