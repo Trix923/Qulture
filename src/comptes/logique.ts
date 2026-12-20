@@ -661,13 +661,13 @@ export class Comptes {
   }
 
   stats(compte: number): Stats {
-    const total = this.un<{ manches: number; trouvees: number | null; temps: number | null }>(
-      "SELECT COUNT(*) AS manches, SUM(trouve) AS trouvees, SUM(CASE WHEN trouve = 1 THEN temps END) AS temps FROM manches WHERE compte = ?", compte)!;
+    const total = this.un<{ manches: number; trouvees: number | null; temps: number | null; points: number | null }>(
+      "SELECT COUNT(*) AS manches, SUM(trouve) AS trouvees, SUM(CASE WHEN trouve = 1 THEN temps END) AS temps, SUM(points) AS points FROM manches WHERE compte = ?", compte)!;
     const parties = this.un<{ parties: number; meilleur: number | null }>(
       "SELECT COUNT(*) AS parties, MAX(score) AS meilleur FROM parties WHERE compte = ?", compte)!;
     const categories: Stats["categories"] = {};
-    for (const l of this.sql("SELECT categorie, COUNT(*) AS manches, SUM(trouve) AS trouvees FROM manches WHERE compte = ? GROUP BY categorie", compte)) {
-      categories[String(l.categorie)] = { manches: Number(l.manches), trouvees: Number(l.trouvees ?? 0) };
+    for (const l of this.sql("SELECT categorie, COUNT(*) AS manches, SUM(trouve) AS trouvees, SUM(points) AS points FROM manches WHERE compte = ? GROUP BY categorie", compte)) {
+      categories[String(l.categorie)] = { manches: Number(l.manches), trouvees: Number(l.trouvees ?? 0), points: Number(l.points ?? 0) };
     }
     const historique = this.historique(compte);
     return {
@@ -675,6 +675,7 @@ export class Comptes {
       meilleur: parties.meilleur ?? 0,
       manches: total.manches,
       trouvees: total.trouvees ?? 0,
+      points: total.points ?? 0,
       temps_moyen: total.trouvees ? (total.temps ?? 0) / total.trouvees : null,
       categories,
       historique,
@@ -698,7 +699,8 @@ export interface Stats {
   meilleur: number;
   manches: number;
   trouvees: number;
+  points: number;                 // total des points de ses manches (score moyen par manche : points / manches)
   temps_moyen: number | null;
-  categories: Record<string, { manches: number; trouvees: number }>;
+  categories: Record<string, { manches: number; trouvees: number; points: number }>;
   historique: { score: number; trouvees: number; manches: number; multi: boolean; quand: number }[];
 }

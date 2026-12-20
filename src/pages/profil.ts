@@ -72,20 +72,23 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
 
   const decimal = t("js.decimal") === "js.decimal" ? (langue === "fr" ? "," : ".") : t("js.decimal");
   const taux = s.manches > 0 ? Math.round((s.trouvees / s.manches) * 100) : 0;
+  // Ce qui compte : le score moyen par manche (sur 1000 : trouver vite rapporte plus ; pas trouvé : 0)
+  const moyenne = s.manches > 0 ? Math.round(s.points / s.manches) : 0;
   const temps = s.temps_moyen === null ? "-" : s.temps_moyen.toFixed(1).replace(".", decimal) + " s";
 
   // Catégories rangées de la plus jouée à la moins jouée par ce joueur (à égalité : l'ordre habituel)
   const joues = (c: string) => s.categories[c]?.manches ?? 0;
   const barres = [...CATEGORIES_PRESENTES].sort((a, b) =>
     joues(b) - joues(a) || CATEGORIES_PRESENTES.indexOf(a) - CATEGORIES_PRESENTES.indexOf(b)).map((c) => {
-    const cat = s.categories[c] ?? { manches: 0, trouvees: 0 };
-    const pourcent = cat.manches > 0 ? Math.round((cat.trouvees / cat.manches) * 100) : 0;
+    const cat = s.categories[c] ?? { manches: 0, trouvees: 0, points: 0 };
+    const moy = cat.manches > 0 ? Math.round(cat.points / cat.manches) : 0;
+    const pourcent = Math.round(moy / 10);
     return `
         <div class="mb-3">
           <div class="d-flex justify-content-between small mb-1">
-            <span>${t("type." + c)}</span><span>${cat.trouvees} / ${cat.manches} (${pourcent} %)</span>
+            <span>${t("type." + c)}</span><span><strong>${t("profil.moyenne_pts", { n: moy })}</strong> · ${cat.trouvees} / ${cat.manches}</span>
           </div>
-          <div class="progress" role="progressbar" aria-label="${t("profil.reussite", { categorie: t("type." + c) })}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pourcent}">
+          <div class="progress" role="progressbar" aria-label="${t("profil.reussite", { categorie: t("type." + c) })}" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="${moy}">
             <div class="progress-bar barre-categorie" style="width: ${pourcent}%"></div>
           </div>
         </div>`;
@@ -102,7 +105,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
 
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}
-    ${carte_stat(t("profil.bonnes"), taux + " %", t("js.profil.trouvees_sur", { n: s.trouvees, total: s.manches }))}
+    ${carte_stat(t("profil.score_moyen"), String(moyenne), t("profil.bonnes_sur", { taux, n: s.trouvees, total: s.manches }))}
     ${carte_stat(t("profil.meilleur"), String(s.meilleur))}
     ${carte_stat(t("profil.temps"), temps)}
   </div>
