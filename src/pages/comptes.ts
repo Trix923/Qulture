@@ -305,28 +305,26 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
         </div></div>
       </div>` : ""}
 
-      <!-- Dernière ligne, sur toute la largeur : la session à gauche, la suppression du compte à droite -->
-      <div class="col-12">
-        <div class="card"><div class="card-body">
-          <div class="row g-4">
-            <div class="col-md-6">
-              <h2 class="h5 fw-bold mb-3">${t("compte.session")}</h2>
-              <form method="post" action="/deconnexion">
-                <button type="submit" class="btn btn-contour">${t("compte.se_deconnecter")}</button>
-              </form>
+      <!-- Dernière ligne : la session à gauche, la suppression du compte à droite (deux cartes) -->
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-3">${t("compte.session")}</h2>
+          <form method="post" action="/deconnexion">
+            <button type="submit" class="btn btn-contour">${t("compte.se_deconnecter")}</button>
+          </form>
+        </div></div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+          <h2 class="h5 fw-bold mb-2 text-danger-emphasis">${t("compte.supprimer_titre")}</h2>
+          <p class="small text-body-secondary">${t("compte.supprimer_aide")}</p>
+          <form method="post" action="/compte/supprimer">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="confirmer" name="confirmer" value="1" required>
+              <label class="form-check-label" for="confirmer">${t("compte.supprimer_confirmer")}</label>
             </div>
-            <div class="col-md-6">
-              <h2 class="h5 fw-bold mb-2 text-danger-emphasis">${t("compte.supprimer_titre")}</h2>
-              <p class="small text-body-secondary">${t("compte.supprimer_aide")}</p>
-              <form method="post" action="/compte/supprimer">
-                <div class="form-check mb-2">
-                  <input class="form-check-input" type="checkbox" id="confirmer" name="confirmer" value="1" required>
-                  <label class="form-check-label" for="confirmer">${t("compte.supprimer_confirmer")}</label>
-                </div>
-                <button type="submit" class="btn btn-danger">${t("compte.supprimer")}</button>
-              </form>
-            </div>
-          </div>
+            <button type="submit" class="btn btn-danger">${t("compte.supprimer")}</button>
+          </form>
         </div></div>
       </div>
     </div>
