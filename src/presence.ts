@@ -28,7 +28,10 @@ interface SalonPublic {
   phase: string;
   maj: number;
 }
-const PUBLIC_OUBLI = 5 * 60_000;   // un salon public qui ne s'est pas signalé depuis 5 min est oublié
+// Un salon se signale à chaque changement (arrivée, départ, manche...) ; une salle d'attente où un joueur
+// patiente seul ne change pas : elle reste connue jusqu'à 90 min (un salon vide est effacé au bout d'une heure,
+// et le dit ici ; un salon introuvable est aussi oublié par le worker)
+const PUBLIC_OUBLI = 90 * 60_000;
 const PUBLIC_PLACES = 10;          // joueurs au plus (MAX_JOUEURS du salon)
 
 export class PresenceDO extends DurableObject<Env> {

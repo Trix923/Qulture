@@ -1129,9 +1129,6 @@ h1:is(.h1, .h2, .h3, .h4, .h5, .h6) {
   letter-spacing: 0.3em;
   font-weight: 700;
 }
-.lien-salon {
-  max-width: 32rem;
-}
 .salon .jeu {
   max-width: none;
 }
@@ -1961,9 +1958,6 @@ button.en-ligne:focus-visible {
 .entete .navbar-brand {
   margin-right: 0.4rem;
 }
-.entete-droite {
-  margin-left: auto;
-}
 /* Bouton Jouer : une pilule orange en 3D, avec le triangle "lecture" */
 .bouton-jouer {
   gap: 0.4rem;
@@ -1975,15 +1969,6 @@ button.en-ligne:focus-visible {
   width: 0.85rem;
   height: 0.85rem;
   fill: currentColor;
-}
-@media (max-width: 575.98px) {
-  .entete-gauche,
-  .entete-droite {
-    gap: 0.4rem !important;
-  }
-  .entete-gauche .navbar-brand {
-    margin-right: 0.2rem;
-  }
 }
 
 /* Score pendant la manche : une petite vignette orange en 3D (contour et tranche noirs) */
@@ -2877,17 +2862,6 @@ html.changement-theme .theme-icones .theme-item {
    Le logo en pastille 3D, "Qulture" écrit comme le logo de l'en-tête, et les liens en petites pastilles
    crème en 3D (orange au survol, enfoncées au clic). */
 .pied-contenu { font-size: 0.9rem; }
-.pied-logo { filter: none; }
-.pied-copyright { font-weight: 700; color: var(--q-texte); }
-.pied-nom {
-  font-weight: 900;
-  font-size: 1.05rem;
-  color: var(--q-orange);
-  -webkit-text-stroke: 2.5px var(--q-encre);
-  paint-order: stroke fill;
-  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
-  letter-spacing: 0.01em;
-}
 .pastille-pied {
   --q-relief: 3px;
   --q-decalage: var(--q-relief);
@@ -2930,7 +2904,6 @@ html.changement-theme .theme-icones .theme-item {
 }
 /* Pied de page plus fin : pastilles et textes plus petits */
 .pied-contenu { font-size: 0.8rem; row-gap: 0.5rem !important; }
-.pied-nom { font-size: 0.95rem; -webkit-text-stroke: 2px var(--q-encre); }
 .pastille-pied, .version-site { padding: 0.08rem 0.6rem; border-width: 1.5px; }
 .pastille-pied { --q-relief: 2.5px; }
 .pastille-pied svg { width: 13px; height: 13px; }
@@ -3102,7 +3075,7 @@ html.changement-theme .theme-icones .theme-item {
 [data-bs-theme=dark] .etat-pseudo.pris, [data-bs-theme=dark] .etat-pseudo.invalide { color: #ff8a80; }
 /* Champ du code de confirmation (6 chiffres) : gros chiffres espacés */
 .champ-code { max-width: 12rem; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
-.cadre-compte .champ-code, .carte-compte .champ-code { max-width: none; }
+.carte-compte .champ-code { max-width: none; }
 /* Service de connexion pas encore configuré sur le site : étiquette sable en pointillés (pas un bouton) */
 .badge-bientot {
   padding: 0.15rem 0.6rem;

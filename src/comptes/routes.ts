@@ -152,7 +152,17 @@ routes_comptes.post("/inscription", async (c) => {
   const email = texte(f.email), pseudo = texte(f.pseudo), retour = retour_sur(texte(f.retour));
   // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
   if (texte(f.accepte) === "on" && email_possible(c.env)) {
-    // E-mails disponibles : le compte n'est créé qu'avec le code reçu à l'adresse donnée
+    // E-mails disponibles : le compte n'est créé qu'avec le code reçu à l'adresse donnée. Contre les abus
+    // (créer des comptes en masse, ou faire envoyer des codes à l'adresse de quelqu'un d'autre) : au plus
+    // 5 inscriptions par heure depuis une même adresse IP, et 3 codes par heure pour une même adresse e-mail.
+    const permis = (await creation_permise(c))
+      && (await comptes(c.env).limiter("code-inscription:" + (await empreinte(email.trim().toLowerCase())), 3, 3600_000));
+    if (!permis) {
+      c.status(429);
+      return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
+        erreur: "trop_creations", email, pseudo, retour, fournisseurs: fournisseurs_actifs(c.env),
+      }), ["pseudo.js"]);
+    }
     const p = await comptes(c.env).preparer_inscription(email, pseudo, texte(f.mdp));
     if (p.ok) {
       avertir(c, p.email, p.pseudo, (l) => emails.code(l, p.pseudo, p.code, "inscription"));
@@ -177,9 +187,8 @@ routes_comptes.post("/inscription", async (c) => {
 routes_comptes.post("/inscription/code", async (c) => {
   const f = await c.req.parseBody();
   const email = texte(f.email), retour = retour_sur(texte(f.retour));
-  if (!(await creation_permise(c))) {
-    return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: "trop_creations", renvoye: false }), ["code.js"]);
-  }
+  // (la limite des créations de comptes est comptée quand le code est demandé, pas à chaque essai du code :
+  // chaque code n'a de toute façon que 5 essais)
   const r = await comptes(c.env).confirmer_inscription(email, texte(f.code));
   if (r.ok) return connecte(c, r.joueur, retour);
   c.status(400);
@@ -385,6 +394,8 @@ routes_comptes.get("/photo/:cle", async (c) => {
 routes_comptes.post("/compte/mdp", async (c) => {
   const joueur = c.get("joueur")!;
   const f = await c.req.parseBody();
+  // Le mot de passe actuel est demandé : au plus 10 essais par quart d'heure (comme pour l'adresse)
+  if (!(await comptes(c.env).limiter("mdp:" + joueur.id, 10, 900_000))) return c.redirect("/compte?erreur=trop_essais", 303);
   if (email_possible(c.env)) {
     // Code envoyé par e-mail : le mot de passe ne change qu'avec le bon code (POST /compte/code)
     const p = await comptes(c.env).preparer_mdp(joueur.id, texte(f.ancien) || null, texte(f.mdp), texte(f.email) || null);

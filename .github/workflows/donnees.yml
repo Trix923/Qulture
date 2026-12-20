@@ -17,14 +17,19 @@ on:
         description: Catégorie à refaire
         type: choice
         default: jeux
-        options: [jeux, films et séries, animés, livres, albums, clubs, drapeaux, tout]
+        options: [jeux, films et séries, animés, livres, albums, clubs, drapeaux, "sans clé (livres, albums, clubs, drapeaux)", tout, vérifier des jeux]
+      jeux:
+        description: "Vérifier des jeux : noms séparés par des ; (ex. Mario Kart 8 Deluxe; Hades)"
+        type: string
+        default: ""
 
 permissions:
   contents: write   # enregistrer les fichiers refaits
   actions: write    # relancer la mise en ligne
 
+# Une mise à jour à la fois (elles enregistrent toutes dans le dépôt) ; une vérification ne fait qu'afficher
 concurrency:
-  group: donnees
+  group: donnees-${{ inputs.categorie == 'vérifier des jeux' && 'verification' || 'mise-a-jour' }}
   cancel-in-progress: false
 
 jobs:
@@ -102,21 +107,21 @@ jobs:
           python ajouter_alias.py
 
       - name: Livres
-        if: inputs.categorie == 'livres' || inputs.categorie == 'tout'
+        if: inputs.categorie == 'livres' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
         working-directory: data
         run: |
           python preparer_livres.py
           python verifier_images.py --retirer livres.csv.gz
 
       - name: Albums
-        if: inputs.categorie == 'albums' || inputs.categorie == 'tout'
+        if: inputs.categorie == 'albums' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
         working-directory: data
         run: |
           python preparer_albums.py
           python verifier_images.py --retirer albums.csv.gz
 
       - name: Clubs de foot
-        if: inputs.categorie == 'clubs' || inputs.categorie == 'tout'
+        if: inputs.categorie == 'clubs' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
         working-directory: data
         run: |
           git clone --depth 1 https://github.com/luukhopman/football-logos.git "$RUNNER_TEMP/football-logos"
@@ -124,20 +129,37 @@ jobs:
           python verifier_images.py --retirer clubs.csv.gz
 
       - name: Drapeaux
-        if: inputs.categorie == 'drapeaux' || inputs.categorie == 'tout'
+        if: inputs.categorie == 'drapeaux' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
         working-directory: data
         run: python preparer_drapeaux.py
 
+      - name: Vérification de jeux absents (n'enregistre rien)
+        if: inputs.categorie == 'vérifier des jeux'
+        working-directory: data
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          NOMS: ${{ inputs.jeux }}
+        run: |
+          IFS=';' read -ra liste <<< "$NOMS"
+          noms=()
+          for n in "${liste[@]}"; do n="$(echo "$n" | xargs)"; [ -n "$n" ] && noms+=("$n"); done
+          python pourquoi_absent_jeu.py "${noms[@]}"
+
       # Le site doit encore se construire et les tests passer avec les nouvelles données, sinon rien n'est enregistré
       - uses: actions/setup-node@v4
+        if: inputs.categorie != 'vérifier des jeux'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: inputs.categorie != 'vérifier des jeux'
       - name: Tests avec les nouvelles données
+        if: inputs.categorie != 'vérifier des jeux'
         run: npm test
 
       - name: Enregistrement dans le dépôt
+        if: inputs.categorie != 'vérifier des jeux'
         id: commit
         run: |
           git config user.name "Trix923"

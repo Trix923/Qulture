@@ -109,7 +109,8 @@ app.get("/profil/parties", async (c) => {
 // Profil d'un autre joueur (/joueur/Pseudo) : ses statistiques, ouvertes par-dessus la page (superposition.js)
 // depuis un salon, la liste des personnes en ligne ou la discussion
 app.get("/joueur/:pseudo", async (c) => {
-  const autre = await comptes(c.env).par_pseudo(decodeURIComponent(c.req.param("pseudo")).slice(0, 40));
+  // (le paramètre est déjà décodé par Hono : le décoder une 2e fois planterait sur un "%")
+  const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
   if (!autre) return c.notFound();
   if (c.get("joueur")?.id === autre.id) return c.redirect("/profil");
   const stats = await comptes(c.env).stats(autre.id);
@@ -121,7 +122,7 @@ app.get("/joueur/:pseudo/parties", async (c) => {
   c.header("Cache-Control", "no-store");
   const depuis = Number(c.req.query("depuis"));
   if (!Number.isInteger(depuis) || depuis < 0 || depuis > 1_000_000) return c.json({ erreur: "depuis" }, 400);
-  const autre = await comptes(c.env).par_pseudo(decodeURIComponent(c.req.param("pseudo")).slice(0, 40));
+  const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
   if (!autre) return c.json({ erreur: "joueur" }, 404);
   const historique = await comptes(c.env).historique(autre.id, depuis);
   return c.json({ lignes: lignes_parties(choisir_langue(c), historique), n: historique.length });

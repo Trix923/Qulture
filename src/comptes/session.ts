@@ -74,8 +74,8 @@ export function retour_sur(brut: string | undefined | null): string {
   return brut && brut.startsWith("/") && !brut.startsWith("//") && !brut.startsWith("/\\") ? brut : "/salon";
 }
 
-// Pages et API réservées aux joueurs connectés
-const RESERVEES = [/^\/profil/, /^\/compte/, /^\/salon/];
+// Pages et API réservées aux joueurs connectés (les profils des autres joueurs aussi : seuls les joueurs les voient)
+const RESERVEES = [/^\/profil/, /^\/compte/, /^\/salon/, /^\/joueur\//];
 
 export const exiger_compte: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (c, next) => {
   const chemin = c.req.path;

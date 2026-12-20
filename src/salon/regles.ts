@@ -257,6 +257,8 @@ export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
   joueur.connecte = false;
   joueur.parti = maintenant;
   if (etat.phase === "attente") etat.joueurs = etat.joueurs.filter((j) => j !== joueur);
+  // Salon public vidé en pleine partie : elle s'arrête (le prochain arrivé attend dans la salle d'attente)
+  if (etat.publique && etat.phase !== "attente" && connectes(etat) === 0) revenir_attente(etat);
   choisir_hote(etat);
   maj_depart_public(etat, maintenant);
   etat.activite = maintenant;
