@@ -3133,3 +3133,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 }
 .liste-en-ligne .dropdown-item-text { padding-right: 1.1rem; }
 .liste-en-ligne .lien-profil > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+/* Fenêtre étroite (FAQ, mentions légales...) : la colonne prend toute la largeur de la fenêtre */
+.superposition-etroite .modal-body .col-lg-8 { flex: 0 0 100%; max-width: 100%; }
+.superposition-etroite .modal-body .page-legale,
+.superposition-etroite .modal-body .carte-compte { max-width: none; }

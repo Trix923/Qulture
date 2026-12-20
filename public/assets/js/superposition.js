@@ -53,6 +53,13 @@ const QultureSuperposition = (function () {
           if (!contenu) { location.href = finale.href; return; }
           corps.replaceChildren.apply(corps, Array.from(contenu.childNodes).map(function (noeud) { return document.adoptNode(noeud); }));
           titre.textContent = doc.title;
+          // Page faite d'une seule colonne étroite (FAQ, mentions légales, mot de passe oublié...) : une fenêtre
+          // moins large, que la colonne remplit ; les pages en grille (profil, compte, crédits) gardent la grande
+          const etroite = Boolean(corps.querySelector(".col-lg-8, .page-legale, .carte-compte"));
+          const dialogue = modale.querySelector(".modal-dialog");
+          dialogue.classList.toggle("modal-lg", etroite);
+          dialogue.classList.toggle("modal-xl", !etroite);
+          modale.classList.toggle("superposition-etroite", etroite);
           // Le pseudo ou la photo ont pu changer (page Mon compte) : le bouton du profil de l'en-tête suit
           const compte = document.querySelector(".entete-compte"), compte2 = doc.querySelector(".entete-compte");
           if (compte && compte2) {
