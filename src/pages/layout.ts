@@ -116,6 +116,38 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
           <span class="visually-hidden"> – ${t("nav.accueil")}</span>
         </a>
 
+          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
+               Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
+          <div class="dropdown entete-en-ligne d-none" id="en-ligne">
+            <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
+                    data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
+              <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
+            </button>
+            <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
+                 data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
+                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
+                 data-erreur="${t("nav.en_ligne_erreur")}"></div>
+          </div>
+          <!-- Le dernier nombre connu s'affiche TOUT DE SUITE (sans attendre le serveur) : la pastille ne
+               disparaît pas puis ne réapparaît pas à chaque changement de page -->
+          <script nonce="${nonce}">
+            (function () {
+              try {
+                var d = JSON.parse(localStorage.getItem("en-ligne") || "null");
+                if (!d || typeof d.n !== "number" || Date.now() - d.quand > 180000) return;
+                var b = document.querySelector("#en-ligne button");
+                var m = (d.n > 1 ? b.dataset.plusieurs : b.dataset.un).split("{n}");
+                var z = document.getElementById("en-ligne-texte");
+                z.textContent = "";
+                var a = document.createElement("span"); a.textContent = m[0]; a.className = "en-ligne-libelle";
+                var c = document.createElement("span"); c.textContent = d.n;
+                var e = document.createElement("span"); e.textContent = m[1] || ""; e.className = "en-ligne-libelle";
+                z.append(a, c, e);
+                document.getElementById("en-ligne").classList.remove("d-none");
+              } catch (e) {}
+            })();
+          </script>
+
           <!-- Jouer : bouton rond (pilule) avec le triangle "lecture" ; enfoncé sur les pages du jeu -->
           <a class="btn btn-sm btn-primary bouton-jouer entete-jouer${page === "salon" ? " active" : ""}" href="/salon"${page === "salon" ? ' aria-current="page"' : ""}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
@@ -173,31 +205,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
             <span class="morceau-texte"><span class="morceau-titre"></span> <span class="morceau-auteur"></span></span>
       </span>
 
-          <!-- Personnes en ligne (assets/js/en-ligne.js) : caché tant que le nombre n'est pas connu.
-               Un clic ouvre la liste des pseudos (joueurs connectés seulement). -->
-          <div class="dropdown entete-en-ligne d-none" id="en-ligne">
-            <button class="en-ligne" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${t("nav.en_ligne_aide")}"
-                    data-un="${t("nav.en_ligne_un")}" data-plusieurs="${t("nav.en_ligne")}">
-              <span class="point-en-ligne" aria-hidden="true"></span><span id="en-ligne-texte"></span>
-            </button>
-            <div class="dropdown-menu liste-en-ligne" id="liste-en-ligne"
-                 data-connexion="${t("nav.en_ligne_connexion")}" data-visiteurs="${t("nav.en_ligne_visiteurs")}"
-                 data-visiteur="${t("nav.en_ligne_visiteur")}" data-chargement="${t("nav.en_ligne_chargement")}"
-                 data-erreur="${t("nav.en_ligne_erreur")}"></div>
-          </div>
-          <!-- Le dernier nombre connu s'affiche TOUT DE SUITE (sans attendre le serveur) : la pastille ne
-               disparaît pas puis ne réapparaît pas à chaque changement de page -->
-          <script nonce="${nonce}">
-            (function () {
-              try {
-                var d = JSON.parse(localStorage.getItem("en-ligne") || "null");
-                if (!d || typeof d.n !== "number" || Date.now() - d.quand > 180000) return;
-                var b = document.querySelector("#en-ligne button");
-                document.getElementById("en-ligne-texte").textContent = (d.n > 1 ? b.dataset.plusieurs : b.dataset.un).replace("{n}", d.n);
-                document.getElementById("en-ligne").classList.remove("d-none");
-              } catch (e) {}
-            })();
-          </script>
           <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
                menu : Profil (statistiques), Mon compte, Se déconnecter -->
           ${joueur ? `

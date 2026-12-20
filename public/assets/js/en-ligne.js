@@ -31,7 +31,14 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
-                texte.textContent = (d.n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).replace("{n}", d.n);
+                // Le nombre et le libellé ("en ligne") à part : sur téléphone, seul le nombre reste affiché
+                const morceaux = (d.n > 1 ? bouton.dataset.plusieurs : bouton.dataset.un).split("{n}");
+                const avant = document.createElement("span"), nombre = document.createElement("span"), apres = document.createElement("span");
+                avant.className = apres.className = "en-ligne-libelle";
+                avant.textContent = morceaux[0];
+                nombre.textContent = d.n;
+                apres.textContent = morceaux[1] || "";
+                texte.replaceChildren(avant, nombre, apres);
                 zone.classList.remove("d-none");
                 try { localStorage.setItem("en-ligne", JSON.stringify({ n: d.n, quand: Date.now() })); } catch (e) {}
             })

@@ -2647,27 +2647,41 @@ html.changement-theme .theme-icones .theme-item {
 @media (max-width: 991.98px) {
   .entete .entete-jouer { margin-left: auto; }
   .bouton-menu { margin-left: 0.35rem; }
+  /* Barre du haut : logo, en ligne ............ Jouer, menu */
+  .entete .entete-en-ligne { margin-left: 0.15rem; }
   /* Menu déplié, sous l'en-tête :
-       langue · thème · son ............ en ligne
-       profil
+       langue · thème · son ................ profil
        ♪ morceau en cours – auteur */
   .menu-entete { flex-basis: 100%; }
   .menu-entete.show,
   .menu-entete.collapsing {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "reglages enligne" "compte compte" "musique musique";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "reglages compte" "musique musique";
     align-items: center;
     gap: 0.8rem 0.6rem;
   }
   .menu-entete.show { padding: 0.9rem 0 0.3rem; }
-  .menu-entete .entete-reglages  { grid-area: reglages; justify-self: start; }
-  .menu-entete .entete-en-ligne  { grid-area: enligne; }
-  .menu-entete .entete-compte    { grid-area: compte; justify-self: start; }
+  .menu-entete .entete-reglages  { grid-area: reglages; }
+  .menu-entete .entete-compte    { grid-area: compte; justify-self: end; min-width: 0; }
   .menu-entete .musique-en-cours { grid-area: musique; max-width: 100%; margin: 0; }
   .menu-entete .musique-en-cours .morceau-texte { flex-direction: row; gap: 0.35rem; }
   .menu-entete .musique-en-cours .morceau-auteur::before { content: "– "; }
-  .menu-entete .pseudo-menu { max-width: 14rem; }
+  .menu-entete .pseudo-menu { max-width: 9rem; }
+}
+/* Téléphones : "en ligne" ne garde que le point vert et le nombre ; très étroit, Jouer ne garde que le triangle */
+@media (max-width: 479.98px) {
+  .entete .en-ligne-libelle { display: none; }
+  .entete .bouton-profil .pseudo-menu { max-width: 6.5rem; }
+}
+@media (max-width: 379.98px) {
+  .entete .bouton-jouer span { display: none; }
+  .entete .bouton-jouer { padding-left: 0.75rem; padding-right: 0.75rem; }
 }
 /* Verrou : son dessus est aussi soulevé vers le haut ; on le redescend pour qu'il soit centré sur le titre */
 #bouton-verrou { top: var(--q-relief); }
+/* Menu déplié sur un écran très étroit : le bouton du profil se resserre (pseudo coupé "...") plutôt que
+   de passer sur le bouton du son */
+.menu-entete .entete-compte { max-width: 100%; }
+.menu-entete .bouton-profil { max-width: 100%; }
+.menu-entete .bouton-profil .pseudo-menu { min-width: 0; flex: 0 1 auto; }
