@@ -3213,7 +3213,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 .point-statut.en_ligne { background-color: #2fbf5b; }
 .point-statut.en_partie { background-color: var(--q-orange); }
 .statut-ami .point-statut { position: static; display: inline-block; vertical-align: -1px; }
-.statut-ami { color: #3b3127; line-height: 1.2; }
+.statut-ami { color: inherit; opacity: 0.8; line-height: 1.2; }
 .min-w-0 { min-width: 0; }
 
 /* Fenêtre Amis : liste à gauche, discussion à droite (téléphone : l'une ou l'autre) */
@@ -3357,7 +3357,7 @@ button.code-salon { position: relative; }
   letter-spacing: normal;
   line-height: 1.15;
   text-wrap: balance;
-  color: #111;
+  color: var(--q-texte, #111);
   -webkit-text-stroke: 0;
   text-shadow: none;
   white-space: normal;
