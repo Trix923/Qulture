@@ -404,6 +404,9 @@
 
     // ---------- État reçu -> écran ----------
     function afficher_etat() {
+        // Nouvelle partie (salle d'attente, ou "Rejouer" depuis l'écran de fin) : son record sera relu
+        if (etat.phase === "attente" || (phase_precedente === "fin" && etat.phase !== "fin")) { record_demande = false; record_avant = null; }
+        phase_precedente = etat.phase;
         ajouter_messages(etat.chat || []);
         if (etat.phase !== "fin") fin_affichee = false;
         if (etat.phase === "attente") afficher_attente();
@@ -744,8 +747,20 @@
         musique(false);
     }
 
+    // Seul : ton meilleur score AVANT cette partie (lu à son début), pour l'écran de fin
+    let record_avant = null, record_demande = false, phase_precedente = null;
+    function lire_record() {
+        if (record_demande || etat.joueurs.length > 1) return;
+        record_demande = true;
+        fetch("/profil/record", { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d && typeof d.meilleur === "number") record_avant = d.meilleur; })
+            .catch(function () {});
+    }
+
     function afficher_jeu() {
         montrer("ecran-jeu");
+        lire_record();
         ambiance(false);
         // Seul dans le salon : pas de classement à côté de l'image
         const seul = etat.joueurs.length <= 1;
@@ -1141,7 +1156,9 @@
     let minuteur_suivante = null;
     function compte_suivante() {
         clearTimeout(minuteur_suivante);
-        if (etat.phase !== "resultat" || !etat.fin) return;
+        // Seul : pas de compte à rebours, le bouton "Manche suivante" au milieu
+        $("pied-resultat").classList.toggle("solo", !etat.fin);
+        if (etat.phase !== "resultat" || !etat.fin) { texte($("texte-suivante"), ""); return; }
         const reste = Math.max(0, Math.ceil((etat.fin - heure_serveur()) / 1000));
         texte($("texte-suivante"), T(etat.numero >= etat.total ? "salon.derniere" : "salon.suivante_dans", { n: reste }));
         if (reste > 0) minuteur_suivante = setTimeout(compte_suivante, 250);
@@ -1158,8 +1175,27 @@
         afficher_joueurs("classement-final", false);
         const premier = etat.joueurs[0];
         const egalite = etat.joueurs.length > 1 && etat.joueurs[1].score === premier.score;
-        texte($("texte-gagnant"), egalite ? T("salon.egalite")
-            : premier.id === etat.toi ? T("salon.gagnant_toi") : T("salon.gagnant", { pseudo: premier.pseudo }));
+        // Seul : pas de classement ni de "Tu gagnes la partie", mais ton score, tes images trouvées et ton record
+        const solo = etat.joueurs.length <= 1;
+        $("classement-final").classList.toggle("d-none", solo);
+        texte($("titre-fin"), solo ? T("salon.fin_solo") : T("salon.fin_titre"));
+        const record = $("texte-record");
+        if (solo) {
+            const temps = etat.mes_temps || [];
+            const trouvees = temps.filter(function (x) { return x !== null; }).length;
+            texte($("texte-gagnant"), T("salon.score_solo", { score: premier ? premier.score : 0, n: trouvees, total: temps.length }));
+            const score = premier ? premier.score : 0;
+            record.classList.toggle("d-none", record_avant === null);
+            if (record_avant !== null) {
+                const nouveau = score > record_avant && score > 0;
+                record.classList.toggle("nouveau-record", nouveau);
+                texte(record, nouveau ? T("salon.nouveau_record") : T("salon.record", { score: Math.max(record_avant, score) }));
+            }
+        } else {
+            record.classList.add("d-none");
+            texte($("texte-gagnant"), egalite ? T("salon.egalite")
+                : premier.id === etat.toi ? T("salon.gagnant_toi") : T("salon.gagnant", { pseudo: premier.pseudo }));
+        }
         const hote = suis_hote();
         $("bouton-rejouer").classList.toggle("d-none", !hote);
         $("bouton-reglages").classList.toggle("d-none", !hote);
@@ -1208,7 +1244,7 @@
         if (!fin_affichee) {
             fin_affichee = true;
             manche_affichee = 0;
-            if (premier && premier.id === etat.toi && !egalite && typeof lancer_confettis === "function") lancer_confettis();
+            if (!solo && premier && premier.id === etat.toi && !egalite && typeof lancer_confettis === "function") lancer_confettis();
         }
     }
     $("bouton-rejouer").addEventListener("click", function () { fin_affichee = false; envoyer({ type: "lancer" }); });

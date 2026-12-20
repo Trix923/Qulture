@@ -527,5 +527,10 @@
   "js.amis.inviter_chargement": "Chargement…",
   "js.amis.ajout_envoye": "Demande envoyée ✓",
   "js.amis.deja_la": "Déjà dans ce salon",
-  "js.amis.inviter_un": "Inviter"
+  "js.amis.inviter_un": "Inviter",
+  "js.salon.fin_solo": "Partie terminée !",
+  "js.salon.score_solo": "{score} points · {n} images trouvées sur {total}",
+  "js.salon.record": "Ton record : {score} points",
+  "js.salon.nouveau_record": "Nouveau record !",
+  "mode.etape_sorte": "Films, séries ou les deux"
 }

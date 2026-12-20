@@ -237,6 +237,8 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
   etat.activite = maintenant;
   choisir_hote(etat);
   maj_depart_public(etat, maintenant);
+  // Plus seul pendant que la réponse est affichée : la manche suivante repart toute seule
+  if (etat.phase === "resultat" && etat.echeance === null && !seul(etat)) etat.echeance = maintenant + PAUSE_RESULTAT;
   return { ok: true, joueur };
 }
 
@@ -436,10 +438,12 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
   return { ok: true, verdict: { bonne, points: essai.points, temps: essai.temps, vies: partie.vies > 0 ? partie.vies - essai.erreurs : null } };
 }
 
+// Fin de manche : à plusieurs, la réponse reste affichée PAUSE_RESULTAT ; seul, on passe quand on veut
+// (bouton "Manche suivante")
 function finir_manche(etat: EtatSalon, maintenant: number) {
   etat.phase = "resultat";
   etat.controle = null;
-  etat.echeance = maintenant + PAUSE_RESULTAT;
+  etat.echeance = seul(etat) ? null : maintenant + PAUSE_RESULTAT;
 }
 
 function manche_suivante(etat: EtatSalon, maintenant: number) {
@@ -450,7 +454,7 @@ function manche_suivante(etat: EtatSalon, maintenant: number) {
   }
 }
 
-// Seul joueur connecté : il peut passer l'écran de résultat sans attendre (à plusieurs, chacun a le temps de le lire)
+// Seul joueur connecté : c'est lui qui passe à la manche suivante (à plusieurs, chacun a le temps de lire la réponse)
 export const seul = (etat: EtatSalon) => etat.joueurs.filter((j) => j.connecte).length <= 1;
 
 export function passer(etat: EtatSalon, jeton: string, maintenant: number): Resultat {

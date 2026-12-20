@@ -195,6 +195,21 @@ describe("partie", () => {
     expect(etat.joueurs.every((j) => j.score === 0)).toBe(true);
   });
 
+  it("seul : le résultat attend qu'il passe ; si quelqu'un arrive, il repart tout seul", () => {
+    const etat = salon_avec(1, 0);
+    lancer(etat, jeton(1), 0);
+    const manche = manche_actuelle(etat)!;
+    repondre(etat, jeton(1), titre(manche.id), 1, manche.debut + 1000);
+    expect(etat.phase).toBe("resultat");
+    expect(etat.echeance).toBeNull();
+    expect(avancer(etat, manche.debut + 60_000)).toBe(false);   // pas de manche suivante automatique
+    expect(vue(etat, jeton(1)).numero).toBe(1);
+    arriver(etat, jeton(2), "Joueur 2", manche.debut + 61_000);
+    expect(etat.echeance).toBe(manche.debut + 61_000 + PAUSE_RESULTAT);
+    avancer(etat, manche.debut + 61_000 + PAUSE_RESULTAT);
+    expect(vue(etat, jeton(1)).numero).toBe(2);
+  });
+
   it("à plusieurs, personne ne peut passer le résultat (il défile tout seul)", () => {
     const etat = salon_avec(2, 0);
     lancer(etat, jeton(1), 0);

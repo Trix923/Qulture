@@ -99,6 +99,12 @@ app.get("/profil", async (c) => {
   return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, cree), ["appel.js", "profil.js"]);
 });
 
+// Meilleur score (écran de fin d'une partie en solo : "Ton record", "Nouveau record !")
+app.get("/profil/record", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ meilleur: (await comptes(c.env).stats(c.get("joueur")!.id)).meilleur });
+});
+
 // Profil : 10 parties de plus (bouton sous le tableau des dernières parties)
 app.get("/profil/parties", async (c) => {
   c.header("Cache-Control", "no-store");

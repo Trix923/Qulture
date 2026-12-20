@@ -161,14 +161,17 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
         </div>
       </div>
       <div class="row g-3 mb-3 grille-categories">${populaires.map((c) => carte_type(c, c === CATEGORIES_PRESENTES[0])).join("")}
-      </div>${CATEGORIES_PRESENTES.includes("film") ? `
+      </div>`;
+
+  const plus = `${CATEGORIES_PRESENTES.includes("film") ? `
       <!-- Films et séries : les deux, ou une seule des deux -->
-      <div class="d-flex flex-wrap gap-2 mb-4${cache_si("film")}" data-pour="film" role="group" aria-label="${t("mode.type_film")}">${SORTES_FILM.map((s) => `
+      <div class="${cache_si("film").trim()}" data-pour="film">
+      ${titre_etape(t("mode.etape_sorte"))}
+      <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="${t("mode.etape_sorte")}">${SORTES_FILM.map((s) => `
         <input type="radio" class="btn-check" name="sorte" id="sorte-${s}" value="${s}"${s === "tous" ? " checked" : ""}${desactive_si("film")}>
         <label class="btn btn-sm btn-contour" for="sorte-${s}">${t("mode.sorte_" + s)}</label>`).join("")}
-      </div>` : ""}`;
-
-  const plus = `
+      </div>
+      </div>` : ""}
       <!-- Popularité -->
       ${titre_etape(texte_par_categorie(t, "mode.etape_popularite"))}
       <div class="d-flex flex-wrap gap-2 mb-4">${niveaux}

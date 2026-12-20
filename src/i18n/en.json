@@ -527,5 +527,10 @@
   "js.amis.inviter_chargement": "Loading…",
   "js.amis.ajout_envoye": "Request sent ✓",
   "js.amis.deja_la": "Already in this room",
-  "js.amis.inviter_un": "Invite"
+  "js.amis.inviter_un": "Invite",
+  "js.salon.fin_solo": "Game over!",
+  "js.salon.score_solo": "{score} points · {n} of {total} images found",
+  "js.salon.record": "Your best: {score} points",
+  "js.salon.nouveau_record": "New personal best!",
+  "mode.etape_sorte": "Movies, TV series or both"
 }

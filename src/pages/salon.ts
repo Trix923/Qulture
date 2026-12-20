@@ -222,7 +222,8 @@ ${reglages.plus}
                 <p class="small text-body-secondary fst-italic mb-0" id="fiche-source"></p>
               </div>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-3">
+            <!-- À plusieurs : "Manche suivante dans 5 s" ; seul : le bouton, au milieu (pas d'attente) -->
+            <div class="d-flex flex-wrap align-items-center gap-3 pied-resultat" id="pied-resultat">
               <span class="text-body-secondary" id="texte-suivante"></span>
               <button type="button" class="btn btn-primary ms-auto d-none" id="bouton-passer">${t("salon.manche_suivante")}</button>
             </div>
@@ -240,8 +241,10 @@ ${reglages.plus}
     <!-- Classement final -->
     <div id="ecran-fin" class="ecran d-none">
       <div class="text-center mb-4">
-        <h1 class="display-6 fw-bold mb-2">${t("salon.fin_titre")}</h1>
+        <h1 class="display-6 fw-bold mb-2" id="titre-fin">${t("salon.fin_titre")}</h1>
         <p class="fs-5 mb-0" id="texte-gagnant"></p>
+        <!-- Seul : ton record (meilleur score), et "Nouveau record !" s'il est battu -->
+        <p class="mb-0 mt-2 d-none" id="texte-record"></p>
       </div>
       <div class="row g-4">
         <div class="col-lg-5">

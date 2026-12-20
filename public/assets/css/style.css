@@ -3294,3 +3294,24 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 }
 /* Liste vide (pas encore d'amis) : rien du tout, pas un cadre vide */
 .liste-amis:empty { display: none; }
+
+/* Fin de manche en solo : "Manche suivante" en grand, au milieu */
+.pied-resultat.solo { justify-content: center; }
+.pied-resultat.solo #texte-suivante { display: none; }
+.pied-resultat.solo #bouton-passer {
+  margin-left: 0 !important;
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 2.5rem;
+  --bs-btn-font-size: 1.15rem;
+}
+/* Fin de partie en solo : le record */
+#texte-record { font-weight: 700; }
+#texte-record.nouveau-record {
+  display: inline-block;
+  padding: 0.15rem 0.8rem;
+  border: 2px solid #111;
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  box-shadow: 0 3px 0 #111;
+}
