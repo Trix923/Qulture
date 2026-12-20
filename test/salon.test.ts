@@ -210,11 +210,11 @@ describe("partie", () => {
     const etat = salon_avec(2, 0);
     lancer(etat, jeton(1), 0);
     const manche = manche_actuelle(etat)!;
-    repondre(etat, jeton(2), "  Matrix\n ", 1, manche.debut + 1000);
+    repondre(etat, jeton(2), "  Qzx Matrix\n ", 1, manche.debut + 1000);
     repondre(etat, jeton(2), "x".repeat(300), 2, manche.debut + 2000);
     repondre(etat, jeton(1), titre(manche.id), 3, manche.debut + 3000);   // la bonne n'est pas montrée
     const bob = vue(etat, jeton(1)).joueurs.find((j) => j.pseudo === "Joueur 2")!;
-    expect(bob.ratees).toEqual(["Matrix", "x".repeat(LONGUEUR_RATEE)]);
+    expect(bob.ratees).toEqual(["Qzx Matrix", "x".repeat(LONGUEUR_RATEE)]);
     expect(vue(etat, jeton(2)).joueurs.find((j) => j.pseudo === "Joueur 1")!.ratees).toEqual([]);
     avancer(etat, etat.echeance!);
     retour_attente(etat, jeton(1));
