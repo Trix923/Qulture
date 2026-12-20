@@ -315,7 +315,6 @@
         const hote = suis_hote();
         racine.querySelectorAll(".champs-salon").forEach(function (f) { f.disabled = !hote; });
         $("bouton-lancer").classList.toggle("d-none", !hote);
-        $("attente-hote").classList.toggle("d-none", hote || etat.publique);
         // Salon public : pas de réglages à montrer, seulement le départ automatique
         form_salon.classList.toggle("d-none", etat.publique);
         $("carte-public").classList.toggle("d-none", !etat.publique);
@@ -956,7 +955,9 @@
             jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
             // L'image continue de se dépixelliser : on voit où en sont les autres (elle n'est nette qu'au résultat)
             titre_manche.textContent = T("jeu.bien_joue");
-            texte(sous_titre, T("jeu.trouve_en", { temps: String(v.temps).replace(".", T("decimal")) }) + " " + T("salon.attente_autres"));
+            // (à plusieurs, le temps est déjà dans le classement à droite : seulement "en attente des autres")
+            texte(sous_titre, etat.joueurs.length > 1 ? T("salon.attente_autres")
+                : T("jeu.trouve_en", { temps: String(v.temps).replace(".", T("decimal")) }) + " " + T("salon.attente_autres"));
             const ancien = parseInt(affichage_score.textContent, 10) || 0;
             const arreter = QultureManche.animer_gain(affichage_score, affichage_gain, ancien, v.points);
             arreter_gain = arreter;
@@ -1003,7 +1004,8 @@
                 titre_manche.textContent = j && j.statut === "perdu" ? T("jeu.perdu") : T("jeu.temps_ecoule");
                 texte(sous_titre, "");
             } else {
-                texte(sous_titre, T("jeu.trouve_en", { temps: String(j.temps).replace(".", T("decimal")) }));
+                // Seul : le temps mis pour trouver ; à plusieurs, il est déjà dans le classement à droite
+                texte(sous_titre, etat.joueurs.length > 1 ? "" : T("jeu.trouve_en", { temps: String(j.temps).replace(".", T("decimal")) }));
             }
             if (image_prete) reveler_image();
             remplir_fiche();

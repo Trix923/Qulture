@@ -129,8 +129,6 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
           <div class="place-chat" data-ecran="ecran-attente"></div>
         </div>
         <div class="col-lg-8">
-          <!-- Pour les invités, avant les réglages (sur téléphone, ils sont longs) -->
-          <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
           <!-- Salon public : pas de réglages, la partie démarre toute seule (compte à rebours mis à jour par salon.js) -->
           <div class="card carte-public mb-4 d-none" id="carte-public">
             <div class="card-body text-center py-4">
