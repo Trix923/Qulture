@@ -32,7 +32,8 @@
       });
 
       let duree = DUREE_TOUR;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) duree = 0;   // sans animation
+      // Sans animation : on attend quand même la fin du son du clic (sinon la nouvelle page le coupe net)
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) duree = 180;
       rotation += 180;
       if (icones) icones.style.setProperty("--rotation", rotation + "deg");
 

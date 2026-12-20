@@ -214,6 +214,26 @@ const QultureSons = (function () {
     }, DUREE_CLIC);
   });
 
+  // Formulaire envoyé (connexion, créer un salon...) : même chose, on laisse le son du clic se jouer avant
+  // de changer de page. Les formulaires gérés par la page elle-même (discussion, réglages...) annulent
+  // l'envoi avant (defaultPrevented) : on n'y touche pas.
+  document.addEventListener("submit", function (e) {
+    const form = e.target;
+    if (e.defaultPrevented || !sonActive() || form.dataset.envoye === "1") return;
+    e.preventDefault();
+    form.dataset.envoye = "1";
+    // Le bouton qui a envoyé le formulaire peut porter une valeur (name / value) : on la garde
+    const bouton = e.submitter;
+    if (bouton && bouton.name) {
+      const champ = document.createElement("input");
+      champ.type = "hidden";
+      champ.name = bouton.name;
+      champ.value = bouton.value;
+      form.appendChild(champ);
+    }
+    setTimeout(function () { HTMLFormElement.prototype.submit.call(form); }, DUREE_CLIC);
+  });
+
   // ---------- Bouton couper / remettre le son, curseur de volume ----------
   const boutonSon = document.getElementById("bouton-son");
   const curseurVolume = document.getElementById("volume-son");

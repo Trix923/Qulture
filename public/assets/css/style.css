@@ -2350,3 +2350,10 @@ button.en-ligne:focus-visible {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
+/* Bouton du son : au survol il s'ouvre sur le curseur de volume (orange) ; il garde donc son fond beige,
+   sinon le curseur serait orange sur orange */
+.controle-son:hover,
+.controle-son:has(:focus-visible) {
+  background-color: var(--q-pastille);
+}
