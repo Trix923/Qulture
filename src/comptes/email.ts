@@ -12,6 +12,7 @@ interface Message {
   sujet: string;
   paragraphes: string[];   // texte brut (échappé dans la version HTML)
   bouton?: { texte: string; lien: string };
+  code?: string;           // code de confirmation, affiché en grand
   note?: string;           // petite ligne en bas
 }
 
@@ -19,11 +20,12 @@ interface Message {
 // site : adresse du site (https://...), pour le logo (image PNG : les messageries n'affichent pas le SVG)
 export async function envoyer_email(env: Env, destinataire: string, pseudo: string, m: Message, site: string): Promise<boolean> {
   if (!email_possible(env)) return false;
-  const texte = [...m.paragraphes, m.bouton ? `${m.bouton.texte} : ${m.bouton.lien}` : "", m.note ?? "", "Qulture"].filter(Boolean).join("\n\n");
+  const texte = [...m.paragraphes, m.code ?? "", m.bouton ? `${m.bouton.texte} : ${m.bouton.lien}` : "", m.note ?? "", "Qulture"].filter(Boolean).join("\n\n");
   const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#fbf1e1;font-family:Arial,Helvetica,sans-serif;color:#111">
   <div style="max-width:480px;margin:0 auto;background:#fff8ec;border:2px solid #111;border-radius:12px;box-shadow:6px 6px 0 #111;padding:24px">
     <p style="margin:0 0 18px"><img src="${esc(site)}/assets/img/logo-email.png" width="180" height="54" alt="Qulture" style="display:block;border:0;width:180px;height:auto"></p>
     ${m.paragraphes.map((p) => `<p style="margin:0 0 14px;line-height:1.45">${esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`).join("\n    ")}
+    ${m.code ? `<p style="margin:20px 0;text-align:center"><span style="display:inline-block;background:#fff;border:2px solid #111;border-radius:10px;box-shadow:4px 4px 0 #111;padding:12px 22px;font-size:32px;font-weight:900;letter-spacing:8px;font-family:Consolas,Menlo,monospace">${esc(m.code)}</span></p>` : ""}
     ${m.bouton ? `<p style="margin:20px 0"><a href="${esc(m.bouton.lien)}" style="display:inline-block;background:#ea8909;color:#000;font-weight:800;text-decoration:none;border:2px solid #111;border-radius:8px;box-shadow:4px 4px 0 #111;padding:10px 18px">${esc(m.bouton.texte)}</a></p>` : ""}
     ${m.note ? `<p style="margin:16px 0 0;font-size:13px;color:#555">${esc(m.note)}</p>` : ""}
   </div></body></html>`;
@@ -51,7 +53,25 @@ export async function envoyer_email(env: Env, destinataire: string, pseudo: stri
 const PAS_TOI_FR = "Ce n'était pas toi ? Change ton mot de passe tout de suite (page « Mot de passe oublié ? » si besoin).";
 const PAS_TOI_EN = "Wasn't you? Change your password right away (use “Forgot your password?” if needed).";
 
+export type ButCode = "inscription" | "mdp" | "email";
+
 export const emails = {
+  code: (l: Langue, pseudo: string, code: string, but: ButCode): Message => {
+    const quoi = l === "en"
+      ? { inscription: "confirm the creation of your account", mdp: "confirm your new password", email: "confirm your new email address" }[but]
+      : { inscription: "confirmer la création de ton compte", mdp: "confirmer ton nouveau mot de passe", email: "confirmer ta nouvelle adresse e-mail" }[but];
+    return l === "en" ? {
+      sujet: `Qulture: your code is ${code}`,
+      paragraphes: [`Hi **${pseudo}**,`, `Here is your code to ${quoi} (valid for 15 minutes):`],
+      code,
+      note: "Didn't ask for this? Ignore this email: nothing changes.",
+    } : {
+      sujet: `Qulture : ton code est ${code}`,
+      paragraphes: [`Bonjour **${pseudo}**,`, `Voici ton code pour ${quoi} (valable 15 minutes) :`],
+      code,
+      note: "Tu n'as rien demandé ? Ignore cet e-mail : rien ne change.",
+    };
+  },
   bienvenue: (l: Langue, pseudo: string, site: string): Message => l === "en" ? {
     sujet: `Welcome to Qulture, ${pseudo}!`,
     paragraphes: [`Hi **${pseudo}**,`, "Welcome to Qulture! A picture appears in big pixels and gets sharper every second: the sooner you recognize it, the more points you score.", "Movies, series, video games, anime, flags, football clubs, albums, books… play alone or with friends in a room."],

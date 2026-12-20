@@ -103,7 +103,8 @@ Optional, for "Continue with Google / Discord / Twitch" (a service without keys 
 
 To test them locally, put the same keys in `.dev.vars`.
 
-Optional, for emails — welcome, "Forgot your password?", and a notice when the email address, password or
+Optional, for emails — welcome, 6-digit confirmation codes (sign-up, new password, new email address), "Forgot
+your password?", and a notice when the email address, password or
 username changes or the account is deleted (sent with [Brevo](https://www.brevo.com), free plan: 300 emails a day).
 The first deploy with these keys logs everyone out once, so that existing players get the welcome email when they
 log back in:

@@ -10,7 +10,7 @@
 import { Hono } from "hono";
 import { afficher } from "../afficher";
 import type { Env } from "../env";
-import { page_choix_pseudo, page_compte, page_connexion, page_inscription, page_mdp_oublie, page_nouveau_mdp } from "../pages/comptes";
+import { page_choix_pseudo, page_code_inscription, page_compte, page_connexion, page_inscription, page_mdp_oublie, page_nouveau_mdp } from "../pages/comptes";
 import { choisir_langue } from "../i18n";
 import { email_possible, emails, envoyer_email } from "./email";
 import { FOURNISSEURS, type Fournisseur, type Joueur, PHOTO_MAX, empreinte } from "./logique";
@@ -150,6 +150,18 @@ routes_comptes.post("/inscription", async (c) => {
   const f = await c.req.parseBody();
   const email = texte(f.email), pseudo = texte(f.pseudo), retour = retour_sur(texte(f.retour));
   // Mentions légales et confidentialité acceptées (case à cocher obligatoire)
+  if (texte(f.accepte) === "on" && email_possible(c.env)) {
+    // E-mails disponibles : le compte n'est créé qu'avec le code reçu à l'adresse donnée
+    const p = await comptes(c.env).preparer_inscription(email, pseudo, texte(f.mdp));
+    if (p.ok) {
+      avertir(c, p.email, p.pseudo, (l) => emails.code(l, p.pseudo, p.code, "inscription"));
+      return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email: p.email, retour, erreur: null, renvoye: false }));
+    }
+    c.status(400);
+    return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
+      erreur: p.erreur, email, pseudo, retour, fournisseurs: fournisseurs_actifs(c.env),
+    }), ["pseudo.js"]);
+  }
   const r = texte(f.accepte) !== "on" ? { ok: false as const, erreur: "conditions" }
     : !(await creation_permise(c)) ? { ok: false as const, erreur: "trop_creations" }
     : await comptes(c.env).inscrire(email, pseudo, texte(f.mdp));
@@ -158,6 +170,38 @@ routes_comptes.post("/inscription", async (c) => {
   return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
     erreur: r.erreur, email, pseudo, retour, fournisseurs: fournisseurs_actifs(c.env),
   }), ["pseudo.js"]);
+});
+
+// Code reçu par e-mail : le compte est créé
+routes_comptes.post("/inscription/code", async (c) => {
+  const f = await c.req.parseBody();
+  const email = texte(f.email), retour = retour_sur(texte(f.retour));
+  if (!(await creation_permise(c))) {
+    return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: "trop_creations", renvoye: false }));
+  }
+  const r = await comptes(c.env).confirmer_inscription(email, texte(f.code));
+  if (r.ok) return connecte(c, r.joueur, retour);
+  c.status(400);
+  // Pseudo ou adresse pris entre-temps : retour au formulaire d'inscription
+  if (r.erreur === "pseudo_pris" || r.erreur === "email_pris" || r.erreur === "code_expire" || r.erreur === "code_trop_essais") {
+    return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
+      erreur: r.erreur, email, pseudo: "", retour, fournisseurs: fournisseurs_actifs(c.env),
+    }), ["pseudo.js"]);
+  }
+  return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: r.erreur, renvoye: false }));
+});
+
+// "Renvoyer le code" (au plus 3 fois en 10 minutes pour une même adresse)
+routes_comptes.post("/inscription/renvoyer", async (c) => {
+  const f = await c.req.parseBody();
+  const email = texte(f.email).trim().toLowerCase(), retour = retour_sur(texte(f.retour));
+  const stub = comptes(c.env);
+  const permis = await stub.limiter("renvoi:" + (await empreinte(email)), 3, 600_000);
+  const r = permis ? await stub.renvoyer_code("inscription:" + email) : null;
+  if (r) avertir(c, r.email, r.pseudo, (l) => emails.code(l, r.pseudo, r.code, "inscription"));
+  return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, {
+    email, retour, erreur: permis ? (r ? null : "code_expire") : "trop_essais", renvoye: Boolean(r),
+  }));
 });
 
 routes_comptes.post("/deconnexion", async (c) => {
@@ -257,11 +301,15 @@ routes_comptes.get("/compte", async (c) => {
   const infos = await comptes(c.env).infos(joueur.id);
   if (!infos) return c.redirect("/connexion");
   const ok = c.req.query("ok"), erreur = c.req.query("erreur");
+  const attente = c.req.query("code") === "mdp" ? "mdp" : c.req.query("code") === "email" ? "email" : null;
+  const code_attendu = attente && (await comptes(c.env).code_en_attente(`${attente}:${joueur.id}`)) ? attente : null;
   return afficher(c, null, "titre.compte", (t) => page_compte(t, {
     pseudo: infos.pseudo, email: infos.email, a_mdp: infos.a_mdp, lies: infos.fournisseurs,
     photo: infos.photo, photos_services: infos.photos_services,
     disponibles: [...new Set([...fournisseurs_actifs(c.env), ...infos.fournisseurs])],
     message: ok && /^[a-z_]+$/.test(ok) ? ok : null, erreur: erreur && /^[a-z_]+$/.test(erreur) ? erreur : null,
+    // Code de confirmation en attente (nouveau mot de passe ou nouvelle adresse) : son champ est affiché
+    attente: code_attendu,
   }), ["photo.js", "pseudo.js"]);
 });
 
@@ -324,6 +372,13 @@ routes_comptes.get("/photo/:cle", async (c) => {
 routes_comptes.post("/compte/mdp", async (c) => {
   const joueur = c.get("joueur")!;
   const f = await c.req.parseBody();
+  if (email_possible(c.env)) {
+    // Code envoyé par e-mail : le mot de passe ne change qu'avec le bon code (POST /compte/code)
+    const p = await comptes(c.env).preparer_mdp(joueur.id, texte(f.ancien) || null, texte(f.mdp), texte(f.email) || null);
+    if (!p.ok) return c.redirect("/compte?erreur=" + p.erreur, 303);
+    avertir(c, p.email, p.pseudo, (l) => emails.code(l, p.pseudo, p.code, "mdp"));
+    return c.redirect("/compte?code=mdp", 303);
+  }
   const r = await comptes(c.env).changer_mdp(joueur.id, texte(f.ancien) || null, texte(f.mdp), texte(f.email) || null);
   if (!r.ok) return c.redirect("/compte?erreur=" + r.erreur, 303);
   await ouvrir_session(c, joueur);   // les autres sessions ont été fermées, celle-ci est recréée
@@ -337,6 +392,13 @@ routes_comptes.post("/compte/email", async (c) => {
   const f = await c.req.parseBody();
   // Le mot de passe est demandé : au plus 10 essais par quart d'heure
   if (!(await comptes(c.env).limiter("email:" + joueur.id, 10, 900_000))) return c.redirect("/compte?erreur=trop_essais", 303);
+  if (email_possible(c.env)) {
+    // Code envoyé à la NOUVELLE adresse : elle ne remplace l'ancienne qu'avec le bon code (POST /compte/code)
+    const p = await comptes(c.env).preparer_email(joueur.id, texte(f.mdp), texte(f.email));
+    if (!p.ok) return c.redirect("/compte?erreur=" + p.erreur, 303);
+    avertir(c, p.email, p.pseudo, (l) => emails.code(l, p.pseudo, p.code, "email"));
+    return c.redirect("/compte?code=email", 303);
+  }
   const avant = (await comptes(c.env).infos(joueur.id))?.email;
   const r = await comptes(c.env).changer_email(joueur.id, texte(f.mdp), texte(f.email));
   if (r.ok) {
@@ -345,6 +407,36 @@ routes_comptes.post("/compte/email", async (c) => {
     avertir(c, r.email, joueur.pseudo, (l) => emails.email_nouveau(l, joueur.pseudo));
   }
   return c.redirect(r.ok ? "/compte?ok=email" : "/compte?erreur=" + r.erreur, 303);
+});
+
+// Code reçu par e-mail pour le nouveau mot de passe ou la nouvelle adresse
+routes_comptes.post("/compte/code", async (c) => {
+  const joueur = c.get("joueur")!;
+  const f = await c.req.parseBody();
+  const objet = texte(f.objet) === "email" ? "email" : "mdp";
+  if (objet === "mdp") {
+    const r = await comptes(c.env).confirmer_mdp(joueur.id, texte(f.code));
+    if (!r.ok) return c.redirect(`/compte?code=mdp&erreur=${r.erreur}`, 303);
+    await ouvrir_session(c, joueur);   // les autres sessions ont été fermées, celle-ci est recréée
+    avertir(c, r.email, joueur.pseudo, (l) => emails.mdp_change(l, joueur.pseudo));
+    return c.redirect("/compte?ok=mdp", 303);
+  }
+  const r = await comptes(c.env).confirmer_email(joueur.id, texte(f.code));
+  if (!r.ok) return c.redirect(`/compte?code=email&erreur=${r.erreur}`, 303);
+  avertir(c, r.ancienne, joueur.pseudo, (l) => emails.email_ancien(l, joueur.pseudo, r.email));
+  avertir(c, r.email, joueur.pseudo, (l) => emails.email_nouveau(l, joueur.pseudo));
+  return c.redirect("/compte?ok=email", 303);
+});
+
+routes_comptes.post("/compte/code/renvoyer", async (c) => {
+  const joueur = c.get("joueur")!;
+  const objet = texte((await c.req.parseBody()).objet) === "email" ? "email" : "mdp";
+  const stub = comptes(c.env);
+  if (!(await stub.limiter(`renvoi:${objet}:${joueur.id}`, 3, 600_000))) return c.redirect(`/compte?code=${objet}&erreur=trop_essais`, 303);
+  const r = await stub.renvoyer_code(`${objet}:${joueur.id}`);
+  if (!r) return c.redirect(`/compte?erreur=code_expire`, 303);
+  avertir(c, r.email, r.pseudo, (l) => emails.code(l, r.pseudo, r.code, objet));
+  return c.redirect(`/compte?code=${objet}&ok=code_renvoye`, 303);
 });
 
 routes_comptes.post("/compte/delier/:f", async (c) => {

@@ -86,6 +86,14 @@ const SCHEMA = [
   // Mot de passe oublié : liens envoyés par e-mail (seule l'empreinte du jeton est gardée), valables 1 heure
   // Opérations faites une seule fois sur la base (ex. : déconnecter tout le monde)
   `CREATE TABLE IF NOT EXISTS operations (nom TEXT PRIMARY KEY, quand INTEGER NOT NULL)`,
+  // Codes de confirmation envoyés par e-mail (inscription, nouveau mot de passe, nouvelle adresse) : seule
+  // l'empreinte du code est gardée, avec ce qu'il confirme (donnees, en JSON)
+  `CREATE TABLE IF NOT EXISTS codes (
+     cle TEXT PRIMARY KEY,
+     empreinte TEXT NOT NULL,
+     donnees TEXT NOT NULL,
+     expire INTEGER NOT NULL,
+     essais INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS reinitialisations (
      empreinte TEXT PRIMARY KEY,
      compte INTEGER NOT NULL,
@@ -131,7 +139,9 @@ let leurre: Promise<string> | null = null;
 
 // Pionniers : les comptes créés pendant la bêta du site (avant cette date) ont un badge sur leur profil
 export const FIN_BETA = Date.UTC(2027, 0, 1);
-export const DUREE_REINITIALISATION = 3600_000;   // un lien "mot de passe oublié" vaut 1 heure   // 1er janvier 2027, 00 h UTC
+export const DUREE_REINITIALISATION = 3600_000;   // un lien "mot de passe oublié" vaut 1 heure
+export const DUREE_CODE = 15 * 60_000;            // un code de confirmation vaut 15 minutes
+export const ESSAIS_CODE = 5;                     // au plus 5 essais par code   // 1er janvier 2027, 00 h UTC
 export const pionnier = (cree: number) => cree < FIN_BETA;
 
 // Pseudo : 3 à 20 lettres, chiffres, espaces, - _ . ; unique sans tenir compte des majuscules ni des accents
@@ -238,6 +248,136 @@ export class Comptes {
     if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
     const id = this.creer(p.pseudo, email, hache, maintenant);
     return { ok: true, joueur: { id, pseudo: p.pseudo, photo: null } };
+  }
+
+  // ---------- Codes de confirmation (par e-mail) ----------
+  // Un code de 6 chiffres pour une action en attente (cle : "inscription:adresse", "mdp:12", "email:12").
+  // Un nouveau code remplace le précédent. Renvoie le code (à envoyer par e-mail).
+  private async creer_code(cle: string, donnees: unknown, maintenant: number): Promise<string> {
+    const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+    const code = String(n).padStart(6, "0");
+    this.sql("DELETE FROM codes WHERE expire < ?", maintenant);
+    this.sql("INSERT OR REPLACE INTO codes (cle, empreinte, donnees, expire, essais) VALUES (?, ?, ?, ?, 0)",
+      cle, await empreinte(cle + ":" + code), JSON.stringify(donnees), maintenant + DUREE_CODE);
+    return code;
+  }
+
+  // Nouveau code pour la même action (bouton "Renvoyer le code") : null si plus rien n'est en attente
+  // (renvoie aussi l'adresse et le pseudo à qui l'envoyer)
+  async renvoyer_code(cle: string, maintenant = Date.now()): Promise<{ code: string; email: string; pseudo: string } | null> {
+    const ligne = this.un<{ donnees: string }>("SELECT donnees FROM codes WHERE cle = ? AND expire >= ?", cle, maintenant);
+    if (!ligne) return null;
+    const donnees = JSON.parse(ligne.donnees) as { email: string; pseudo?: string };
+    const compte = /^(mdp|email):(\d+)$/.exec(cle);
+    const pseudo = donnees.pseudo ?? (compte ? this.un<{ pseudo: string }>("SELECT pseudo FROM comptes WHERE id = ?", Number(compte[2]))?.pseudo : "") ?? "";
+    return { code: await this.creer_code(cle, donnees, maintenant), email: donnees.email, pseudo };
+  }
+
+  // Vérifie un code : bon -> l'action en attente (et le code est usé) ; faux -> un essai de moins
+  private async verifier_code<T>(cle: string, brut: string, maintenant: number): Promise<Resultat<{ donnees: T }>> {
+    const code = brut.replace(/\D/g, "");
+    const ligne = this.un<{ empreinte: string; donnees: string; essais: number }>(
+      "SELECT empreinte, donnees, essais FROM codes WHERE cle = ? AND expire >= ?", cle, maintenant);
+    if (!ligne) return { ok: false, erreur: "code_expire" };
+    if (ligne.essais >= ESSAIS_CODE) {
+      this.sql("DELETE FROM codes WHERE cle = ?", cle);
+      return { ok: false, erreur: "code_trop_essais" };
+    }
+    if (code.length !== 6 || (await empreinte(cle + ":" + code)) !== ligne.empreinte) {
+      this.sql("UPDATE codes SET essais = essais + 1 WHERE cle = ?", cle);
+      return { ok: false, erreur: "code_faux" };
+    }
+    this.sql("DELETE FROM codes WHERE cle = ?", cle);
+    return { ok: true, donnees: JSON.parse(ligne.donnees) as T };
+  }
+
+  // Action en attente d'un code pour ce compte ? ("mdp" ou "email" : la page Mon compte affiche le champ du code)
+  code_en_attente(cle: string, maintenant = Date.now()): boolean {
+    return Boolean(this.un("SELECT cle FROM codes WHERE cle = ? AND expire >= ?", cle, maintenant));
+  }
+
+  // Inscription en deux temps : 1. les champs sont vérifiés et un code est créé (le compte n'existe pas encore)
+  async preparer_inscription(email_brut: string, pseudo_brut: string, mdp: string, maintenant = Date.now()):
+    Promise<Resultat<{ email: string; pseudo: string; code: string }>> {
+    const email = nettoyer_email(email_brut);
+    if (!email_valide(email)) return { ok: false, erreur: "email_invalide" };
+    if (mdp.length < MDP_MIN || mdp.length > 200) return { ok: false, erreur: "mdp_court" };
+    const p = this.verifier_pseudo(pseudo_brut);
+    if (!p.ok) return p;
+    if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
+    const hache = await hacher_mdp(mdp);
+    const code = await this.creer_code("inscription:" + email, { email, pseudo: p.pseudo, hache }, maintenant);
+    return { ok: true, email, pseudo: p.pseudo, code };
+  }
+
+  // 2. Le bon code : le compte est créé (pseudo et adresse vérifiés à nouveau : ils ont pu être pris entre-temps)
+  async confirmer_inscription(email_brut: string, code: string, maintenant = Date.now()): Promise<Resultat<{ joueur: Joueur }>> {
+    const email = nettoyer_email(email_brut);
+    const r = await this.verifier_code<{ email: string; pseudo: string; hache: string }>("inscription:" + email, code, maintenant);
+    if (!r.ok) return r;
+    const p = this.verifier_pseudo(r.donnees.pseudo);
+    if (!p.ok) return p;
+    if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
+    const id = this.creer(p.pseudo, email, r.donnees.hache, maintenant);
+    return { ok: true, joueur: { id, pseudo: p.pseudo, photo: null } };
+  }
+
+  // Nouveau mot de passe en deux temps : 1. vérifications (comme changer_mdp) et code envoyé à l'adresse du
+  // compte (ou à l'adresse ajoutée, pour un compte Google / Discord / Twitch qui n'en avait pas)
+  async preparer_mdp(compte: number, ancien: string | null, nouveau: string, email_brut: string | null, maintenant = Date.now()):
+    Promise<Resultat<{ email: string; pseudo: string; code: string }>> {
+    const ligne = this.un<{ email: string | null; mdp: string | null; pseudo: string }>("SELECT email, mdp, pseudo FROM comptes WHERE id = ?", compte);
+    if (!ligne) return { ok: false, erreur: "compte" };
+    if (ligne.mdp && !(await verifier_mdp(ancien ?? "", ligne.mdp))) return { ok: false, erreur: "ancien_mdp" };
+    if (nouveau.length < MDP_MIN || nouveau.length > 200) return { ok: false, erreur: "mdp_court" };
+    let email = ligne.email;
+    if (!email) {
+      email = nettoyer_email(email_brut ?? "");
+      if (!email_valide(email)) return { ok: false, erreur: "email_invalide" };
+      if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
+    }
+    const hache = await hacher_mdp(nouveau);
+    const code = await this.creer_code("mdp:" + compte, { email, hache, nouvelle_adresse: !ligne.email }, maintenant);
+    return { ok: true, email, pseudo: ligne.pseudo, code };
+  }
+
+  // 2. Le bon code : le mot de passe change, les autres appareils sont déconnectés
+  async confirmer_mdp(compte: number, code: string, maintenant = Date.now()): Promise<Resultat<{ email: string }>> {
+    const r = await this.verifier_code<{ email: string; hache: string; nouvelle_adresse: boolean }>("mdp:" + compte, code, maintenant);
+    if (!r.ok) return r;
+    if (r.donnees.nouvelle_adresse && this.un("SELECT id FROM comptes WHERE email = ? AND id != ?", r.donnees.email, compte)) {
+      return { ok: false, erreur: "email_pris" };
+    }
+    const actuelle = this.un<{ email: string | null }>("SELECT email FROM comptes WHERE id = ?", compte);
+    this.sql("UPDATE comptes SET email = ?, mdp = ? WHERE id = ?", actuelle?.email ?? r.donnees.email, r.donnees.hache, compte);
+    this.sql("DELETE FROM sessions WHERE compte = ?", compte);
+    return { ok: true, email: actuelle?.email ?? r.donnees.email };
+  }
+
+  // Nouvelle adresse en deux temps : 1. vérifications (comme changer_email) et code envoyé à la NOUVELLE adresse
+  // (il prouve qu'elle est bien au joueur)
+  async preparer_email(compte: number, mdp: string, email_brut: string, maintenant = Date.now()):
+    Promise<Resultat<{ email: string; pseudo: string; code: string }>> {
+    const ligne = this.un<{ email: string | null; mdp: string | null; pseudo: string }>("SELECT email, mdp, pseudo FROM comptes WHERE id = ?", compte);
+    if (!ligne) return { ok: false, erreur: "compte" };
+    if (!ligne.mdp) return { ok: false, erreur: "sans_mdp" };
+    if (!(await verifier_mdp(mdp, ligne.mdp))) return { ok: false, erreur: "ancien_mdp" };
+    const email = nettoyer_email(email_brut);
+    if (!email_valide(email)) return { ok: false, erreur: "email_invalide" };
+    if (email === ligne.email) return { ok: false, erreur: "email_identique" };
+    if (this.un("SELECT id FROM comptes WHERE email = ?", email)) return { ok: false, erreur: "email_pris" };
+    const code = await this.creer_code("email:" + compte, { email }, maintenant);
+    return { ok: true, email, pseudo: ligne.pseudo, code };
+  }
+
+  // 2. Le bon code : l'adresse change (renvoie l'ancienne, pour la prévenir)
+  async confirmer_email(compte: number, code: string, maintenant = Date.now()): Promise<Resultat<{ email: string; ancienne: string | null }>> {
+    const r = await this.verifier_code<{ email: string }>("email:" + compte, code, maintenant);
+    if (!r.ok) return r;
+    if (this.un("SELECT id FROM comptes WHERE email = ?", r.donnees.email)) return { ok: false, erreur: "email_pris" };
+    const ancienne = this.un<{ email: string | null }>("SELECT email FROM comptes WHERE id = ?", compte)?.email ?? null;
+    this.sql("UPDATE comptes SET email = ? WHERE id = ?", r.donnees.email, compte);
+    return { ok: true, email: r.donnees.email, ancienne };
   }
 
   // Limite de fréquence (créations de comptes depuis une même adresse IP...) : true si l'action est permise,
@@ -454,6 +594,7 @@ export class Comptes {
   // Suppression du compte et de tout ce qui le concerne
   supprimer(compte: number) {
     for (const table of ["identites", "sessions", "manches", "parties", "photos", "reinitialisations"]) this.sql(`DELETE FROM ${table} WHERE compte = ?`, compte);
+    this.sql("DELETE FROM codes WHERE cle IN (?, ?)", "mdp:" + compte, "email:" + compte);
     this.sql("DELETE FROM comptes WHERE id = ?", compte);
   }
 

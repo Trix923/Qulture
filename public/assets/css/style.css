@@ -3108,3 +3108,6 @@ html.changement-theme .theme-icones .theme-item {
 .etat-pseudo.pris, .etat-pseudo.invalide { color: #c62828; }
 [data-bs-theme=dark] .etat-pseudo.libre { color: #6fdc9b; }
 [data-bs-theme=dark] .etat-pseudo.pris, [data-bs-theme=dark] .etat-pseudo.invalide { color: #ff8a80; }
+/* Champ du code de confirmation (6 chiffres) : gros chiffres espacés */
+.champ-code { max-width: 12rem; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.cadre-compte .champ-code, .carte-compte .champ-code { max-width: none; }

@@ -1,7 +1,7 @@
 // Comptes (src/comptes/logique.ts), avec une base SQLite de Node à la place de celle du Durable Object.
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Comptes, DUREE_REINITIALISATION, FIN_BETA, PHOTO_MAX, pionnier, type_image } from "../src/comptes/logique";
+import { Comptes, DUREE_CODE, DUREE_REINITIALISATION, ESSAIS_CODE, FIN_BETA, PHOTO_MAX, pionnier, type_image } from "../src/comptes/logique";
 import { photo_sure } from "../src/comptes/oauth";
 
 let comptes: Comptes;
@@ -136,6 +136,56 @@ describe("e-mails : bienvenue, déconnexion de tout le monde", () => {
     const s2 = await comptes.ouvrir_session(a.joueur.id);
     comptes.deconnecter_tout_le_monde_une_fois("test");   // déjà fait : rien
     expect(await comptes.session(s2)).toMatchObject({ pseudo: "Léa" });
+  });
+});
+
+describe("codes de confirmation par e-mail", () => {
+  it("inscription : le compte n'existe qu'avec le bon code", async () => {
+    const p = await comptes.preparer_inscription("A@b.fr", "Léa", "motdepasse1", 1_000);
+    if (!p.ok) throw new Error();
+    expect(p.code).toMatch(/^\d{6}$/);
+    expect((await comptes.connecter("a@b.fr", "motdepasse1")).ok).toBe(false);   // pas encore de compte
+    const faux = p.code === "000000" ? "111111" : "000000";
+    expect(await comptes.confirmer_inscription("a@b.fr", faux, 2_000)).toEqual({ ok: false, erreur: "code_faux" });
+    expect(await comptes.confirmer_inscription("a@b.fr", p.code, 2_000)).toMatchObject({ ok: true, joueur: { pseudo: "Léa" } });
+    expect(await comptes.confirmer_inscription("a@b.fr", p.code, 3_000)).toEqual({ ok: false, erreur: "code_expire" });   // déjà servi
+    expect((await comptes.connecter("a@b.fr", "motdepasse1")).ok).toBe(true);
+    // Pseudo et adresse déjà pris : refusés dès la demande
+    expect(await comptes.preparer_inscription("c@d.fr", "LEA", "motdepasse1")).toEqual({ ok: false, erreur: "pseudo_pris" });
+    expect(await comptes.preparer_inscription("a@b.fr", "Bob", "motdepasse1")).toEqual({ ok: false, erreur: "email_pris" });
+  });
+  it("code : 15 minutes, 5 essais au plus, renvoi possible", async () => {
+    const p = await comptes.preparer_inscription("a@b.fr", "Léa", "motdepasse1", 0);
+    if (!p.ok) throw new Error();
+    expect(await comptes.confirmer_inscription("a@b.fr", p.code, DUREE_CODE + 1)).toEqual({ ok: false, erreur: "code_expire" });
+    const q = await comptes.preparer_inscription("a@b.fr", "Léa", "motdepasse1", 0);
+    if (!q.ok) throw new Error();
+    const faux = q.code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < ESSAIS_CODE; i++) await comptes.confirmer_inscription("a@b.fr", faux, 10);
+    expect(await comptes.confirmer_inscription("a@b.fr", q.code, 10)).toEqual({ ok: false, erreur: "code_trop_essais" });
+    const r = await comptes.preparer_inscription("a@b.fr", "Léa", "motdepasse1", 0);
+    if (!r.ok) throw new Error();
+    const renvoi = await comptes.renvoyer_code("inscription:a@b.fr", 100);
+    expect(renvoi).toMatchObject({ email: "a@b.fr", pseudo: "Léa" });
+    expect(await comptes.confirmer_inscription("a@b.fr", renvoi!.code, 200)).toMatchObject({ ok: true });
+  });
+  it("mot de passe et adresse : changés seulement avec le bon code", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!a.ok) throw new Error();
+    const id = a.joueur.id;
+    expect(await comptes.preparer_mdp(id, "faux", "nouveaumdp", null)).toEqual({ ok: false, erreur: "ancien_mdp" });
+    const m = await comptes.preparer_mdp(id, "motdepasse1", "nouveaumdp", null);
+    if (!m.ok) throw new Error();
+    expect(m.email).toBe("a@b.fr");
+    expect((await comptes.connecter("a@b.fr", "nouveaumdp")).ok).toBe(false);   // pas encore
+    expect(comptes.code_en_attente("mdp:" + id)).toBe(true);
+    expect(await comptes.confirmer_mdp(id, m.code)).toEqual({ ok: true, email: "a@b.fr" });
+    expect((await comptes.connecter("a@b.fr", "nouveaumdp")).ok).toBe(true);
+    const e = await comptes.preparer_email(id, "nouveaumdp", "nouvelle@b.fr");
+    if (!e.ok) throw new Error();
+    expect(e.email).toBe("nouvelle@b.fr");   // le code part à la nouvelle adresse
+    expect(await comptes.confirmer_email(id, e.code)).toEqual({ ok: true, email: "nouvelle@b.fr", ancienne: "a@b.fr" });
+    expect((await comptes.connecter("nouvelle@b.fr", "nouveaumdp")).ok).toBe(true);
   });
 });
 

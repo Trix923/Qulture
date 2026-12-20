@@ -144,8 +144,47 @@ export interface InfosCompte {
   lies: Fournisseur[];
   disponibles: Fournisseur[];
   message: string | null;     // "pseudo", "mdp", "lie", "delie", "photo", "photo_retiree" : action réussie
+  attente: "mdp" | "email" | null;   // code de confirmation attendu (envoyé par e-mail)
   erreur: string | null;
 }
+
+// Champ du code de confirmation (6 chiffres), avec "Renvoyer le code" et "Annuler"
+const formulaire_code = (t: Traduire, objet: "mdp" | "email") => `
+          <div class="code-attente mb-1">
+            <p class="small mb-2">${t(objet === "mdp" ? "compte.code_envoye_mdp" : "compte.code_envoye_email")}</p>
+            <form method="post" action="/compte/code" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+              <input type="hidden" name="objet" value="${objet}">
+              <label class="visually-hidden" for="code-${objet}">${t("compte.code")}</label>
+              <input type="text" class="form-control champ-code" id="code-${objet}" name="code" inputmode="numeric"
+                     pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="000000" required>
+              <button type="submit" class="btn btn-primary">${t("compte.valider_code")}</button>
+            </form>
+            <div class="d-flex flex-wrap gap-3 small">
+              <form method="post" action="/compte/code/renvoyer"><input type="hidden" name="objet" value="${objet}">
+                <button type="submit" class="btn btn-link p-0 small">${t("compte.renvoyer_code")}</button></form>
+              <a href="/compte">${t("compte.annuler")}</a>
+            </div>
+          </div>`;
+
+// Inscription : le code reçu à l'adresse donnée
+export const page_code_inscription = (t: Traduire, { email, retour, erreur, renvoye }: { email: string; retour: string; erreur: string | null; renvoye: boolean }) => cadre_carte(`
+        <h1 class="h3 fw-bold mb-1">${t("compte.code_titre")}</h1>
+        <p class="text-body-secondary mb-4">${t("compte.code_texte", { email: `<b>${esc(email)}</b>` })}</p>
+        ${alerte(t, erreur)}
+        ${renvoye ? `<div class="alert alert-success" role="status">${t("compte.code_renvoye")}</div>` : ""}
+        <form method="post" action="/inscription/code">
+          <input type="hidden" name="email" value="${esc(email)}">
+          <input type="hidden" name="retour" value="${esc(retour)}">
+          <label class="form-label fw-bold" for="code">${t("compte.code")}</label>
+          <input type="text" class="form-control form-control-lg mb-4 champ-code" id="code" name="code" inputmode="numeric"
+                 pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="000000" required autofocus>
+          <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.valider_code")}</button>
+        </form>
+        <form method="post" action="/inscription/renvoyer" class="text-center mt-4 mb-0">
+          <input type="hidden" name="email" value="${esc(email)}">
+          <input type="hidden" name="retour" value="${esc(retour)}">
+          ${t("compte.code_pas_recu")} <button type="submit" class="btn btn-link p-0 align-baseline">${t("compte.renvoyer_code")}</button>
+        </form>`);
 
 export function page_compte(t: Traduire, i: InfosCompte): string {
   const lignes_services = i.disponibles.map((f) => {
@@ -206,6 +245,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
         <div class="card h-100"><div class="card-body">
           <h2 class="h5 fw-bold mb-3">${t(i.a_mdp ? "compte.changer_mdp" : "compte.ajouter_mdp")}</h2>
           ${i.email ? "" : `<p class="small text-body-secondary">${t("compte.ajouter_mdp_aide")}</p>`}
+          ${i.attente === "mdp" ? formulaire_code(t, "mdp") : `
           <form method="post" action="/compte/mdp">
             ${i.email ? "" : `
             <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
@@ -218,7 +258,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
             <input type="password" class="form-control" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
             <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
             <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
-          </form>
+          </form>`}
         </div></div>
       </div>
 
@@ -227,13 +267,14 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
         <div class="card h-100"><div class="card-body">
           <h2 class="h5 fw-bold mb-3">${t("compte.changer_email")}</h2>
           <p class="small text-body-secondary">${t("compte.ton_email", { email: esc(i.email) })}</p>
+          ${i.attente === "email" ? formulaire_code(t, "email") : `
           <form method="post" action="/compte/email">
             <label class="form-label fw-bold" for="nouvel-email">${t("compte.nouvel_email")}</label>
             <input type="email" class="form-control mb-3" id="nouvel-email" name="email" autocomplete="email" required>
             <label class="form-label fw-bold" for="mdp-email">${t("compte.ancien_mdp")}</label>
             <input type="password" class="form-control mb-3" id="mdp-email" name="mdp" autocomplete="current-password" required>
             <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
-          </form>
+          </form>`}
         </div></div>
       </div>` : ""}
 

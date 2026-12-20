@@ -42,6 +42,14 @@ export class ComptesDO extends DurableObject<Env> {
   changer_email(compte: number, mdp: string, email: string) { return this.c.changer_email(compte, mdp, email); }
   inscription(compte: number) { return this.c.inscription(compte); }
   etat_pseudo(pseudo: string, sauf: number | null) { return this.c.etat_pseudo(pseudo, sauf); }
+  renvoyer_code(cle: string) { return this.c.renvoyer_code(cle); }
+  code_en_attente(cle: string) { return this.c.code_en_attente(cle); }
+  preparer_inscription(email: string, pseudo: string, mdp: string) { return this.c.preparer_inscription(email, pseudo, mdp); }
+  confirmer_inscription(email: string, code: string) { return this.c.confirmer_inscription(email, code); }
+  preparer_mdp(compte: number, ancien: string | null, nouveau: string, email: string | null) { return this.c.preparer_mdp(compte, ancien, nouveau, email); }
+  confirmer_mdp(compte: number, code: string) { return this.c.confirmer_mdp(compte, code); }
+  preparer_email(compte: number, mdp: string, email: string) { return this.c.preparer_email(compte, mdp, email); }
+  confirmer_email(compte: number, code: string) { return this.c.confirmer_email(compte, code); }
   bienvenue_a_envoyer(compte: number) { return this.c.bienvenue_a_envoyer(compte); }
   demander_reinitialisation(email: string) { return this.c.demander_reinitialisation(email); }
   lien_valable(jeton: string) { return this.c.lien_valable(jeton); }

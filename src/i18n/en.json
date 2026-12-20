@@ -440,5 +440,18 @@
   "jeu.suggestions": "Title suggestions",
   "salon.emojis": "Emojis",
   "compte.pseudo_libre": "Username available",
-  "compte.pseudo_invalide_court": "Invalid username (3 to 20 characters: letters, numbers, spaces, - _ .)"
+  "compte.pseudo_invalide_court": "Invalid username (3 to 20 characters: letters, numbers, spaces, - _ .)",
+  "compte.code": "Code received by email",
+  "compte.code_titre": "Confirm your address",
+  "compte.code_texte": "We just sent a 6-digit code to {email}. Enter it here to create your account (it's valid for 15 minutes).",
+  "compte.code_pas_recu": "Nothing received? Check your spam folder, or",
+  "compte.renvoyer_code": "send the code again",
+  "compte.code_renvoye": "A new code is on its way.",
+  "compte.valider_code": "Confirm",
+  "compte.code_envoye_mdp": "To confirm your new password, enter the 6-digit code sent to your email address (valid for 15 minutes).",
+  "compte.code_envoye_email": "To confirm your new address, enter the 6-digit code we just sent to it (valid for 15 minutes).",
+  "compte.ok.code_renvoye": "A new code is on its way.",
+  "compte.erreur.code_faux": "That's not the right code. Check the 6 digits.",
+  "compte.erreur.code_expire": "This code is no longer valid (over 15 minutes). Start again.",
+  "compte.erreur.code_trop_essais": "Too many attempts with this code. Start again to get a new one."
 }
