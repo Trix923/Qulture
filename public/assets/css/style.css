@@ -3315,3 +3315,12 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   color: #000;
   box-shadow: 0 3px 0 #111;
 }
+
+/* Page de jeu : l'image, le score, la barre de temps et le bouton Valider s'arrêtent tous au même bord droit.
+   L'image ne dépasse pas la colonne ; le bouton (soulevé de --q-relief vers le haut à gauche) est décalé d'autant
+   vers la droite, pour que sa face s'aligne sur les autres. */
+.ecran-jeu canvas { max-width: 100%; }
+#form-reponse > button {
+  margin-left: var(--q-relief, 5px);
+  margin-right: calc(-1 * var(--q-relief, 5px));
+}
