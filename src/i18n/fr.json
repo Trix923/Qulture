@@ -456,5 +456,6 @@
   "compte.erreur.code_trop_essais": "Trop d'essais avec ce code. Recommence pour en recevoir un nouveau.",
   "compte.renvoyer_code_bouton": "Renvoyer le code",
   "compte.renvoyer_dans": "Renvoyer le code ({n} s)",
-  "compte.code_pas_recu_court": "Rien reçu ? Regarde dans les spams, ou renvoie le code."
+  "compte.code_pas_recu_court": "Rien reçu ? Regarde dans les spams, ou renvoie le code.",
+  "compte.bientot": "Bientôt"
 }

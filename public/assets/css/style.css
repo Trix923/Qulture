@@ -3111,3 +3111,13 @@ html.changement-theme .theme-icones .theme-item {
 /* Champ du code de confirmation (6 chiffres) : gros chiffres espacés */
 .champ-code { max-width: 12rem; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
 .cadre-compte .champ-code, .carte-compte .champ-code { max-width: none; }
+/* Service de connexion pas encore configuré sur le site : étiquette sable en pointillés (pas un bouton) */
+.badge-bientot {
+  padding: 0.15rem 0.6rem;
+  border: 1.5px dashed var(--q-encre);
+  border-radius: 999px;
+  background-color: var(--q-sable);
+  color: var(--q-texte);
+  font-size: 0.8rem;
+  font-weight: 800;
+}

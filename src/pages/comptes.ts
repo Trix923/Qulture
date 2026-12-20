@@ -142,7 +142,7 @@ export interface InfosCompte {
   photo: string | null;
   photos_services: Fournisseur[];   // services liés dont on peut reprendre la photo
   lies: Fournisseur[];
-  disponibles: Fournisseur[];
+  disponibles: Fournisseur[];       // services configurés sur le site (clés présentes), ou déjà liés
   message: string | null;     // "pseudo", "mdp", "lie", "delie", "photo", "photo_retiree" : action réussie
   attente: "mdp" | "email" | null;   // code de confirmation attendu (envoyé par e-mail)
   erreur: string | null;
@@ -196,8 +196,17 @@ export const page_code_inscription = (t: Traduire, { email, retour, erreur, renv
         </div>`);
 
 export function page_compte(t: Traduire, i: InfosCompte): string {
-  const lignes_services = i.disponibles.map((f) => {
+  // Les 3 services sont toujours listés ; un service pas encore configuré sur le site est marqué "bientôt"
+  const lignes_services = (["google", "discord", "twitch"] as Fournisseur[]).map((f) => {
     const lie = i.lies.includes(f);
+    if (!lie && !i.disponibles.includes(f)) {
+      return `
+          <li class="list-group-item d-flex align-items-center gap-2">
+            <span class="fw-bold">${nom_fournisseur(f)}</span>
+            <span class="small text-body-secondary">${t("compte.non_lie")}</span>
+            <span class="badge-bientot ms-auto">${t("compte.bientot")}</span>
+          </li>`;
+    }
     return `
           <li class="list-group-item d-flex align-items-center gap-2">
             <span class="fw-bold">${nom_fournisseur(f)}</span>
@@ -287,7 +296,6 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
         </div></div>
       </div>` : ""}
 
-      ${i.disponibles.length > 0 ? `
       <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
           <h2 class="h5 fw-bold mb-1">${t("compte.services")}</h2>
@@ -295,7 +303,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
           <ul class="list-group">${lignes_services}
           </ul>
         </div></div>
-      </div>` : ""}
+      </div>
 
       <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
