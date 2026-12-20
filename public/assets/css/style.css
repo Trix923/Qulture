@@ -3011,3 +3011,12 @@ html.changement-theme .theme-icones .theme-item {
   50%  { transform: translate3d(4%, 2%, 0) rotate(6deg) scale(1.06); }
   100% { transform: translate3d(-2%, 5%, 0) rotate(-4deg) scale(1.02); }
 }
+/* Fenêtre par-dessus la page : jamais de défilement horizontal (les rangées Bootstrap à grandes gouttières
+   dépassaient de quelques pixels), et une vraie marge autour du contenu */
+.superposition-fenetre .modal-body { overflow-x: hidden; }
+.superposition-fenetre .modal-body > .container,
+.superposition-fenetre .modal-body > section > .container,
+.superposition-fenetre .modal-body > section.container {
+  padding-left: clamp(1rem, 3vw, 2.25rem);
+  padding-right: clamp(1rem, 3vw, 2.25rem);
+}
