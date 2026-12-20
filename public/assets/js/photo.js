@@ -58,7 +58,9 @@
             const donnees = new FormData();
             donnees.append("photo", r.blob, r.blob.type === "image/webp" ? "photo.webp" : "photo.jpg");
             const reponse = await fetch(form.action, { method: "POST", body: donnees, credentials: "same-origin" });
-            window.location.href = reponse.url || "/compte";
+            // Dans la fenêtre par-dessus la page (salon...) : la page du compte s'y recharge ; sinon, toute la page
+            if (typeof QultureSuperposition !== "undefined" && QultureSuperposition.dedans(form)) QultureSuperposition.ouvrir(reponse.url || "/compte");
+            else window.location.href = reponse.url || "/compte";
         } catch (e) {
             // Image que le navigateur ne sait pas lire
             if (aide) aide.textContent = aide.dataset.erreur;

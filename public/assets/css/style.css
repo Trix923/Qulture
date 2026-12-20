@@ -2775,3 +2775,45 @@ html.changement-theme .theme-icones .theme-item {
 @media (min-width: 992px) and (max-width: 1199.98px) {
   .controle-son .musique-pastille:not(.d-none) { max-width: 12rem; }
 }
+
+/* ---------- Pages secondaires par-dessus la page (superposition.js) ----------
+   Une grande vignette crème en 3D ; sur téléphone et tablette, elle prend tout l'écran. La croix de
+   fermeture est une pastille ronde en haut à droite, qui reste visible quand on fait défiler. */
+.superposition-fenetre {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bs-body-bg);
+  background-image: linear-gradient(155deg, var(--bs-body-bg) 0%, var(--bs-body-bg) 15%, var(--q-sable) 100%);
+}
+.superposition-fenetre .modal-body > .container,
+.superposition-fenetre .modal-body > section > .container { max-width: 100%; }
+.bouton-fermer {
+  --q-relief: 4px;
+  --q-decalage: var(--q-relief);
+  position: absolute;
+  top: 0.9rem;
+  right: 1.1rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 2px solid var(--q-encre);
+  border-radius: 50%;
+  background-color: var(--q-pastille);
+  color: var(--q-texte);
+  box-shadow: calc(var(--q-decalage) / 2) calc(var(--q-decalage) / 2) 0 0 var(--q-encre), var(--q-decalage) var(--q-decalage) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+.bouton-fermer svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+@media (hover: hover) {
+  .bouton-fermer:hover { --q-decalage: calc(var(--q-relief) / 2); background-color: var(--q-orange); color: #000; }
+}
+.bouton-fermer:active { --q-decalage: 0px; }
+.bouton-fermer:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+@media (min-width: 992px) {
+  .superposition-fenetre { max-height: calc(100vh - 3.5rem); }
+}

@@ -416,5 +416,6 @@
   "pied.credits_musique": "Background music: Monume, ArpMedia, Starostin, Oscar_12, AurosonMusic and HitsLab, on <a href=\"https://pixabay.com/music/\" target=\"_blank\" rel=\"noopener\">Pixabay</a> (Pixabay Content License).",
   "nav.menu": "Menu",
   "profil.chargement": "Loading…",
-  "js.badge.pionnier": "Pioneer: played during the beta"
+  "js.badge.pionnier": "Pioneer: played during the beta",
+  "nav.fermer": "Close"
 }

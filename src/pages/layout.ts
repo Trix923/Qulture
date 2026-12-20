@@ -256,6 +256,20 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
     </div>
   </nav>
 
+  <!-- Pages secondaires (profil, compte, FAQ, mentions légales) ouvertes PAR-DESSUS la page actuelle
+       (assets/js/superposition.js) -->
+  <div class="modal fade" id="superposition" tabindex="-1" aria-labelledby="titre-superposition" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+      <div class="modal-content modale-qulture superposition-fenetre">
+        <h2 class="visually-hidden" id="titre-superposition"></h2>
+        <button type="button" class="bouton-fermer" data-bs-dismiss="modal" aria-label="${t("nav.fermer")}" title="${t("nav.fermer")}">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+        </button>
+        <div class="modal-body p-0" id="superposition-corps"></div>
+      </div>
+    </div>
+  </div>
+
   <main id="contenu" class="flex-grow-1">
 ${contenu}
   </main>
@@ -339,6 +353,7 @@ ${contenu}
   <script src="${v("js/langue.js")}"></script>
   <script src="${v("js/en-ligne.js")}"></script>
   <script src="${v("js/navigation.js")}"></script>
+  <script src="${v("js/superposition.js")}"></script>
 ${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;
