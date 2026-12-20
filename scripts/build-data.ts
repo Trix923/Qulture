@@ -159,9 +159,30 @@ for (const sorte of new Set(oeuvres.map((o) => o.sorte))) {
   }
 }
 
+// Rang de popularité de chaque œuvre parmi celles de sa sorte (0 = la plus populaire). La validation s'en sert :
+// une réponse qui désigne une œuvre connue n'est pas refusée à cause d'une œuvre bien moins connue qui lui
+// ressemble ("valhalla" : Assassin's Creed Valhalla, pas Valhalla Hills)
+const rang = new Array<number>(oeuvres.length).fill(0);
+for (const sorte of new Set(oeuvres.map((o) => o.sorte))) {
+  oeuvres.filter((o) => o.sorte === sorte).sort((a, b) => b.popularite - a.popularite).forEach((o, i) => { rang[o.id - 1] = i; });
+}
+
+// Éditions d'un jeu ("Remastered", "Definitive Edition", "Deluxe"...) : le nom sans l'édition est aussi
+// accepté ("BioShock" pour BioShock Remastered, "Mario Kart 8" pour Mario Kart 8 Deluxe)
+const EDITION = new RegExp("^(.+?)[\\s:–—-]*\\(?(?:the\\s+)?\\b(remastered|remaster|hd remaster|hd remastered|hd|remake|redux|deluxe|anniversary|" +
+  "anniversary edition|definitive edition|deathinitive edition|complete edition|enhanced edition|ultimate edition|" +
+  "game of the year edition|goty edition|goty|special edition|legendary edition|royal edition|director'?s cut|" +
+  "final cut|gold edition|collector'?s edition|digital deluxe edition|deluxe edition|campaign remastered)\\)?$", "i");
+function sans_edition(titre: string): string | null {
+  const m = EDITION.exec(titre.trim());
+  return m && m[1].trim().length >= 3 ? m[1].trim() : null;
+}
+
 // Noms pour la validation : chaque nom sous forme de mots nettoyés (article gardé), noms séparés par "|"
 const noms = oeuvres.map((o) => {
   const liste = [o.titre, ...(o.titre_alt ?? "").split("|").filter((a) => a.trim() !== "")];
+  const base = o.sorte === "jeu" ? sans_edition(o.titre) : null;   // jeux seulement ("Love Deluxe" est un album)
+  if (base) liste.push(base);
   // Le titre principal reste en premier même s'il n'en reste rien (son numéro sert, voir catalogue.ts)
   // Les noms en double (titre alternatif identique au titre une fois nettoyé) ne servent à rien : enlevés
   const [titre, ...alts] = liste.map((n) => mots_de(n, true).join(" "));
@@ -203,6 +224,7 @@ const index: IndexDonnees = {
   plateformes_toutes: PLATEFORMES,
   plateformes_oeuvre,
   noms,
+  rang,
 };
 
 mkdirSync(racine + "src/generated", { recursive: true });

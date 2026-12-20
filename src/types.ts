@@ -41,4 +41,5 @@ export interface IndexDonnees {
   plateformes_toutes: string[];               // toutes les familles, dans l'ordre des bits de plateformes_oeuvre
   plateformes_oeuvre: number[];               // jeux : bit i = sorti sur plateformes_toutes[i] (0 : inconnu)
   noms: string[];                             // noms nettoyés : mots séparés par " ", noms par "|"
+  rang: number[];                             // rang de popularité parmi les œuvres de sa sorte (0 = la plus populaire)
 }

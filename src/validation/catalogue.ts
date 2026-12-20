@@ -18,7 +18,7 @@ function preparer_groupes(): OeuvrePreparee[][] {
     const noms: NomPrepare[] = textes.filter((n) => n !== "").map((n) => preparer_mots(n.split(" ")));
     // Numéro du titre principal (toujours en premier) : "5" pour Grand Theft Auto V
     const numero = textes[0].split(" ").filter((m) => /^[0-9]+$/.test(m)).join(" ");
-    resultat[INDEX.categorie[i]].push({ id: i + 1, noms, numero });
+    resultat[INDEX.categorie[i]].push({ id: i + 1, noms, numero, rang: INDEX.rang?.[i] });
   }
   return resultat;
 }
@@ -32,7 +32,7 @@ export function verifier_reponse(id: number, reponse: string): boolean {
   function* autres() {
     for (const o of tous) if (o.id !== id) yield o;
   }
-  return est_bonne_reponse(reponse, cible.noms, cible.numero, autres());
+  return est_bonne_reponse(reponse, cible.noms, cible.numero, autres(), cible.rang);
 }
 
 // Réponse refusée pour l'œuvre id : proche ("presque"), ambiguë ("preciser"), ou fausse

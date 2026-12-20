@@ -455,10 +455,19 @@ function couverture_complete(morceaux: string[], noms: NomPrepare[]): boolean {
 export interface AutreOeuvre {
   noms: NomPrepare[];
   numero: string;   // nombres de son titre principal ("5" pour Grand Theft Auto V)
+  rang?: number;    // rang de popularité dans sa sorte (0 = la plus populaire), s'il est connu
+}
+
+// Une œuvre BIEN moins connue que celle à deviner ne la "cache" pas : elle ne compte que si la réponse est
+// exactement son nom complet ("valhalla" : Assassin's Creed Valhalla, 400e jeu, pas Valhalla Hills, 3000e)
+const ECART_POPULARITE = (rang_cible: number) => 3 * rang_cible + 300;
+function bien_moins_connue(autre: AutreOeuvre, rang_cible: number | undefined): boolean {
+  return rang_cible !== undefined && autre.rang !== undefined && autre.rang > ECART_POPULARITE(rang_cible);
 }
 
 // Décision finale. cible : noms de l'œuvre à deviner ; autres : les autres œuvres de la même catégorie.
-export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cible: string, autres: Iterable<AutreOeuvre>): boolean {
+export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cible: string, autres: Iterable<AutreOeuvre>,
+  rang_cible?: number): boolean {
   memo_mots = new Map();
   const reponse = preparer_reponse(texte);
   const morceaux = reponse.morceaux;
@@ -475,16 +484,23 @@ export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cib
   // ("rdr" = Red Dead Redemption). Calculé seulement si besoin.
   let partiel: boolean | null = null;
   const sans_numero = nombres(morceaux) === "";
+  // Noms de l'œuvre à deviner : une autre œuvre qui porte un de ces noms en est une autre édition
+  // (The Last of Us / The Last of Us Remastered) et ne la "cache" pas
+  const noms_cible = new Set(cible.map((n) => n.complet + "#" + n.nombres));
   for (const autre of autres) {
     const e = ecart_oeuvre(reponse, autre.noms, true, true);
     if (e === -1) return false;                           // c'est le nom complet d'une autre œuvre
+    if (e >= PAS_DE_CORRESPONDANCE || bien_moins_connue(autre, rang_cible)) continue;
+    if (autre.noms.some((n) => noms_cible.has(n.complet + "#" + n.nombres))) continue;
     if (e + tolerance <= ecart) return false;             // une autre œuvre est (nettement) plus proche
     if (avec_acronyme && e < PAS_DE_CORRESPONDANCE) {
       if (partiel === null) partiel = !couverture_complete(morceaux, cible);
       if (partiel && couverture_complete(morceaux, autre.noms)) return false;
     }
-    // Une autre version avec un autre numéro correspond aussi : il fallait préciser le numéro
-    if (numero_cible !== "" && sans_numero && e < PAS_DE_CORRESPONDANCE && autre.numero !== numero_cible) return false;
+    // Une autre version avec un autre numéro correspond aussi bien (ou mieux) : il fallait préciser le numéro
+    // ("gta" : GTA IV autant que GTA V). Une œuvre qui correspond nettement moins bien ne gêne pas
+    // ("among thieves" : Uncharted 2: Among Thieves, pas Sly 3: Honor Among Thieves)
+    if (numero_cible !== "" && sans_numero && e <= ecart && autre.numero !== numero_cible) return false;
   }
   return true;
 }

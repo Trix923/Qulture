@@ -110,3 +110,30 @@ describe("réponse refusée mais proche (indice)", () => {
     expect(indice_reponse("", [nom("Abba")])).toBe("fausse");
   });
 });
+
+describe("réponses plus tolérantes (jeux)", () => {
+  const noms = (t: string) => t.split("|").map((n) => preparer_mots(mots_de(n, true)));
+  const num = (t: string) => mots_de(t.split("|")[0], true).filter((m) => /^[0-9]+$/.test(m)).join(" ");
+  const oeuvre = (t: string, rang?: number) => ({ noms: noms(t), numero: num(t), rang });
+  it("un sous-titre qui ne désigne qu'un jeu numéroté : accepté sans le numéro", () => {
+    const cible = "Uncharted 2: Among Thieves";
+    expect(est_bonne_reponse("among thieves", noms(cible), num(cible), [oeuvre("Sly 3: Honor Among Thieves")])).toBe(true);
+  });
+  it("une série numérotée sans numéro reste refusée", () => {
+    const cible = "Grand Theft Auto V";
+    expect(est_bonne_reponse("gta", noms(cible), num(cible), [oeuvre("Grand Theft Auto IV")])).toBe(false);
+  });
+  it("une œuvre bien moins connue ne cache pas la plus connue", () => {
+    const cible = "Assassin's Creed Valhalla";
+    expect(est_bonne_reponse("valhalla", noms(cible), "", [oeuvre("Valhalla Hills", 2947)], 394)).toBe(true);
+    expect(est_bonne_reponse("valhalla", noms(cible), "", [oeuvre("Valhalla Hills", 600)], 394)).toBe(false);
+    // ... sauf si la réponse est exactement son nom
+    expect(est_bonne_reponse("valhalla hills", noms(cible), "", [oeuvre("Valhalla Hills", 2947)], 394)).toBe(false);
+  });
+  it("une autre édition du même jeu ne le cache pas", () => {
+    const cible = "The Last of Us";
+    const remaster = oeuvre("The Last of Us Remastered|The Last of Us");
+    expect(est_bonne_reponse("last of us", noms(cible), "", [remaster])).toBe(true);
+    expect(est_bonne_reponse("last of us", noms("The Last of Us Remastered|The Last of Us"), "", [oeuvre(cible)])).toBe(true);
+  });
+});

@@ -304,53 +304,94 @@ const QultureManche = (function () {
     }
 
     // ---------- Vies ----------
-    // Animation du cœur perdu : le cœur se fend en ligne droite (un peu en diagonale), puis chaque
-    // moitié bascule de son côté, tombe et s'efface. Les deux moitiés sont deux copies de l'image,
-    // découpées (clip-path) le long de la même ligne. Elles sont dans une zone qui coupe ce qui dépasse
-    // et s'arrête au haut de la barre de temps : elles passent DERRIÈRE la barre au lieu de la recouvrir.
-    const FENTE = "58% 0%, 43% 100%";   // ligne de coupe : du haut (un peu à droite) vers le bas (un peu à gauche)
+    // Animation du cœur perdu, en trois temps :
+    //   1. une entaille droite traverse le cœur en diagonale (du haut à droite vers le bas à gauche), comme un
+    //      coup de lame, puis s'efface ;
+    //   2. le cœur, coupé le long de cette ligne, tremble à peine sous le coup ;
+    //   3. les deux morceaux glissent l'un contre l'autre le long de la coupe, puis se séparent : le haut
+    //      s'envole un peu, le bas tombe, et les deux s'effacent.
+    // Les morceaux sont deux copies de l'image découpées (clip-path) le long de la même ligne, dans une zone
+    // qui coupe ce qui dépasse et s'arrête au haut de la barre de temps (ils passent DERRIÈRE la barre).
+    const COUPE = { x1: 92, y1: 14, x2: 8, y2: 86 };   // ligne de coupe, en % du cœur : (x1, y1) -> (x2, y2)
     function briser_coeur(position) {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        const marge = 60;   // place autour du cœur pour que les moitiés puissent basculer
+        const marge = 60;   // place autour du cœur pour que les morceaux puissent bouger
         const barre = document.querySelector(".progress");
         const bas = barre ? barre.getBoundingClientRect().top : position.bottom + marge;
+        const w = position.width;
+        const h = position.height;
 
         const zone = document.createElement("div");
         zone.className = "coeur-zone";
         zone.style.left = (position.left - marge + window.scrollX) + "px";
         zone.style.top = (position.top - marge + window.scrollY) + "px";
-        zone.style.width = (position.width + 2 * marge) + "px";
+        zone.style.width = (w + 2 * marge) + "px";
         zone.style.height = Math.max(0, bas - position.top + marge) + "px";
         document.body.appendChild(zone);
 
-        const cotes = [
-            { sens: -1, forme: "polygon(0% 0%, " + FENTE + ", 0% 100%)" },     // moitié gauche
-            { sens: 1,  forme: "polygon(100% 0%, " + FENTE + ", 100% 100%)" }  // moitié droite
+        // Direction de la coupe (unitaire, en px) et sa perpendiculaire vers le haut
+        const dx = (COUPE.x2 - COUPE.x1) / 100 * w;
+        const dy = (COUPE.y2 - COUPE.y1) / 100 * h;
+        const longueur = Math.hypot(dx, dy);
+        const ux = dx / longueur, uy = dy / longueur;     // le long de la coupe (vers le bas à gauche)
+        const nx = uy, ny = -ux;                          // perpendiculaire, vers le bas à droite (côté du morceau du bas)
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        const p1 = COUPE.x1 + "% " + COUPE.y1 + "%";
+        const p2 = COUPE.x2 + "% " + COUPE.y2 + "%";
+        const morceaux = [
+            // au-dessus de la coupe : glisse vers le haut à droite, s'envole un peu
+            { forme: "polygon(0% 0%, 100% 0%, 100% " + COUPE.y1 + "%, " + p1 + ", " + p2 + ", 0% " + COUPE.y2 + "%)", sens: -1 },
+            // en dessous : glisse vers le bas à gauche, puis tombe
+            { forme: "polygon(" + p1 + ", 100% " + COUPE.y1 + "%, 100% 100%, 0% 100%, 0% " + COUPE.y2 + "%, " + p2 + ")", sens: 1 }
         ];
-        let restantes = cotes.length;
-        for (const cote of cotes) {
-            const moitie = document.createElement("img");
-            moitie.src = "/assets/img/coeur.svg";
-            moitie.alt = "";
-            moitie.className = "coeur-moitie";
-            moitie.style.left = marge + "px";
-            moitie.style.top = marge + "px";
-            moitie.style.width = position.width + "px";
-            moitie.style.height = position.height + "px";
-            moitie.style.clipPath = cote.forme;
-            zone.appendChild(moitie);
+        const DUREE = 1100;
+        let restants = morceaux.length + 1;
+        const fini = function () { if (--restants === 0) zone.remove(); };
 
-            const s = cote.sens;
-            moitie.animate([
-                { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
-                { transform: "translate(" + 3 * s + "px, 0) rotate(" + 6 * s + "deg)", opacity: 1, offset: 0.15 },      // la fente s'ouvre
-                { transform: "translate(" + 10 * s + "px, 6px) rotate(" + 25 * s + "deg)", opacity: 0.9, offset: 0.45 }, // elle bascule
-                { transform: "translate(" + 16 * s + "px, 34px) rotate(" + 45 * s + "deg)", opacity: 0 }               // elle tombe et s'efface
-            ], { duration: 900, easing: "ease-in" }).onfinish = function () {
-                if (--restantes === 0) zone.remove();
+        for (const m of morceaux) {
+            const morceau = document.createElement("img");
+            morceau.src = "/assets/img/coeur.svg";
+            morceau.alt = "";
+            morceau.className = "coeur-moitie";
+            morceau.style.left = marge + "px";
+            morceau.style.top = marge + "px";
+            morceau.style.width = w + "px";
+            morceau.style.height = h + "px";
+            morceau.style.clipPath = m.forme;
+            morceau.style.transformOrigin = "50% 50%";
+            zone.appendChild(morceau);
+            const s = m.sens;
+            const glisse = 0.12 * longueur;   // les morceaux glissent le long de la coupe
+            const pos = function (le_long, ecarte, chute) {
+                return "translate(" + (s * le_long * ux + s * ecarte * nx).toFixed(1) + "px, "
+                    + (s * le_long * uy + s * ecarte * ny + chute).toFixed(1) + "px)";
             };
+            morceau.animate([
+                { transform: pos(0, 0, 0) + " rotate(0deg)", opacity: 1 },
+                { transform: pos(0, 0, 0) + " rotate(0deg)", opacity: 1, offset: 0.16 },                        // le coup
+                { transform: "translate(" + (s * 1.5) + "px, 0) rotate(0deg)", opacity: 1, offset: 0.2 },       // tremble
+                { transform: pos(glisse, 1, 0) + " rotate(" + (s * 3) + "deg)", opacity: 1, offset: 0.42 },     // glisse le long de la coupe
+                { transform: pos(glisse * 1.4, 6, s > 0 ? 6 : -4) + " rotate(" + (s * 10) + "deg)", opacity: 0.85, offset: 0.62 },
+                { transform: pos(glisse * 1.8, 12, s > 0 ? 38 : -10) + " rotate(" + (s * 22) + "deg)", opacity: 0 }  // se sépare et s'efface
+            ], { duration: DUREE, easing: "cubic-bezier(.3,.1,.5,1)" }).onfinish = fini;
         }
+
+        // L'entaille : un trait blanc cerné de noir qui traverse le cœur d'un coup, puis disparaît
+        const trait = document.createElement("div");
+        trait.className = "coeur-entaille";
+        const long_trait = longueur * 1.35;
+        trait.style.width = long_trait + "px";
+        trait.style.left = (marge + w * (COUPE.x1 + COUPE.x2) / 200 - long_trait / 2) + "px";
+        trait.style.top = (marge + h * (COUPE.y1 + COUPE.y2) / 200) + "px";
+        trait.style.transform = "rotate(" + angle + "deg)";
+        zone.appendChild(trait);
+        trait.animate([
+            { clipPath: "inset(0 100% 0 0)", opacity: 1 },
+            { clipPath: "inset(0 0 0 0)", opacity: 1, offset: 0.4 },
+            { clipPath: "inset(0 0 0 0)", opacity: 1, offset: 0.55 },
+            { clipPath: "inset(0 0 0 100%)", opacity: 0 }
+        ], { duration: 380, easing: "ease-out" }).onfinish = fini;
     }
 
     // ---------- Score ----------
