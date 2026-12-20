@@ -279,11 +279,11 @@ ${contenu}
        la page actuelle (assets/js/superposition.js). -->
   <footer class="pied border-top py-2 mt-5">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3 pied-contenu">
-      <!-- À gauche : le logo (pastille 3D, comme l'icône de l'onglet) et "© 2026 Qulture" écrit comme le logo -->
-      <span class="d-inline-flex align-items-center gap-2 pied-marque">
-        <img src="${v("img/favicon.svg")}" alt="" width="24" height="24" class="pied-logo">
-        <span class="pied-copyright">&copy; 2026 <span class="pied-nom">Qulture</span></span>
-      </span>
+      <!-- À gauche : le logo de l'en-tête (Q + "ulture") et "© 2026", dans la même pastille crème en 3D -->
+      <a class="pied-marque" href="/" title="${t("nav.accueil")}">
+        <img src="${v("img/Logo_qulture.svg")}" alt="Q" class="pied-q" width="20" height="18"><span class="pied-ulture">ulture</span>
+        <span class="pied-annee">&copy; 2026</span>
+      </a>
       <!-- Liens : de petites pastilles en 3D, comme les boutons du site -->
       <nav class="d-flex flex-wrap gap-2 pied-liens" aria-label="${t("pied.liens")}">
         <a href="/faq" class="pastille-pied"${page === "faq" ? ' aria-current="page"' : ""}>${t("nav.faq")}</a>

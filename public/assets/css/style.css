@@ -2942,3 +2942,44 @@ html.changement-theme .theme-icones .theme-item {
 .pastille-pied { --q-relief: 2.5px; }
 .pastille-pied svg { width: 13px; height: 13px; }
 .pied-liens { gap: 0.4rem !important; }
+/* Pied de page : le logo de l'en-tête en petit (Q + "ulture"), suivi de "© 2026", dans une pastille crème en 3D */
+.pied-marque {
+  --q-relief: 3px;
+  --q-decalage: var(--q-relief);
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 0.05rem 0.6rem 0.1rem 0.45rem;
+  border: 2px solid var(--q-encre);
+  border-radius: 0.6rem;
+  background-color: var(--q-pastille);
+  text-decoration: none !important;
+  box-shadow: calc(var(--q-decalage) / 2) calc(var(--q-decalage) / 2) 0 0 var(--q-encre), var(--q-decalage) var(--q-decalage) 0 0 var(--q-encre);
+  transform: translate(calc(var(--q-decalage) * -1), calc(var(--q-decalage) * -1));
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+.pied-q {
+  width: 18px;
+  height: auto;
+  filter: drop-shadow(1px 0 0 var(--q-encre)) drop-shadow(-1px 0 0 var(--q-encre)) drop-shadow(0 1px 0 var(--q-encre)) drop-shadow(0 -1px 0 var(--q-encre)) drop-shadow(1px 1px 0 var(--q-encre));
+}
+.pied-ulture {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--q-orange);
+  -webkit-text-stroke: 2.2px var(--q-encre);
+  paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 1.5px 1.5px 0 var(--q-encre);
+  letter-spacing: 0.01em;
+}
+.pied-annee {
+  margin-left: 0.45rem;
+  font-weight: 800;
+  color: var(--q-texte);
+}
+@media (hover: hover) {
+  .pied-marque:hover { --q-decalage: calc(var(--q-relief) / 2); background-color: var(--q-orange); }
+  .pied-marque:hover .pied-annee { color: #000; }
+}
+.pied-marque:active { --q-decalage: 0px; }
+.pied-marque:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
