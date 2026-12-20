@@ -2346,14 +2346,6 @@ button.en-ligne:focus-visible {
 .groupe-niveau {
   display: contents;
 }
-/* Étapes des réglages : numérotées par la page (une étape cachée ne compte pas) */
-#champs-salon {
-  counter-reset: etape;
-}
-.titre-etape::before {
-  counter-increment: etape;
-  content: counter(etape) ". ";
-}
 
 /* Cartes des catégories (7, quatre par ligne) : description sur deux lignes au plus, plutôt que coupée */
 .carte-choix {
@@ -3158,3 +3150,17 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre);
   letter-spacing: 0.01em;
 }
+
+/* Bouton "Plus de réglages" : replie / déplie la suite des réglages, flèche qui tourne */
+.bouton-plus-reglages { display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 800; }
+.bouton-plus-reglages .texte-moins { display: none; }
+.bouton-plus-reglages[aria-expanded="true"] .texte-plus { display: none; }
+.bouton-plus-reglages[aria-expanded="true"] .texte-moins { display: inline; }
+.bouton-plus-reglages .fleche-plus { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+.bouton-plus-reglages[aria-expanded="true"] .fleche-plus { transform: rotate(180deg); }
+/* Couronne de l'hôte (avant les badges) : pastille dorée en 3D, couronne blanche cernée de noir */
+.badge-joueur.badge-hote { background-color: #ffc83d; }
+.badge-joueur.badge-hote svg { width: 0.85rem !important; min-width: 0.85rem; height: 0.85rem; }
+/* Bouton de l'hôte pour donner la couronne à un joueur */
+.btn-couronne { display: inline-flex; align-items: center; gap: 0.1rem; font-weight: 900; }
+.btn-couronne .icone-couronne { width: 1rem; height: 1rem; fill: #ffc83d; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }

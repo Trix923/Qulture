@@ -63,6 +63,7 @@ const question = (t: Traduire, c: string) => {
 };
 
 export function page_salon(t: Traduire, code: string, popularite: Record<string, number> = {}): string {
+  const reglages = champs_reglages(t, popularite);
   return `
 <section class="hero py-3 py-md-4">
   <div class="container salon" id="salon" data-code="${esc(code)}" data-max="${MAX_JOUEURS}" data-version="${esc(INDEX.version)}"
@@ -117,9 +118,20 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
           <!-- Pour les invités, avant les réglages (sur téléphone, ils sont longs) -->
           <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
           <form id="form-salon" class="form-reglages">
-            <fieldset id="champs-salon">
-${champs_reglages(t, popularite)}
+            <fieldset class="champs-salon">
+${reglages.principal}
             </fieldset>
+            <!-- Le reste des réglages, replié (chacun l'ouvre chez soi ; les invités y voient aussi les choix de l'hôte) -->
+            <button type="button" class="btn btn-contour w-100 mb-4 bouton-plus-reglages collapsed" data-bs-toggle="collapse"
+                    data-bs-target="#plus-reglages" aria-expanded="false" aria-controls="plus-reglages">
+              <span class="texte-plus">${t("salon.plus_reglages")}</span><span class="texte-moins">${t("salon.moins_reglages")}</span>
+              <svg class="fleche-plus" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>
+            </button>
+            <div class="collapse" id="plus-reglages">
+              <fieldset class="champs-salon">
+${reglages.plus}
+              </fieldset>
+            </div>
           </form>
           <p class="text-danger small d-none" id="erreur-lancer" role="alert"></p>
           <button type="button" class="btn btn-primary btn-lg w-100 d-none btn-brillant" id="bouton-lancer"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salon.lancer")}</button>

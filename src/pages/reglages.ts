@@ -63,8 +63,7 @@ const texte_par_categorie = (t: Traduire, cle: string, types: Categorie[] = CATE
 // Ordre d'ajout des catégories au site (pour le tri "Les plus récentes" : la dernière ajoutée d'abord)
 const ORDRE_AJOUT: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre"];
 
-// Titre d'une étape : numéroté par la page (compteur CSS), pour que les numéros se suivent quand une étape
-// est cachée
+// Titre d'une étape (sans numéro)
 const titre_etape = (texte: string, marge = "mb-3") =>
   `<h2 class="h5 fw-bold ${marge} titre-etape">${texte.replace(/^\d+\.\s*/, "")}</h2>`;
 
@@ -73,8 +72,9 @@ const titre_etape = (texte: string, marge = "mb-3") =>
 const bouton_tous = (texte: string, desactive: string) => `
           <button type="button" class="btn btn-sm btn-contour bouton-tous" aria-pressed="true"${desactive}>${texte}</button>`;
 
-// Les 5 étapes des réglages (catégorie, popularité, période, genres, déroulement de la partie)
-export function champs_reglages(t: Traduire, popularite: Record<string, number> = {}): string {
+// Les réglages : la catégorie (choix principal, toujours visible), puis le reste (popularité, période, genres,
+// déroulement de la partie), replié derrière un bouton "Plus de réglages"
+export function champs_reglages(t: Traduire, popularite: Record<string, number> = {}): { principal: string; plus: string } {
   // Chaque bouton de popularité dit combien d'œuvres il prend ("Top 100" ; "Tout" : le nombre de la catégorie)
   const sous_niveau = (cle: string) => cle in TOPS
     ? `<span class="sous-bouton">${t("niveau.top").replace("{n}", String(TOPS[cle]))}</span>`
@@ -142,8 +142,8 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
           </label>
         </div>`;
 
-  return `
-      <!-- 1. Catégorie : films, séries, jeux ou animés... Tri des cartes en haut à droite -->
+  const principal = `
+      <!-- Catégorie : films, séries, jeux ou animés... Tri des cartes en haut à droite -->
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         ${titre_etape(t("mode.etape_type"), "mb-0")}
         <div class="tri-categories" role="group" aria-label="${t("mode.trier")}">
@@ -157,26 +157,27 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
       <div class="d-flex flex-wrap gap-2 mb-4${cache_si("film")}" data-pour="film" role="group" aria-label="${t("mode.type_film")}">${SORTES_FILM.map((s) => `
         <input type="radio" class="btn-check" name="sorte" id="sorte-${s}" value="${s}"${s === "tous" ? " checked" : ""}${desactive_si("film")}>
         <label class="btn btn-sm btn-contour" for="sorte-${s}">${t("mode.sorte_" + s)}</label>`).join("")}
-      </div>` : ""}
+      </div>` : ""}`;
 
-      <!-- 2. Popularité -->
+  const plus = `
+      <!-- Popularité -->
       ${titre_etape(texte_par_categorie(t, "mode.etape_popularite"))}
       <div class="d-flex flex-wrap gap-2 mb-4">${niveaux}
       </div>
 
-      <!-- 3. Période (catégories qui ont des années) -->
+      <!-- Période (catégories qui ont des années) -->
       <div${pour(AVEC_ANNEES)}>
       ${titre_etape(texte_par_categorie(t, "mode.etape_periode", AVEC_ANNEES))}
       <div class="row g-3 mb-4">${periodes}
       </div>
       </div>
 
-      <!-- 4. Genres (catégories qui en ont) -->
+      <!-- Genres (catégories qui en ont) -->
       <div${pour(AVEC_GENRES)}>
       ${titre_etape(texte_par_categorie(t, "mode.etape_genres", AVEC_GENRES))}${genres}
       </div>
 
-      <!-- 5. Déroulement : nombre de manches, durée d'une manche, vies -->
+      <!-- Déroulement : nombre de manches, durée d'une manche, vies -->
       ${titre_etape(t("salon.etape_partie"))}
       <div class="reglages-partie mb-4">
         <div class="ligne-choix">
@@ -195,4 +196,5 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
           </div>
         </div>
       </div>`;
+  return { principal, plus };
 }

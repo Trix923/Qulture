@@ -182,6 +182,16 @@
         nom.href = "/joueur/" + encodeURIComponent(j.pseudo);
         nom.textContent = j.pseudo;
         li.appendChild(nom);
+        // Hôte du salon : une petite couronne dorée, avant les badges
+        if (j.id === etat.hote) {
+            const couronne = document.createElement("span");
+            couronne.className = "badge-joueur badge-hote";
+            couronne.title = T("salon.couronne");
+            couronne.setAttribute("aria-label", T("salon.couronne"));
+            couronne.setAttribute("role", "img");
+            couronne.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 12.6h11.6l.9-7.4-3.7 2.9L8 2.9 5 8.1 1.3 5.2z"/></svg>';
+            li.appendChild(couronne);
+        }
         // Badges du compte (Pionnier...) : une petite pastille orange avec un drapeau, le nom au survol
         (j.badges || []).forEach(function (b) {
             const badge = document.createElement("span");
@@ -243,9 +253,11 @@
         if (j.connecte) {
             const hote = document.createElement("button");
             hote.type = "button";
-            hote.className = "btn btn-sm btn-contour btn-joueur";
-            hote.textContent = T("salon.nommer_hote");
+            // Donner la couronne (le rôle d'hôte) : une couronne avec un "+", l'explication au survol
+            hote.className = "btn btn-sm btn-contour btn-joueur btn-couronne";
+            hote.innerHTML = '<svg class="icone-couronne" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 12.6h11.6l.9-7.4-3.7 2.9L8 2.9 5 8.1 1.3 5.2z"/></svg><span aria-hidden="true">+</span>';
             hote.title = T("salon.nommer_hote_aide", { pseudo: j.pseudo });
+            hote.setAttribute("aria-label", hote.title);
             hote.addEventListener("click", function () { envoyer({ type: "hote", joueur: j.id }); });
             zone.appendChild(hote);
         }
@@ -301,7 +313,7 @@
         // Joueurs présents / places du salon
         texte($("nombre-joueurs"), "(" + etat.joueurs.filter(function (j) { return j.connecte; }).length + "/" + (racine.dataset.max || 10) + ")");
         const hote = suis_hote();
-        $("champs-salon").disabled = !hote;
+        racine.querySelectorAll(".champs-salon").forEach(function (f) { f.disabled = !hote; });
         $("bouton-lancer").classList.toggle("d-none", !hote);
         $("attente-hote").classList.toggle("d-none", hote);
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
