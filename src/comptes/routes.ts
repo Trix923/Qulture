@@ -50,7 +50,7 @@ async function creation_permise(c: Ctx): Promise<boolean> {
 // E-mail envoyé après la réponse (la page n'attend pas Brevo)
 function avertir(c: Ctx, destinataire: string | null | undefined, pseudo: string, message: (l: ReturnType<typeof choisir_langue>) => Parameters<typeof envoyer_email>[3]) {
   if (!destinataire || !email_possible(c.env)) return;
-  c.executionCtx.waitUntil(envoyer_email(c.env, destinataire, pseudo, message(choisir_langue(c))));
+  c.executionCtx.waitUntil(envoyer_email(c.env, destinataire, pseudo, message(choisir_langue(c)), new URL(c.req.url).origin));
 }
 
 async function connecte(c: Ctx, joueur: Joueur, retour: string) {

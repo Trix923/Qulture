@@ -16,12 +16,13 @@ interface Message {
 }
 
 // Envoie un e-mail aux couleurs du site (version HTML + version texte). Renvoie true si Brevo l'a accepté.
-export async function envoyer_email(env: Env, destinataire: string, pseudo: string, m: Message): Promise<boolean> {
+// site : adresse du site (https://...), pour le logo (image PNG : les messageries n'affichent pas le SVG)
+export async function envoyer_email(env: Env, destinataire: string, pseudo: string, m: Message, site: string): Promise<boolean> {
   if (!email_possible(env)) return false;
   const texte = [...m.paragraphes, m.bouton ? `${m.bouton.texte} : ${m.bouton.lien}` : "", m.note ?? "", "Qulture"].filter(Boolean).join("\n\n");
   const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#fbf1e1;font-family:Arial,Helvetica,sans-serif;color:#111">
   <div style="max-width:480px;margin:0 auto;background:#fff8ec;border:2px solid #111;border-radius:12px;box-shadow:6px 6px 0 #111;padding:24px">
-    <p style="font-size:24px;font-weight:900;color:#ea8909;margin:0 0 16px">Qulture</p>
+    <p style="margin:0 0 18px"><img src="${esc(site)}/assets/img/logo-email.png" width="180" height="54" alt="Qulture" style="display:block;border:0;width:180px;height:auto"></p>
     ${m.paragraphes.map((p) => `<p style="margin:0 0 14px;line-height:1.45">${esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`).join("\n    ")}
     ${m.bouton ? `<p style="margin:20px 0"><a href="${esc(m.bouton.lien)}" style="display:inline-block;background:#ea8909;color:#000;font-weight:800;text-decoration:none;border:2px solid #111;border-radius:8px;box-shadow:4px 4px 0 #111;padding:10px 18px">${esc(m.bouton.texte)}</a></p>` : ""}
     ${m.note ? `<p style="margin:16px 0 0;font-size:13px;color:#555">${esc(m.note)}</p>` : ""}
