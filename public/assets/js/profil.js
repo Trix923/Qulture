@@ -13,7 +13,7 @@
         const depuis = Number(zone.dataset.depuis);
         if (depuis >= Number(zone.dataset.total)) { suite.remove(); return; }
         chargement = true;
-        fetch("/profil/parties?depuis=" + depuis, { credentials: "same-origin" })
+        fetch((zone.dataset.adresse || "/profil/parties") + "?depuis=" + depuis, { credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
             .then(function (d) {
                 corps.insertAdjacentHTML("beforeend", d.lignes);   // HTML fait par le serveur (dates, nombres)

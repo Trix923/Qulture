@@ -581,6 +581,13 @@ export class Comptes {
     return joueur ? { ok: true, joueur } : { ok: false, erreur: "compte" };
   }
 
+  // Profil public d'un joueur, retrouvé par son pseudo (majuscules et accents ignorés)
+  par_pseudo(pseudo: string): (Joueur & { cree: number }) | null {
+    const l = this.un<{ id: number; pseudo: string; photo: string | null; cree: number }>(
+      "SELECT id, pseudo, photo, cree FROM comptes WHERE pseudo_cle = ?", cle_pseudo(nettoyer_pseudo(pseudo)));
+    return l ? { id: l.id, pseudo: l.pseudo, photo: l.photo ?? null, cree: l.cree } : null;
+  }
+
   // Date d'inscription (profil : "inscrit depuis...")
   inscription(compte: number): number | null {
     return this.un<{ cree: number }>("SELECT cree FROM comptes WHERE id = ?", compte)?.cree ?? null;

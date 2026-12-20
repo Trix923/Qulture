@@ -176,8 +176,10 @@
         const li = document.createElement("li");
         li.className = "list-group-item" + (j.id === etat.toi ? " joueur-moi" : "") + (j.connecte ? "" : " joueur-parti");
         li.appendChild(avatar(j.photo));
-        const nom = document.createElement("span");
-        nom.className = "joueur-pseudo";
+        // Pseudo : un lien vers son profil (ouvert par-dessus le salon, superposition.js)
+        const nom = document.createElement("a");
+        nom.className = "joueur-pseudo lien-profil";
+        nom.href = "/joueur/" + encodeURIComponent(j.pseudo);
         nom.textContent = j.pseudo;
         li.appendChild(nom);
         // Badges du compte (Pionnier...) : une petite pastille orange avec un drapeau, le nom au survol
@@ -330,8 +332,9 @@
             li.appendChild(avatar(m.photo));
             const corps = document.createElement("div");
             corps.className = "chat-corps";
-            const auteur = document.createElement("span");
-            auteur.className = "chat-auteur";
+            const auteur = document.createElement("a");
+            auteur.className = "chat-auteur lien-profil";
+            auteur.href = "/joueur/" + encodeURIComponent(m.pseudo);
             auteur.textContent = m.pseudo;
             const contenu = document.createElement("span");
             contenu.className = "chat-texte";

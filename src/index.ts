@@ -106,6 +106,27 @@ app.get("/profil/parties", async (c) => {
   return c.json({ lignes: lignes_parties(choisir_langue(c), historique), n: historique.length });
 });
 
+// Profil d'un autre joueur (/joueur/Pseudo) : ses statistiques, ouvertes par-dessus la page (superposition.js)
+// depuis un salon, la liste des personnes en ligne ou la discussion
+app.get("/joueur/:pseudo", async (c) => {
+  const autre = await comptes(c.env).par_pseudo(decodeURIComponent(c.req.param("pseudo")).slice(0, 40));
+  if (!autre) return c.notFound();
+  if (c.get("joueur")?.id === autre.id) return c.redirect("/profil");
+  const stats = await comptes(c.env).stats(autre.id);
+  return afficher(c, null, "titre.profil", (t, langue) => page_profil(t, langue, stats, autre, autre.cree, {
+    public: true, adresse_parties: `/joueur/${encodeURIComponent(autre.pseudo)}/parties`,
+  }), ["appel.js", "profil.js"]);
+});
+app.get("/joueur/:pseudo/parties", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const depuis = Number(c.req.query("depuis"));
+  if (!Number.isInteger(depuis) || depuis < 0 || depuis > 1_000_000) return c.json({ erreur: "depuis" }, 400);
+  const autre = await comptes(c.env).par_pseudo(decodeURIComponent(c.req.param("pseudo")).slice(0, 40));
+  if (!autre) return c.json({ erreur: "joueur" }, 404);
+  const historique = await comptes(c.env).historique(autre.id, depuis);
+  return c.json({ lignes: lignes_parties(choisir_langue(c), historique), n: historique.length });
+});
+
 // Anciennes adresses du jeu solo : on joue maintenant dans un salon (seul ou à plusieurs)
 for (const ancienne of ["/mode", "/jeu", "/fin"]) app.get(ancienne, (c) => c.redirect("/salon", 301));
 

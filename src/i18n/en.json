@@ -457,5 +457,6 @@
   "compte.renvoyer_code_bouton": "Send the code again",
   "compte.renvoyer_dans": "Send again ({n} s)",
   "compte.code_pas_recu_court": "Nothing received? Check your spam folder, or send the code again.",
-  "compte.bientot": "Coming soon"
+  "compte.bientot": "Coming soon",
+  "profil.vide_autre": "{pseudo} hasn't played a game yet."
 }

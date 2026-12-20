@@ -89,8 +89,10 @@
                     return;
                 }
                 const lignes = d.joueurs.map(function (j) {
-                    const span = document.createElement("span");
-                    span.className = "d-flex align-items-center gap-2";
+                    // Toute la ligne mène au profil du joueur (ouvert par-dessus la page, superposition.js)
+                    const span = document.createElement("a");
+                    span.className = "d-flex align-items-center gap-2 lien-profil";
+                    span.href = "/joueur/" + encodeURIComponent(j.pseudo);
                     const nom = document.createElement("span");
                     nom.className = "fw-bold";
                     nom.textContent = j.pseudo;   // texte brut : jamais interprété comme du HTML

@@ -53,15 +53,18 @@ const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null
   </div>`;
 };
 
-export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur, cree: number | null = null): string {
+// options.public : profil d'un AUTRE joueur (pas de bouton pour lancer une partie) ; options.adresse_parties :
+// où charger les parties suivantes du tableau
+export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur, cree: number | null = null,
+  options: { public?: boolean; adresse_parties?: string } = {}): string {
   if (s.manches === 0 && s.parties === 0) {
     return `<div class="container py-5">
   ${entete(t, langue, joueur, cree)}
   <div class="card text-center py-5">
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
-      <p class="text-body-secondary mb-4">${t("profil.vide_texte")}</p>
-      <a href="/salon" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>
+      <p class="text-body-secondary mb-4">${options.public ? t("profil.vide_autre", { pseudo: esc(joueur.pseudo) }) : t("profil.vide_texte")}</p>
+      ${options.public ? "" : `<a href="/salon" class="btn btn-primary btn-lg btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("bouton.lancer_partie")}</a>`}
     </div>
   </div>
 </div>`;
@@ -115,7 +118,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
     <div class="col-lg-7">
       <h2 class="h4 fw-bold mb-3">${t("profil.dernieres")}</h2>
       <div class="table-responsive defilement-parties" id="zone-parties" tabindex="0" aria-label="${t("profil.dernieres")}"
-           data-depuis="${s.historique.length}" data-total="${s.parties}">
+           data-depuis="${s.historique.length}" data-total="${s.parties}" data-adresse="${esc(options.adresse_parties ?? "/profil/parties")}">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
