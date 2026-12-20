@@ -635,7 +635,6 @@
         $("colonne-classement").classList.toggle("d-none", seul);
         if (cle_manche() !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
-        montrer_ratees();
         sons_trouves();
         const j = moi();
         if (j && !arreter_gain) texte(affichage_score, j.score);
@@ -643,30 +642,6 @@
         else if (vies !== null && etat.vies !== null && etat.vies < vies) { vies = etat.vies; afficher_vies(); }   // page rechargée après des erreurs
     }
 
-    // Mauvaises réponses des autres : une bulle sur l'image pour chaque nouvelle ("Bob : matrix")
-    const bulles = $("bulles-ratees");
-    let ratees_vues = {};   // par joueur : nombre de mauvaises réponses déjà montrées dans cette manche
-    function montrer_ratees() {
-        etat.joueurs.forEach(function (j) {
-            const deja = ratees_vues[j.id] || 0;
-            const nouvelles = (j.ratees || []).slice(deja);
-            ratees_vues[j.id] = deja + nouvelles.length;
-            if (j.id === etat.toi || etat.phase !== "manche") return;
-            nouvelles.forEach(function (texte_ratee) {
-                const b = document.createElement("div");
-                b.className = "bulle-ratee";
-                const qui = document.createElement("strong");
-                qui.textContent = j.pseudo + " : ";
-                const quoi = document.createElement("s");
-                quoi.textContent = texte_ratee;
-                b.append(qui, quoi);
-                bulles.appendChild(b);
-                while (bulles.children.length > 3) bulles.firstElementChild.remove();
-                setTimeout(function () { b.classList.add("sortie"); }, 2600);
-                setTimeout(function () { b.remove(); }, 3000);
-            });
-        });
-    }
 
     // Un autre joueur vient de trouver : un petit carillon, sur une note propre à chaque joueur
     const NOTES = [1, 1.125, 1.25, 1.5, 1.6875, 2, 0.75, 0.84, 2.25, 2.5];   // gamme pentatonique (rapports de vitesse)
@@ -692,9 +667,7 @@
 
     function nouvelle_manche() {
         arreter_manche();
-        ratees_vues = {};
         trouves_vus = etat.phase === "manche" && etat.joueurs.some(function (j) { return j.statut === "trouve"; }) ? null : {};
-        bulles.replaceChildren();
         // Score de départ : celui du serveur (0 au début d'une partie), sans les animations d'avant
         // ("+1000" et ses confettis, cœurs qui se brisent) : tout s'arrête d'un coup
         if (arreter_gain) { arreter_gain(); arreter_gain = null; }
@@ -739,7 +712,7 @@
             canvas.style.setProperty("--ratio", image.naturalWidth / image.naturalHeight);
             pixels.preparer(image);
             image_prete = true;
-            if (etat.phase === "resultat") reveler_image();
+            if (etat.phase === "resultat" || trouve_moi) reveler_image();
         };
         image.onerror = function () {
             if (numero !== manche_affichee || essais_image++ > 0) return;
@@ -750,6 +723,7 @@
         // Retour dans une manche déjà jouée (page rechargée, connexion revenue) : où on en était
         const j = moi();
         const deja_trouve = Boolean(j && j.statut === "trouve");
+        trouve_moi = deja_trouve;   // page rechargée après avoir trouvé : l'image s'affiche nette
         if (etat.phase === "manche" && j && (j.statut === "trouve" || j.statut === "perdu")) {
             mon_tour_fini = true;
             titre_manche.textContent = T(deja_trouve ? "jeu.bien_joue" : "jeu.perdu");
@@ -957,7 +931,9 @@
             ouvrir_saisie(false);
             musique_attente();
             jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
-            // L'image continue de se dépixelliser : on voit où en sont les autres (elle n'est nette qu'au résultat)
+            // Trouvé : l'image devient nette tout de suite pour lui (les autres cherchent toujours sur la leur)
+            trouve_moi = true;
+            if (image_prete) reveler_image();
             titre_manche.textContent = T("jeu.bien_joue");
             // (à plusieurs, le temps est déjà dans le classement à droite : seulement "en attente des autres")
             texte(sous_titre, etat.joueurs.length > 1 ? T("salon.attente_autres")
@@ -1023,6 +999,7 @@
         compte_suivante();
     }
 
+    let trouve_moi = false;   // trouvé dans la manche en cours : son image est nette
     function reveler_image() {
         if (image_nette) pixels.montrer_nette();
         else pixels.reveler(DUREE_REVELATION, function () { image_nette = true; });

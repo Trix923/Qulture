@@ -175,7 +175,6 @@ ${reglages.plus}
             <canvas id="canvas-quiz" role="img" aria-label="${t("jeu.image_alt")}"></canvas>
             <div id="compte-rebours" class="ecran-depart d-none"><span class="compte-rebours" id="chiffre-rebours"></span></div>
             <!-- Mauvaises réponses des autres joueurs, affichées quelques secondes sur l'image -->
-            <div class="bulles-ratees" id="bulles-ratees" aria-live="polite"></div>
           </figure>
           <div class="ligne-jeu mb-2">
             <span id="vies" class="d-flex align-items-center gap-1" role="img"></span>
