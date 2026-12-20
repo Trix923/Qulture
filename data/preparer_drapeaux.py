@@ -62,6 +62,48 @@ def paquet_npm(nom):
     return tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz")
 
 
+# Noms et abréviations que les joueurs français tapent, absents de world-countries (ses autres noms sont surtout
+# anglais, et les sigles de 2 lettres en sont exclus) ; clé : nom français du pays dans world-countries
+SURNOMS = {
+    "Congo (Rép. dém.)": ["RDC", "RD Congo", "Congo Kinshasa", "Zaïre"],
+    "Congo": ["Congo Brazzaville", "République du Congo"],
+    "République centrafricaine": ["RCA", "Centrafrique"],
+    "États-Unis": ["USA", "US", "Etats-Unis d'Amérique", "Amérique"],
+    "Royaume-Uni": ["UK", "Grande-Bretagne", "Angleterre"],
+    "Émirats arabes unis": ["EAU", "Émirats", "Dubaï"],
+    "Pays-Bas": ["Hollande", "Netherlands"],
+    "Tchéquie": ["République tchèque"],
+    "Birmanie": ["Myanmar"],
+    "Swaziland": ["Eswatini"],
+    "Macédoine du Nord": ["Macédoine"],
+    "Îles du Cap-Vert": ["Cap-Vert", "Cabo Verde"],
+    "Timor oriental": ["Timor-Leste"],
+    "Cité du Vatican": ["Vatican", "Saint-Siège"],
+    "Turquie": ["Türkiye"],
+    "Biélorussie": ["Bélarus"],
+    "Kirghizistan": ["Kirghizie"],
+    "Viêt Nam": ["Vietnam"],
+    "Papouasie-Nouvelle-Guinée": ["PNG"],
+    "Nouvelle-Zélande": ["NZ"],
+    "Afrique du Sud": ["RSA"],
+    "Bosnie-Herzégovine": ["Bosnie"],
+    "Trinité-et-Tobago": ["Trinidad"],
+    "Île Maurice": ["Maurice"],
+    "Palaos (Palau)": ["Palaos", "Palau"],
+    "São Tomé et Príncipe": ["Sao Tomé"],
+    "Saint-Christophe-et-Niévès": ["Saint-Kitts-et-Nevis"],
+    "Corée du Sud": ["République de Corée"],
+    "Corée du Nord": ["RPDC"],
+    "Arabie Saoudite": ["KSA"],
+    "Taïwan": ["République de Chine"],
+    "Chine": ["République populaire de Chine", "RPC"],
+    "Russie": ["Fédération de Russie"],
+    "Micronésie": ["États fédérés de Micronésie"],
+    "Salvador": ["El Salvador"],
+    "Surinam": ["Suriname"],
+}
+
+
 def main():
     pays = json.load(paquet_npm("world-countries").extractfile("package/countries.json"))
     drapeaux = paquet_npm("flag-icons")
@@ -78,6 +120,7 @@ def main():
         anglais = p["name"]["common"]
         # Autres noms acceptés : nom officiel (français, anglais), nom anglais, autres noms connus (pas les codes)
         autres = [fr["official"], anglais, p["name"]["official"]] + [a for a in p["altSpellings"] if len(a) >= 3]
+        autres += SURNOMS.get(fr["common"], [])
         autres = [a for a in dict.fromkeys(autres) if a and a != fr["common"]]
         svg = drapeaux.extractfile(f"package/flags/4x3/{code}.svg").read()
         cairosvg.svg2png(bytestring=svg, write_to=os.path.join(DOSSIER_IMAGES, f"{code}.png"), output_width=640, output_height=480)
@@ -95,6 +138,9 @@ def main():
             "resume_en": f"{p['name']['official']}, in {p['subregion'] or p['region']}.",
             "page": "https://fr.wikipedia.org/wiki/" + fr["common"].replace(" ", "_"),
         })
+    inconnus = set(SURNOMS) - {l["titre"] for l in lignes}
+    if inconnus:
+        print("SURNOMS pour des pays absents (nom changé ?) :", ", ".join(sorted(inconnus)))
     sans_population = [l["titre"] for l in lignes if not l["popularite"]]
     if sans_population:
         print("Sans population (classés à la fin) :", ", ".join(sans_population))

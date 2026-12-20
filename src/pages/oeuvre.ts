@@ -16,8 +16,10 @@ export function source_oeuvre(t: Traduire, o: DetailOeuvre, langue: Langue): str
   if (!resume_oeuvre(o, langue)) return "";   // pas de résumé (livres) : pas de source à citer
   const noms: Record<string, string> = { tmdb: "TMDB", steam: "Steam", tgdb: "TheGamesDB", igdb: "IGDB", anilist: "AniList", mal: "MyAnimeList",
     pays: "world-countries", logo: "football-logos", rollingstone: "Rolling Stone", goodreads: "Goodreads" };
-  // "Résumé traduit automatiquement de l'anglais" seulement s'il l'a vraiment été
-  return t(en_anglais(o, langue) ? "jeu.source_en" : "jeu.source", { source: noms[o.source] ?? o.source });
+  // "Résumé traduit automatiquement de l'anglais" seulement s'il l'a vraiment été : pas pour le résumé
+  // d'origine, ni pour les résumés écrits directement en français (drapeaux, clubs, albums, livres)
+  const ecrit_en_francais = ["pays", "logo", "rollingstone", "goodreads"].includes(o.source);
+  return t(en_anglais(o, langue) || ecrit_en_francais ? "jeu.source_en" : "jeu.source", { source: noms[o.source] ?? o.source });
 }
 
 // Autres titres acceptés : on n'affiche que les 2 premiers
