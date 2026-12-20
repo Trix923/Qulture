@@ -2685,3 +2685,31 @@ html.changement-theme .theme-icones .theme-item {
 .menu-entete .entete-compte { max-width: 100%; }
 .menu-entete .bouton-profil { max-width: 100%; }
 .menu-entete .bouton-profil .pseudo-menu { min-width: 0; flex: 0 1 auto; }
+
+/* Profil : dernières parties dans une zone qui défile (environ 10 lignes), l'en-tête du tableau reste en haut */
+.defilement-parties {
+  max-height: 31rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--q-orange) transparent;
+}
+.defilement-parties thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.defilement-parties:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+/* Profil : plus de 6 catégories -> la liste défile, 6 barres visibles à la fois */
+.defilement-categories {
+  max-height: calc(6 * 3.55rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.6rem;     /* la tranche des barres ne touche pas la barre de défilement */
+  scrollbar-width: thin;
+  scrollbar-color: var(--q-orange) transparent;
+}
+.defilement-categories:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+/* Zone qui défile : pas de marge en haut, sinon les lignes passent au-dessus de l'en-tête collé */
+.table-responsive.defilement-parties { padding-top: 0 !important; }
+.defilement-parties thead th:first-child { border-top-left-radius: 0; }

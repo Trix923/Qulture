@@ -88,11 +88,8 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   const lignes = s.historique.length === 0
     ? `<tr><td colspan="3" class="text-body-secondary">${t("js.profil.aucune_partie")}</td></tr>`
     : lignes_parties(langue, s.historique);
-  // Bouton "10 de plus" (assets/js/profil.js) tant qu'il reste des parties à afficher
-  const plus = s.parties > s.historique.length ? `
-      <button type="button" class="btn btn-contour mt-1" id="plus-parties" data-depuis="${s.historique.length}" data-total="${s.parties}">
-        ${t("profil.plus_parties", { n: PARTIES_PAR_PAGE })}
-      </button>` : "";
+  // Tableau à faire défiler : en arrivant en bas, les 10 parties suivantes se chargent (assets/js/profil.js)
+  const reste = s.parties > s.historique.length;
 
   return `<div class="container py-5">
   ${entete(t, langue, joueur, cree)}
@@ -107,12 +104,15 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   <div class="row g-4 g-lg-5">
     <div class="col-lg-5">
       <h2 class="h4 fw-bold mb-3">${t("profil.par_categorie")}</h2>
-${barres}
+      <!-- Plus de 6 catégories : la liste défile (6 visibles à la fois) -->
+      <div class="${CATEGORIES_PRESENTES.length > 6 ? "defilement-categories" : ""}"${CATEGORIES_PRESENTES.length > 6 ? ` tabindex="0" aria-label="${t("profil.par_categorie")}"` : ""}>${barres}
+      </div>
     </div>
 
     <div class="col-lg-7">
       <h2 class="h4 fw-bold mb-3">${t("profil.dernieres")}</h2>
-      <div class="table-responsive">
+      <div class="table-responsive defilement-parties" id="zone-parties" tabindex="0" aria-label="${t("profil.dernieres")}"
+           data-depuis="${s.historique.length}" data-total="${s.parties}">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
@@ -124,7 +124,8 @@ ${barres}
           <tbody id="lignes-parties">${lignes}
           </tbody>
         </table>
-      </div>${plus}
+        ${reste ? `<p class="text-center text-body-secondary small py-2 mb-0" id="suite-parties">${t("profil.chargement")}</p>` : ""}
+      </div>
     </div>
   </div>
 </div>

@@ -414,5 +414,6 @@
   "profil.pionnier_aide": "Played Qulture during its beta",
   "pied.credits_musique_titre": "Music",
   "pied.credits_musique": "Background music: Monume, ArpMedia, Starostin, Oscar_12, AurosonMusic and HitsLab, on <a href=\"https://pixabay.com/music/\" target=\"_blank\" rel=\"noopener\">Pixabay</a> (Pixabay Content License).",
-  "nav.menu": "Menu"
+  "nav.menu": "Menu",
+  "profil.chargement": "Loading…"
 }
