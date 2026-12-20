@@ -80,7 +80,7 @@ const QultureNavigation = (function () {
 
         document.title = doc.title;
         document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
-        if (ajouter) history.pushState({ douce: true }, "", res.finale.href);
+        if (ajouter) history.pushState({ douce: true }, "", sansMessage(res.finale.href));
         if (res.finale.hash) {
           const cible = document.getElementById(decodeURIComponent(res.finale.hash.slice(1)));
           if (cible) cible.scrollIntoView(); else window.scrollTo(0, 0);
@@ -112,9 +112,17 @@ const QultureNavigation = (function () {
     aller(lien.href, true);
   });
 
+  // Messages "?ok=..." / "?erreur=..." : affichés une fois, puis retirés de l'adresse (pas revus en rafraîchissant)
+  function sansMessage(href) {
+    const u = new URL(href, location.href);
+    u.searchParams.delete("ok");
+    u.searchParams.delete("erreur");
+    return u.pathname + u.search + u.hash;
+  }
+
   // Retour arrière / avant
   if (possible) {
-    history.replaceState({ douce: true }, "", location.href);
+    history.replaceState({ douce: true }, "", sansMessage(location.href));
     window.addEventListener("popstate", function (e) {
       if (!e.state || !e.state.douce) return;
       if (douce(new URL(location.href))) aller(location.href, false);
