@@ -84,6 +84,22 @@ export class SalonDO extends DurableObject<Env> {
     this.ctx.waitUntil(stub.signaler_public(etat.code, joueurs, etat.phase, ferme).catch(() => {}));
   }
 
+  // Joueurs connectés au salon, pour le compteur « en ligne » (src/presence.ts) : envoyés seulement quand la
+  // liste change. Le jeton d'un joueur est "compte-<numéro du compte>".
+  private liste_signalee = "";
+  private signaler_presence(ferme = false) {
+    const etat = this.etat;
+    if (!etat) return;
+    const joueurs = ferme ? [] : etat.joueurs.filter((j) => j.connecte).map((j) => ({
+      id: Number(/^compte-(\d+)$/.exec(j.jeton)?.[1] ?? NaN), pseudo: j.pseudo, photo: j.photo ?? null,
+    })).filter((j) => Number.isFinite(j.id));
+    const cle = JSON.stringify(joueurs);
+    if (cle === this.liste_signalee) return;
+    this.liste_signalee = cle;
+    const stub = this.env.PRESENCE.get(this.env.PRESENCE.idFromName("presence"));
+    this.ctx.waitUntil(stub.signaler_salon(etat.code, joueurs).catch(() => {}));
+  }
+
   async existe(): Promise<boolean> {
     return this.etat !== null && !abandonne(this.etat, Date.now());
   }
@@ -262,6 +278,7 @@ export class SalonDO extends DurableObject<Env> {
     const maintenant = Date.now();
     if (abandonne(etat, maintenant)) {
       this.signaler_public(true);
+      this.signaler_presence(true);
       this.etat = null;
       await this.ctx.storage.deleteAll();
       return;
@@ -281,6 +298,7 @@ export class SalonDO extends DurableObject<Env> {
   private async apres_changement() {
     this.noter_stats();
     this.signaler_public();
+    this.signaler_presence();
     await this.sauver();
     await this.diffuser();
     await this.verifier_image();

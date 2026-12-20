@@ -36,12 +36,20 @@ interface SalonPublic {
 const PUBLIC_OUBLI = 90 * 60_000;
 const PUBLIC_PLACES = 10;          // joueurs au plus (MAX_JOUEURS du salon)
 
+// Joueurs connectés à un salon (WebSocket) : chaque salon donne sa liste à chaque changement. Ils comptent
+// comme en ligne même si leur page ne se signale plus (téléphone en veille, onglet en arrière-plan : le
+// navigateur ralentit ses minuteries, mais la connexion au salon tient). Un salon qui ne s'est pas signalé
+// depuis 3 h est oublié (un salon vide se signale vide).
+interface JoueurSalon { id: number; pseudo: string; photo: string | null }
+const SALON_OUBLI = 3 * 3600_000;
+
 const COPIE_INTERVALLE = 60_000;
 const COPIE_MAX = 2000;   // personnes gardées dans la copie (les plus récentes)
 
 export class PresenceDO extends DurableObject<Env> {
   private vus = new Map<string, Vu>();   // identifiant du navigateur -> dernier signal
   private publics = new Map<string, SalonPublic>();   // code -> état signalé
+  private salons = new Map<string, { joueurs: JoueurSalon[]; maj: number }>();   // code -> joueurs connectés
   private copie = 0;   // heure de la dernière copie enregistrée
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -50,6 +58,8 @@ export class PresenceDO extends DurableObject<Env> {
       const copie = await ctx.storage.get<[string, Vu][]>("vus");
       const maintenant = Date.now();
       for (const [id, vu] of copie ?? []) if (maintenant - vu.quand <= PRESENCE_DUREE) this.vus.set(id, vu);
+      const salons = await ctx.storage.get<[string, { joueurs: JoueurSalon[]; maj: number }][]>("salons");
+      for (const [code, s] of salons ?? []) if (maintenant - s.maj <= SALON_OUBLI) this.salons.set(code, s);
       this.copie = maintenant;
     });
   }
@@ -58,7 +68,30 @@ export class PresenceDO extends DurableObject<Env> {
     if (maintenant - this.copie < COPIE_INTERVALLE) return;
     this.copie = maintenant;
     const recents = [...this.vus.entries()].sort((a, b) => b[1].quand - a[1].quand).slice(0, COPIE_MAX);
-    this.ctx.storage.put("vus", recents).catch(() => {});
+    this.ctx.storage.put({ vus: recents, salons: [...this.salons.entries()] }).catch(() => {});
+  }
+
+  // Un salon donne ses joueurs connectés (à chaque changement) ; un salon vide ou effacé : liste vide
+  signaler_salon(code: string, joueurs: JoueurSalon[], maintenant = Date.now()) {
+    if (joueurs.length === 0) this.salons.delete(code);
+    else this.salons.set(code, { joueurs: joueurs.slice(0, 32), maj: maintenant });
+    this.enregistrer(maintenant);
+  }
+
+  // Joueurs connectés (par compte) : ceux dont la page s'est signalée, et ceux qui sont dans un salon
+  private en_ligne(maintenant: number): { joueurs: Map<number, { pseudo: string; photo: string | null }>; visiteurs: number } {
+    this.oublier(maintenant);
+    const joueurs = new Map<number, { pseudo: string; photo: string | null }>();
+    let visiteurs = 0;
+    for (const vu of this.vus.values()) {
+      if (vu.joueur) joueurs.set(vu.joueur.id, { pseudo: vu.joueur.pseudo, photo: vu.joueur.photo });
+      else visiteurs++;
+    }
+    for (const [code, s] of this.salons) {
+      if (maintenant - s.maj > SALON_OUBLI) { this.salons.delete(code); continue; }
+      for (const j of s.joueurs) if (!joueurs.has(j.id)) joueurs.set(j.id, { pseudo: j.pseudo, photo: j.photo });
+    }
+    return { joueurs, visiteurs };
   }
 
   signaler_public(code: string, joueurs: number, phase: string, ferme = false, maintenant = Date.now()) {
@@ -90,23 +123,12 @@ export class PresenceDO extends DurableObject<Env> {
     // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
     if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur });
     this.enregistrer(maintenant);
-    const comptes = new Set<number>();
-    let visiteurs = 0;
-    for (const vu of this.vus.values()) {
-      if (vu.joueur) comptes.add(vu.joueur.id);
-      else visiteurs++;
-    }
-    return comptes.size + visiteurs;
+    const { joueurs, visiteurs } = this.en_ligne(maintenant);
+    return joueurs.size + visiteurs;
   }
 
   liste(maintenant = Date.now()): ListeEnLigne {
-    this.oublier(maintenant);
-    const joueurs = new Map<number, { pseudo: string; photo: string | null }>();
-    let visiteurs = 0;
-    for (const vu of this.vus.values()) {
-      if (vu.joueur) joueurs.set(vu.joueur.id, { pseudo: vu.joueur.pseudo, photo: vu.joueur.photo });
-      else visiteurs++;
-    }
+    const { joueurs, visiteurs } = this.en_ligne(maintenant);
     return {
       joueurs: [...joueurs.values()].sort((a, b) => a.pseudo.localeCompare(b.pseudo, "fr", { sensitivity: "base" })),
       visiteurs,
