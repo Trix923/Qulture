@@ -43,6 +43,7 @@ export class ComptesDO extends DurableObject<Env> {
   inscription(compte: number) { return this.c.inscription(compte); }
   etat_pseudo(pseudo: string, sauf: number | null) { return this.c.etat_pseudo(pseudo, sauf); }
   renvoyer_code(cle: string) { return this.c.renvoyer_code(cle); }
+  annuler_code(cle: string) { this.c.annuler_code(cle); }
   code_en_attente(cle: string) { return this.c.code_en_attente(cle); }
   preparer_inscription(email: string, pseudo: string, mdp: string) { return this.c.preparer_inscription(email, pseudo, mdp); }
   confirmer_inscription(email: string, code: string) { return this.c.confirmer_inscription(email, code); }

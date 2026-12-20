@@ -291,6 +291,10 @@ export class Comptes {
     return { ok: true, donnees: JSON.parse(ligne.donnees) as T };
   }
 
+  annuler_code(cle: string) {
+    this.sql("DELETE FROM codes WHERE cle = ?", cle);
+  }
+
   // Action en attente d'un code pour ce compte ? ("mdp" ou "email" : la page Mon compte affiche le champ du code)
   code_en_attente(cle: string, maintenant = Date.now()): boolean {
     return Boolean(this.un("SELECT cle FROM codes WHERE cle = ? AND expire >= ?", cle, maintenant));

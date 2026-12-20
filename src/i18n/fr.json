@@ -453,5 +453,8 @@
   "compte.ok.code_renvoye": "Un nouveau code vient de partir.",
   "compte.erreur.code_faux": "Ce code n'est pas le bon. Vérifie les 6 chiffres.",
   "compte.erreur.code_expire": "Ce code n'est plus valable (plus de 15 minutes). Recommence.",
-  "compte.erreur.code_trop_essais": "Trop d'essais avec ce code. Recommence pour en recevoir un nouveau."
+  "compte.erreur.code_trop_essais": "Trop d'essais avec ce code. Recommence pour en recevoir un nouveau.",
+  "compte.renvoyer_code_bouton": "Renvoyer le code",
+  "compte.renvoyer_dans": "Renvoyer le code ({n} s)",
+  "compte.code_pas_recu_court": "Rien reçu ? Regarde dans les spams, ou renvoie le code."
 }

@@ -155,7 +155,7 @@ routes_comptes.post("/inscription", async (c) => {
     const p = await comptes(c.env).preparer_inscription(email, pseudo, texte(f.mdp));
     if (p.ok) {
       avertir(c, p.email, p.pseudo, (l) => emails.code(l, p.pseudo, p.code, "inscription"));
-      return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email: p.email, retour, erreur: null, renvoye: false }));
+      return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email: p.email, retour, erreur: null, renvoye: false }), ["code.js"]);
     }
     c.status(400);
     return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
@@ -177,7 +177,7 @@ routes_comptes.post("/inscription/code", async (c) => {
   const f = await c.req.parseBody();
   const email = texte(f.email), retour = retour_sur(texte(f.retour));
   if (!(await creation_permise(c))) {
-    return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: "trop_creations", renvoye: false }));
+    return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: "trop_creations", renvoye: false }), ["code.js"]);
   }
   const r = await comptes(c.env).confirmer_inscription(email, texte(f.code));
   if (r.ok) return connecte(c, r.joueur, retour);
@@ -188,7 +188,7 @@ routes_comptes.post("/inscription/code", async (c) => {
       erreur: r.erreur, email, pseudo: "", retour, fournisseurs: fournisseurs_actifs(c.env),
     }), ["pseudo.js"]);
   }
-  return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: r.erreur, renvoye: false }));
+  return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, { email, retour, erreur: r.erreur, renvoye: false }), ["code.js"]);
 });
 
 // "Renvoyer le code" (au plus 3 fois en 10 minutes pour une même adresse)
@@ -201,7 +201,7 @@ routes_comptes.post("/inscription/renvoyer", async (c) => {
   if (r) avertir(c, r.email, r.pseudo, (l) => emails.code(l, r.pseudo, r.code, "inscription"));
   return afficher(c, null, "titre.inscription", (t) => page_code_inscription(t, {
     email, retour, erreur: permis ? (r ? null : "code_expire") : "trop_essais", renvoye: Boolean(r),
-  }));
+  }), ["code.js"]);
 });
 
 routes_comptes.post("/deconnexion", async (c) => {
@@ -310,7 +310,7 @@ routes_comptes.get("/compte", async (c) => {
     message: ok && /^[a-z_]+$/.test(ok) ? ok : null, erreur: erreur && /^[a-z_]+$/.test(erreur) ? erreur : null,
     // Code de confirmation en attente (nouveau mot de passe ou nouvelle adresse) : son champ est affiché
     attente: code_attendu,
-  }), ["photo.js", "pseudo.js"]);
+  }), ["photo.js", "pseudo.js", "code.js"]);
 });
 
 routes_comptes.post("/compte/pseudo", async (c) => {
@@ -426,6 +426,13 @@ routes_comptes.post("/compte/code", async (c) => {
   avertir(c, r.ancienne, joueur.pseudo, (l) => emails.email_ancien(l, joueur.pseudo, r.email));
   avertir(c, r.email, joueur.pseudo, (l) => emails.email_nouveau(l, joueur.pseudo));
   return c.redirect("/compte?ok=email", 303);
+});
+
+// "Annuler" : le changement en attente est abandonné (le code ne sert plus)
+routes_comptes.post("/compte/code/annuler", async (c) => {
+  const objet = texte((await c.req.parseBody()).objet) === "email" ? "email" : "mdp";
+  await comptes(c.env).annuler_code(`${objet}:${c.get("joueur")!.id}`);
+  return c.redirect("/compte", 303);
 });
 
 routes_comptes.post("/compte/code/renvoyer", async (c) => {

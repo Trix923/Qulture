@@ -731,7 +731,8 @@
     // ---------- Suggestions de titres pendant la saisie ----------
     // Les titres de la catégorie (assets/titres/<catégorie>.json, du plus populaire au moins populaire) sont
     // chargés une fois. Dès 2 lettres, les 6 premiers titres dont un mot (ou un autre nom) commence par ce qui
-    // est tapé s'affichent sous le champ. Flèches haut / bas pour choisir, Entrée ou clic pour envoyer.
+    // est tapé s'affichent sous le champ. Flèches haut / bas pour choisir, Entrée ou clic pour envoyer, Tab pour
+    // compléter le champ avec la suggestion (la première, si aucune n'est choisie).
     const liste_suggestions = $("suggestions-reponse");
     const VERSION_DONNEES = racine.dataset.version || "";
     const titres_par_categorie = {};
@@ -816,6 +817,14 @@
         if (e.key === "ArrowDown") { e.preventDefault(); surligner(choix_suggestion + 1); }
         else if (e.key === "ArrowUp") { e.preventDefault(); surligner(choix_suggestion - 1); }
         else if (e.key === "Escape") { fermer_suggestions(); }
+        else if (e.key === "Tab" && !e.shiftKey) {
+            // Tab : complète le champ avec la suggestion choisie (la première par défaut), sans l'envoyer
+            e.preventDefault();
+            const li = liste_suggestions.children[Math.max(0, choix_suggestion)];
+            input.value = li.dataset.titre;
+            fermer_suggestions();
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
         else if (e.key === "Enter" && choix_suggestion >= 0) {
             e.preventDefault();
             choisir_suggestion(liste_suggestions.children[choix_suggestion].dataset.titre);

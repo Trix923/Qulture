@@ -148,6 +148,10 @@ export interface InfosCompte {
   erreur: string | null;
 }
 
+// Bouton "Renvoyer le code" : grisé pendant 15 secondes, avec le décompte (assets/js/code.js)
+const bouton_renvoyer = (t: Traduire, taille = "") => `<button type="submit" class="btn ${taille} btn-contour bouton-renvoyer" data-attente="15"
+                  data-texte="${esc(t("compte.renvoyer_code_bouton"))}" data-decompte="${esc(t("compte.renvoyer_dans"))}">${t("compte.renvoyer_code_bouton")}</button>`;
+
 // Champ du code de confirmation (6 chiffres), avec "Renvoyer le code" et "Annuler"
 const formulaire_code = (t: Traduire, objet: "mdp" | "email") => `
           <div class="code-attente mb-1">
@@ -159,10 +163,11 @@ const formulaire_code = (t: Traduire, objet: "mdp" | "email") => `
                      pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="000000" required>
               <button type="submit" class="btn btn-primary">${t("compte.valider_code")}</button>
             </form>
-            <div class="d-flex flex-wrap gap-3 small">
+            <div class="d-flex flex-wrap gap-2">
               <form method="post" action="/compte/code/renvoyer"><input type="hidden" name="objet" value="${objet}">
-                <button type="submit" class="btn btn-link p-0 small">${t("compte.renvoyer_code")}</button></form>
-              <a href="/compte">${t("compte.annuler")}</a>
+                ${bouton_renvoyer(t, "btn-sm")}</form>
+              <form method="post" action="/compte/code/annuler"><input type="hidden" name="objet" value="${objet}">
+                <button type="submit" class="btn btn-sm btn-danger">${t("compte.annuler")}</button></form>
             </div>
           </div>`;
 
@@ -180,11 +185,15 @@ export const page_code_inscription = (t: Traduire, { email, retour, erreur, renv
                  pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="000000" required autofocus>
           <button type="submit" class="btn btn-primary btn-lg w-100">${t("compte.valider_code")}</button>
         </form>
-        <form method="post" action="/inscription/renvoyer" class="text-center mt-4 mb-0">
-          <input type="hidden" name="email" value="${esc(email)}">
-          <input type="hidden" name="retour" value="${esc(retour)}">
-          ${t("compte.code_pas_recu")} <button type="submit" class="btn btn-link p-0 align-baseline">${t("compte.renvoyer_code")}</button>
-        </form>`);
+        <p class="small text-body-secondary text-center mt-4 mb-2">${t("compte.code_pas_recu_court")}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <form method="post" action="/inscription/renvoyer">
+            <input type="hidden" name="email" value="${esc(email)}">
+            <input type="hidden" name="retour" value="${esc(retour)}">
+            ${bouton_renvoyer(t)}
+          </form>
+          <a class="btn btn-danger" href="/inscription?retour=${encodeURIComponent(retour)}">${t("compte.annuler")}</a>
+        </div>`);
 
 export function page_compte(t: Traduire, i: InfosCompte): string {
   const lignes_services = i.disponibles.map((f) => {
