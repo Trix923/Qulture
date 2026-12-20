@@ -2687,8 +2687,10 @@ html.changement-theme .theme-icones .theme-item {
 .menu-entete .bouton-profil .pseudo-menu { min-width: 0; flex: 0 1 auto; }
 
 /* Profil : dernières parties dans une zone qui défile (environ 10 lignes), l'en-tête du tableau reste en haut */
+/* Même hauteur que la liste des catégories (6 barres) */
+:root { --hauteur-listes-profil: calc(6 * 3.55rem); }
 .defilement-parties {
-  max-height: 31rem;
+  max-height: var(--hauteur-listes-profil);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -2702,7 +2704,7 @@ html.changement-theme .theme-icones .theme-item {
 .defilement-parties:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
 /* Profil : plus de 6 catégories -> la liste défile, 6 barres visibles à la fois */
 .defilement-categories {
-  max-height: calc(6 * 3.55rem);
+  max-height: var(--hauteur-listes-profil);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 0.6rem;     /* la tranche des barres ne touche pas la barre de défilement */
