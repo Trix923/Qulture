@@ -1,4 +1,4 @@
-// Règles d'une partie (un « salon » : seul ou jusqu'à 8 joueurs), sans rien de propre à Cloudflare : ce fichier ne fait que
+// Règles d'une partie (un « salon » : seul ou jusqu'à 10 joueurs), sans rien de propre à Cloudflare : ce fichier ne fait que
 // transformer l'état du salon. Le Durable Object (objet.ts) le garde, reçoit les messages des joueurs et
 // envoie à chacun sa vue de l'état. Tout est testé dans test/salon.test.ts.
 //
@@ -48,7 +48,7 @@ export function points(t: number, duree = T_TOTAL): number {
 }
 
 // ---------- Salon ----------
-export const MAX_JOUEURS = 8;
+export const MAX_JOUEURS = 10;
 export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque manche (le temps de charger l'image)
 export const PAUSE_RESULTAT = 5_000;         // affichage de la réponse avant la manche suivante (5 s)
 // Fin automatique d'une manche : une seconde de plus pour les réponses en route

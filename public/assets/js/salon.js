@@ -1,4 +1,4 @@
-// Qulture : un salon (page /salon/CODE) : une partie, seul ou jusqu'à 8 joueurs.
+// Qulture : un salon (page /salon/CODE) : une partie, seul ou jusqu'à 10 joueurs.
 //
 // La page garde une connexion WebSocket avec le salon (src/salon/objet.ts). À chaque changement, le serveur
 // envoie l'état du salon vu par ce joueur ({type: "etat"}) ; ce script affiche l'écran qui correspond :
@@ -298,7 +298,8 @@
         montrer("ecran-attente");
         ambiance("salon");
         afficher_joueurs("liste-attente", false);
-        texte($("nombre-joueurs"), "(" + etat.joueurs.length + ")");
+        // Joueurs présents / places du salon
+        texte($("nombre-joueurs"), "(" + etat.joueurs.filter(function (j) { return j.connecte; }).length + "/" + (racine.dataset.max || 10) + ")");
         const hote = suis_hote();
         $("champs-salon").disabled = !hote;
         $("bouton-lancer").classList.toggle("d-none", !hote);
@@ -637,9 +638,9 @@
     }
 
     // Un autre joueur vient de trouver : un petit carillon, sur une note propre à chaque joueur
-    const NOTES = [1, 1.125, 1.25, 1.5, 1.6875, 2, 0.75, 0.84];   // gamme pentatonique (rapports de vitesse)
+    const NOTES = [1, 1.125, 1.25, 1.5, 1.6875, 2, 0.75, 0.84, 2.25, 2.5];   // gamme pentatonique (rapports de vitesse)
     let trouves_vus = null;   // joueurs dont on sait déjà qu'ils ont trouvé dans cette manche
-    // Note d'un joueur : d'après son rang parmi les identifiants du salon (jusqu'à 8 joueurs : 8 notes différentes)
+    // Note d'un joueur : d'après son rang parmi les identifiants du salon (jusqu'à 10 joueurs : 10 notes différentes)
     function note_de(id) {
         const ids = etat.joueurs.map(function (j) { return j.id; }).sort();
         return NOTES[Math.max(0, ids.indexOf(id)) % NOTES.length];

@@ -271,7 +271,7 @@
   "js.salon.chat_trop_vite": "Slow down: wait a few seconds before writing again.",
   "js.salon.chat_reponse": "No answers in the chat: type it under the image instead!",
   "faq.qmulti": "How do I play alone or with friends?",
-  "faq.rmulti": "A game is always played in a room (Play tab). Alone: create a room and start the game. With friends: send them its link (or its 4-letter code), up to 8 players. The room's host (its creator at first) picks the settings and starts the game (and can also hand the host role to another player, kick a player or lock the room); everyone sees the same image at the same time, everyone can find it, and the faster you are, the more points you score. If your page reloads or your connection drops, open the link again: you get your place and score back.",
+  "faq.rmulti": "A game is always played in a room (Play tab). Alone: create a room and start the game. With friends: send them its link (or its 4-letter code), up to 10 players. The room's host (its creator at first) picks the settings and starts the game (and can also hand the host role to another player, kick a player or lock the room); everyone sees the same image at the same time, everyone can find it, and the faster you are, the more points you score. If your page reloads or your connection drops, open the link again: you get your place and score back.",
   "titre.connexion": "Log in",
   "titre.inscription": "Create an account",
   "titre.compte": "My account",

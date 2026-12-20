@@ -271,7 +271,7 @@
   "js.salon.chat_trop_vite": "Doucement : attends quelques secondes avant d'écrire à nouveau.",
   "js.salon.chat_reponse": "Pas de réponse dans la discussion : tape-la plutôt sous l'image !",
   "faq.qmulti": "Comment jouer seul ou à plusieurs ?",
-  "faq.rmulti": "Une partie se joue toujours dans un salon (onglet Jouer). Seul : crée un salon et lance la partie. À plusieurs : envoie son lien (ou son code de 4 lettres) à tes amis, jusqu'à 8 joueurs. L'hôte du salon (son créateur, au départ) choisit les réglages et lance la partie ; il peut aussi donner son rôle à un autre joueur, exclure un joueur ou verrouiller le salon ; tout le monde voit la même image au même moment, chacun peut trouver, et plus tu trouves vite, plus tu marques de points. Si ta page se recharge ou que ta connexion coupe, reviens sur le lien : tu retrouves ta place et ton score.",
+  "faq.rmulti": "Une partie se joue toujours dans un salon (onglet Jouer). Seul : crée un salon et lance la partie. À plusieurs : envoie son lien (ou son code de 4 lettres) à tes amis, jusqu'à 10 joueurs. L'hôte du salon (son créateur, au départ) choisit les réglages et lance la partie ; il peut aussi donner son rôle à un autre joueur, exclure un joueur ou verrouiller le salon ; tout le monde voit la même image au même moment, chacun peut trouver, et plus tu trouves vite, plus tu marques de points. Si ta page se recharge ou que ta connexion coupe, reviens sur le lien : tu retrouves ta place et ton score.",
   "titre.connexion": "Connexion",
   "titre.inscription": "Créer un compte",
   "titre.compte": "Mon compte",

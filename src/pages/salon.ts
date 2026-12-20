@@ -65,7 +65,7 @@ const question = (t: Traduire, c: string) => {
 export function page_salon(t: Traduire, code: string, popularite: Record<string, number> = {}): string {
   return `
 <section class="hero py-3 py-md-4">
-  <div class="container salon" id="salon" data-code="${esc(code)}" data-version="${esc(INDEX.version)}"
+  <div class="container salon" id="salon" data-code="${esc(code)}" data-max="${MAX_JOUEURS}" data-version="${esc(INDEX.version)}"
        data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}"
        data-questions="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, question(t, c)]))))}"
        data-oeuvres="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, titre_oeuvres(t, c)]))))}">
