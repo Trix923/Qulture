@@ -2842,18 +2842,10 @@ html.changement-theme .theme-icones .theme-item {
 @media (prefers-reduced-motion: reduce) {
   .carte-accueil, .carte-accueil .etape { transition: none; }
 }
-/* Accueil : "Et 4 autres catégories..." sous les 3 vignettes (bouton sable en 3D, vers les salons) */
-.et-plus { text-align: center; }
-.et-plus-lien {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  padding: 0.55rem 1.4rem;
-  font-weight: 800;
-}
-.et-plus-noms {
-  font-size: 0.85rem;
-  font-weight: 600;
-  opacity: 0.8;
+/* Accueil : "... et 4 autres catégories : ..." sous les 3 vignettes, en petit et en italique (simple texte) */
+.et-plus {
+  text-align: right;
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--bs-secondary-color);
 }

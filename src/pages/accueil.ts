@@ -69,11 +69,9 @@ export const page_accueil = (t: Traduire, popularite: Record<string, number> = {
     <h2 class="h3 fw-bold mb-4">${t("accueil.univers")}</h2>
     <div class="row g-4">${par_popularite(popularite).slice(0, 3).map((c) => carte_categorie(t("type." + c), t(TEXTES_CATEGORIES[c]))).join("")}
     </div>
-    <!-- Ce n'est qu'un échantillon : les autres catégories, et un lien pour jouer -->
-    <p class="et-plus mt-4 mb-0">
-      <a href="/salon" class="btn btn-contour et-plus-lien">${t("accueil.et_plus", { n: par_popularite(popularite).length - 3 })}
-        <span class="et-plus-noms">${par_popularite(popularite).slice(3).map((c) => t("type." + c)).join(", ")}…</span></a>
-    </p>
+    <!-- Ce n'est qu'un échantillon : une petite ligne discrète avec les autres catégories -->
+    <p class="et-plus mt-3 mb-0">${t("accueil.et_plus", { n: par_popularite(popularite).length - 3 })}
+      ${par_popularite(popularite).slice(3).map((c) => t("type." + c)).join(", ")}…</p>
   </div>
 </section>
 
