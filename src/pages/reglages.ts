@@ -146,9 +146,18 @@ export function champs_reglages(t: Traduire, popularite: Record<string, number> 
       <!-- Catégorie : films, séries, jeux ou animés... Tri des cartes en haut à droite -->
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         ${titre_etape(t("mode.etape_type"), "mb-0")}
-        <div class="tri-categories" role="group" aria-label="${t("mode.trier")}">
-          <button type="button" class="btn btn-sm btn-contour active" data-tri="populaire" aria-pressed="true">${t("mode.tri_populaires")}</button>
-          <button type="button" class="btn btn-sm btn-contour" data-tri="recente" aria-pressed="false">${t("mode.tri_recentes")}</button>
+        <!-- Filtre de tri : un bouton (icône de filtre + tri choisi) qui ouvre la liste des tris -->
+        <div class="dropdown tri-categories">
+          <button type="button" class="btn btn-sm btn-contour dropdown-toggle bouton-tri" data-bs-toggle="dropdown"
+                  aria-expanded="false" title="${t("mode.trier")}">
+            <svg class="icone-filtre" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 2.5h12.4L9.4 8.3v4.6l-2.8 1.6V8.3z"/></svg>
+            <span class="visually-hidden">${t("mode.trier")} :</span>
+            <span class="tri-actuel">${t("mode.tri_populaires")}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item active" data-tri="populaire" aria-current="true">${t("mode.tri_populaires")}</button></li>
+            <li><button type="button" class="dropdown-item" data-tri="recente">${t("mode.tri_recentes")}</button></li>
+          </ul>
         </div>
       </div>
       <div class="row g-3 mb-3 grille-categories">${populaires.map((c) => carte_type(c, c === CATEGORIES_PRESENTES[0])).join("")}

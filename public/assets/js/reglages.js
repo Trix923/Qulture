@@ -71,8 +71,12 @@ const QultureReglages = (function () {
             boutons_tri.forEach(function (b) {
                 const actif = b.dataset.tri === tri;
                 b.classList.toggle("active", actif);
-                b.setAttribute("aria-pressed", actif ? "true" : "false");
+                if (actif) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
             });
+            // Le bouton du filtre affiche le tri choisi
+            const actuel = form.querySelector(".tri-actuel");
+            const choisi = form.querySelector("[data-tri='" + tri + "']");
+            if (actuel && choisi) actuel.textContent = choisi.textContent;
             try { localStorage.setItem("tri-categories", tri); } catch (e) {}
         }
         boutons_tri.forEach(function (b) {

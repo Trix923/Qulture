@@ -3167,3 +3167,6 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 /* Discussion : le bouton des émojis prend toute la hauteur de la ligne, aligné avec le champ et "Envoyer" */
 .chat-form > .dropup { display: flex; }
 .chat-form .bouton-emojis { align-self: stretch; display: flex; align-items: center; border-radius: var(--bs-border-radius) !important; margin: 0 !important; }
+/* Filtre de tri des catégories : un seul bouton avec une icône de filtre, la liste s'ouvre dessous */
+.bouton-tri { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bouton-tri .icone-filtre { width: 0.95rem; height: 0.95rem; fill: var(--q-orange); stroke: #000; stroke-width: 1.3; stroke-linejoin: round; }
