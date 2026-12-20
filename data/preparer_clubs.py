@@ -2,7 +2,7 @@
 
 Liste des clubs : dépôt GitHub luukhopman/football-logos (version fixe). Ses logos sont petits (139 x 181) :
 chaque club est donc cherché sur Wikidata (club de foot, du bon pays), et son logo pris sur Wikipédia en
-grand (600 px de large, dessiné depuis le SVG le plus souvent). Si rien de sûr n'est trouvé, le logo du dépôt
+grand (500 px de large, dessiné depuis le SVG le plus souvent). Si rien de sûr n'est trouvé, le logo du dépôt
 reste. Les logos ne sont pas copiés dans Qulture : le site les relaie. Ils appartiennent à leurs clubs.
 
 Popularité : les grands championnats d'abord (classement UEFA des pays), et dans chacun les clubs les plus
@@ -79,7 +79,7 @@ SURNOMS = {
 # --- Logos en grand, depuis Wikipédia ---
 
 ENTETES = {"User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)"}
-LARGEUR = 600
+LARGEUR = 500  # une des largeurs standard de Wikimedia (les autres sont vite refusées : HTTP 429)
 # Pays Wikidata de chaque championnat (Royaume-Uni en plus pour l'Angleterre et l'Écosse)
 PAYS_WIKIDATA = {
     "England": {"Q21", "Q145"}, "Spain": {"Q29"}, "Italy": {"Q38"}, "Germany": {"Q183"}, "France": {"Q142"},

@@ -12,6 +12,7 @@ import csv
 import gzip
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -20,11 +21,18 @@ ENTETES = {"User-Agent": "Qulture/2.0 (+https://github.com/Trix923/Qulture)"}
 
 
 def verifier(adresse):
-    """None si l'image répond, sinon la raison."""
-    try:
-        r = requests.get(adresse, headers=ENTETES, timeout=30)
-    except requests.RequestException as e:
-        return type(e).__name__
+    """None si l'image répond, sinon la raison. Un site qui demande de ralentir (HTTP 429) n'est pas une panne :
+    on réessaie un peu plus tard, et s'il refuse encore, l'image est gardée (en jeu, le salon vérifie aussi)."""
+    for essai in range(5):
+        try:
+            r = requests.get(adresse, headers=ENTETES, timeout=30)
+        except requests.RequestException as e:
+            return type(e).__name__
+        if r.status_code != 429:
+            break
+        time.sleep(5 * (essai + 1))
+    else:
+        return None
     if r.status_code != 200:
         return f"HTTP {r.status_code}"
     if not r.headers.get("Content-Type", "").startswith("image/"):
@@ -42,7 +50,7 @@ def main():
             lecteur = csv.DictReader(f)
             colonnes, lignes = lecteur.fieldnames, list(lecteur)
         a_verifier = [l for l in lignes if l["image"].startswith("http")]
-        with ThreadPoolExecutor(max_workers=16) as groupe:
+        with ThreadPoolExecutor(max_workers=4 if any("wikimedia.org" in l["image"] for l in a_verifier) else 16) as groupe:
             raisons = list(groupe.map(lambda l: verifier(l["image"]), a_verifier))
         en_panne = {l["source_id"]: r for l, r in zip(a_verifier, raisons) if r}
         print(f"{os.path.basename(fichier)} : {len(a_verifier) - len(en_panne)} / {len(a_verifier)} images répondent")
