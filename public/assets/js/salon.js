@@ -524,6 +524,7 @@
     // ne peut pas la remplacer par la sienne)
     window.addEventListener("beforeunload", function (e) {
         if (!etat || depart_confirme || !document.body.contains(racine)) return;
+        if (document.documentElement.dataset.changementLangue === "1") return;   // même salon, dans l'autre langue
         e.preventDefault();
         e.returnValue = "";
     });
@@ -1068,7 +1069,7 @@
         const titre_oeuvres = TITRES_OEUVRES[new URLSearchParams(etat.filtres).get("type")];
         if (titre_oeuvres) texte($("titre-oeuvres"), titre_oeuvres);
         const grille = $("recap-oeuvres");
-        grille.replaceChildren.apply(grille, recap.map(function (o) {
+        grille.replaceChildren.apply(grille, recap.map(function (o, i) {
             const col = document.createElement("div");
             col.className = "col";
             // Un clic ouvre la page de l'œuvre (MyAnimeList, TMDB, IGDB...) dans un nouvel onglet
@@ -1092,6 +1093,15 @@
             titre.textContent = o.titre + (o.annee ? " (" + o.annee + ")" : "");
             carte.appendChild(titre);
             col.appendChild(carte);
+            // Ton résultat sur cette œuvre : trouvée en X s (vert) ou pas trouvée (rouge)
+            const temps = (etat.mes_temps || [])[i];
+            if (temps !== undefined && !etat.spectateur) {
+                const res = document.createElement("div");
+                res.className = "recap-resultat " + (temps !== null ? "trouve" : "rate");
+                res.textContent = temps !== null
+                    ? T("salon.recap_trouve", { temps: String(temps).replace(".", T("decimal")) }) : T("salon.recap_rate");
+                carte.appendChild(res);
+            }
             return col;
         }));
         if (!fin_affichee) {

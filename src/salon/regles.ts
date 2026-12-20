@@ -556,6 +556,7 @@ export interface VueSalon {
   duree: number;              // durée d'une manche (s)
   oeuvre: number | null;      // œuvre de la manche, seulement une fois la manche finie
   oeuvres: number[];          // œuvres déjà révélées (écran de fin)
+  mes_temps: (number | null)[]; // pour chacune : ton temps si tu l'as trouvée, sinon null
   chat: MessageChat[];        // discussion du salon
   verrouille: boolean;        // personne de nouveau ne peut entrer
   publique: boolean;          // salon public (joueurs au hasard, départ automatique)
@@ -599,6 +600,10 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
     duree: partie.duree,
     oeuvre: revelee && manche ? manche.id : null,
     oeuvres: etat.phase === "fin" ? etat.manches.map((m) => m.id) : [],
+    mes_temps: etat.phase === "fin" ? etat.manches.map((m) => {
+      const e = moi ? m.essais[moi.id] : undefined;
+      return e?.trouve ? e.temps : null;
+    }) : [],
     chat: etat.chat ?? [],
     verrouille: Boolean(etat.admis),
     publique: Boolean(etat.publique),

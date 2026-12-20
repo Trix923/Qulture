@@ -385,6 +385,8 @@
   "plateforme.mobile": "Mobile",
   "plateforme.retro": "Sega and retro",
   "js.salon.voir_oeuvre": "See “{titre}” on its source website (new tab)",
+  "js.salon.recap_trouve": "✓ Found in {temps} s",
+  "js.salon.recap_rate": "✗ Not found",
   "nav.en_ligne": "{n} online",
   "nav.en_ligne_un": "{n} online",
   "nav.en_ligne_aide": "People on the site in the last two minutes (click to see who)",

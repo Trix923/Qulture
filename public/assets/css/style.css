@@ -3128,3 +3128,20 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
    rien (sinon un double clic surlignait un bout du champ en bleu) */
 #input-reponse:disabled, #form-reponse button:disabled { pointer-events: none; user-select: none; -webkit-user-select: none; }
 #input-reponse:disabled::selection { background: transparent; }
+
+/* Écran de fin : ton résultat sous chaque œuvre (trouvée en X s : vert ; pas trouvée : rouge) */
+.recap-resultat {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #fff;
+  border: 2px solid #111;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 #111;
+  white-space: nowrap;
+}
+.recap-resultat.trouve { background-color: #1f8a4c; }
+.recap-resultat.rate { background-color: #c0392b; }
