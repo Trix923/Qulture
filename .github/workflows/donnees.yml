@@ -5,7 +5,7 @@
 #
 # Clés utilisées (Settings > Secrets and variables > Actions) ; une catégorie sans sa clé est sautée :
 #   jeux (IGDB)               : TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET (la même application Twitch que la connexion)
-#   films et séries (TMDB)    : TMDB_TOKEN (jeton d'accès en lecture de themoviedb.org)
+#   films et séries (TMDB)    : TMDB_TOKEN (jeton d'accès en lecture de themoviedb.org), ou TMDB_CLE (clé API)
 #   animés (MyAnimeList)      : MAL_CLIENT_ID
 #   livres, albums, clubs, drapeaux : aucune clé
 name: Mise à jour des données
@@ -77,10 +77,11 @@ jobs:
         if: inputs.categorie == 'films et séries' || inputs.categorie == 'tout'
         working-directory: data
         env:
-          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          # Le jeton d'accès en lecture ; à défaut, la clé API courte (le script accepte les deux)
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN || secrets.TMDB_CLE }}
         run: |
           if [ -z "$TMDB_TOKEN" ]; then
-            echo "::warning::Films et séries sautés : secret TMDB_TOKEN absent"; exit 0
+            echo "::warning::Films et séries sautés : secrets TMDB_TOKEN et TMDB_CLE absents"; exit 0
           fi
           python preparer_tmdb.py films
           python preparer_tmdb.py series
