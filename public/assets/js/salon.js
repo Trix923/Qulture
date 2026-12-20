@@ -935,8 +935,12 @@
         derniere_proposition = proposition;
         input.value = "";
         fermer_suggestions();
+        // Le curseur reste dans le champ (même après un clic sur "Valider") : on peut retenter tout de suite
+        input.focus({ preventScroll: true });
         envoyer({ type: "reponse", texte: proposition, temps: Math.round((heure_serveur() - etat.debut) / 10) / 100 });
     });
+    // Un clic sur "Valider" ne prend pas le curseur au champ
+    form.querySelector("button").addEventListener("mousedown", function (e) { e.preventDefault(); });
 
     function recevoir_verdict(v) {
         if (etat.phase !== "manche" || mon_tour_fini) return;
