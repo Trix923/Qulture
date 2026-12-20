@@ -315,7 +315,11 @@
         const hote = suis_hote();
         racine.querySelectorAll(".champs-salon").forEach(function (f) { f.disabled = !hote; });
         $("bouton-lancer").classList.toggle("d-none", !hote);
-        $("attente-hote").classList.toggle("d-none", hote);
+        $("attente-hote").classList.toggle("d-none", hote || etat.publique);
+        // Salon public : pas de réglages à montrer, seulement le départ automatique
+        form_salon.classList.toggle("d-none", etat.publique);
+        $("carte-public").classList.toggle("d-none", !etat.publique);
+        maj_textes_public();
         if (!hote || !reglages_recus) appliquer_reglages(etat.filtres);
         reglages_recus = hote;
         // Verrou : l'hôte le met ou l'enlève ; les autres voient seulement si le salon est verrouillé
@@ -326,6 +330,18 @@
         verrou.textContent = T(etat.verrouille ? "salon.deverrouiller" : "salon.verrouiller");
         $("mention-verrou").classList.toggle("d-none", hote || !etat.verrouille);
     }
+    // Salon public : "La partie commence dans 12 s" (salle d'attente) / "Nouvelle partie dans 8 s" (écran de fin)
+    function maj_textes_public() {
+        if (!etat || !etat.publique) return;
+        const reste = etat.fin ? Math.max(0, Math.ceil((etat.fin - heure_serveur()) / 1000)) : null;
+        if (etat.phase === "attente") {
+            texte($("texte-public"), reste !== null ? T("salon.public_depart", { n: reste }) : T("salon.public_attente"));
+        } else if (etat.phase === "fin") {
+            texte($("attente-hote-fin"), reste !== null ? T("salon.public_nouvelle", { n: reste }) : "");
+        }
+    }
+    setInterval(maj_textes_public, 500);
+
     $("bouton-verrou").addEventListener("click", function () {
         envoyer({ type: "verrou", ferme: !etat.verrouille });
     });
@@ -676,8 +692,12 @@
         ratees_vues = {};
         trouves_vus = etat.phase === "manche" && etat.joueurs.some(function (j) { return j.statut === "trouve"; }) ? null : {};
         bulles.replaceChildren();
-        // Score de départ : celui du serveur (0 au début d'une partie), sans l'animation d'avant
+        // Score de départ : celui du serveur (0 au début d'une partie), sans les animations d'avant
+        // ("+1000" et ses confettis, cœurs qui se brisent) : tout s'arrête d'un coup
         if (arreter_gain) { arreter_gain(); arreter_gain = null; }
+        affichage_gain.classList.remove("arrive", "parfait");
+        if (typeof arreter_confettis === "function") arreter_confettis();
+        document.querySelectorAll(".coeur-zone").forEach(function (z) { z.remove(); });
         if (moi()) texte(affichage_score, moi().score);
         manche_affichee = cle_manche();
         image_prete = false;
@@ -731,6 +751,12 @@
             mon_tour_fini = true;
             titre_manche.textContent = T(deja_trouve ? "jeu.bien_joue" : "jeu.perdu");
             texte(sous_titre, T("salon.attente_autres"));
+        }
+        // Arrivé pendant la manche (salon public) ou la partie (salon privé) : il regarde, sans répondre
+        if (etat.phase === "manche" && etat.spectateur) {
+            mon_tour_fini = true;
+            titre_manche.textContent = T(etat.attend_fin ? "salon.spectateur_partie" : "salon.spectateur_manche");
+            texte(sous_titre, "");
         }
         if (etat.phase === "manche") animation = requestAnimationFrame(boucle);
     }
@@ -934,7 +960,7 @@
             const ancien = parseInt(affichage_score.textContent, 10) || 0;
             const arreter = QultureManche.animer_gain(affichage_score, affichage_gain, ancien, v.points);
             arreter_gain = arreter;
-            setTimeout(function () { if (arreter_gain === arreter) arreter_gain = null; }, 2000);
+            setTimeout(function () { if (arreter_gain === arreter) arreter_gain = null; }, 2500);
             if (v.points === QultureManche.PTS_MAX && typeof lancer_confettis === "function") lancer_confettis();
         } else if (v.vies === null) {
             // Vies illimitées : on peut réessayer autant qu'on veut
@@ -1034,6 +1060,8 @@
         $("bouton-rejouer").classList.toggle("d-none", !hote);
         $("bouton-reglages").classList.toggle("d-none", !hote);
         $("attente-hote-fin").classList.toggle("d-none", hote);
+        if (etat.publique) maj_textes_public();
+        else texte($("attente-hote-fin"), T("salon.attente_hote"));
 
         const titre_oeuvres = TITRES_OEUVRES[new URLSearchParams(etat.filtres).get("type")];
         if (titre_oeuvres) texte($("titre-oeuvres"), titre_oeuvres);

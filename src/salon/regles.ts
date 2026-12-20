@@ -9,6 +9,11 @@
 //              ont trouvé ou perdu leurs vies, ou quand le temps est écoulé.
 //   resultat : la réponse et les points de la manche, quelques secondes (l'hôte peut passer), puis la suivante.
 //   fin      : classement après les 10 manches ; l'hôte peut relancer une partie avec les mêmes joueurs.
+//
+// Salon PUBLIC (bouton « Partie publique » de la page Jouer, joueurs au hasard) : pas d'hôte ni de réglages.
+// La partie démarre toute seule DEPART_PUBLIC après l'arrivée du 2e joueur, avec une catégorie tirée au sort
+// (réglages par défaut) ; à la fin, retour dans la salle d'attente après FIN_PUBLIC, et ça recommence. On peut
+// entrer en cours de partie : on joue dès la manche suivante, avec 0 point.
 
 import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import { lire_reglages, texte_filtres, tirer_oeuvre } from "../tirage";
@@ -62,7 +67,9 @@ export const LONGUEUR_PSEUDO = 20;
 export const LONGUEUR_MESSAGE = 200;        // discussion de la salle d'attente : longueur d'un message
 export const MESSAGES_GARDES = 50;
 export const LONGUEUR_RATEE = 60;           // mauvaise réponse montrée aux autres : longueur au plus          // derniers messages gardés (montrés à ceux qui arrivent)
-const MAX_INSCRITS = 32;                     // joueurs gardés en mémoire (ceux partis en cours de partie compris)
+const MAX_INSCRITS = 32;
+export const DEPART_PUBLIC = 20_000;         // salon public : départ 20 s après l'arrivée du 2e joueur
+export const FIN_PUBLIC = 15_000;            // salon public : classement final montré 15 s, puis nouvelle attente                     // joueurs gardés en mémoire (ceux partis en cours de partie compris)
 
 export type Phase = "attente" | "manche" | "resultat" | "fin";
 
@@ -78,6 +85,8 @@ export interface Joueur {
   score: number;
   connecte: boolean;
   parti: number | null;   // heure de sa déconnexion
+  arrive_manche?: number; // salon public : arrivé pendant cette manche (il joue à partir de la suivante)
+  attend_fin?: boolean;   // salon privé : arrivé pendant une partie, il la regarde et joue la suivante
 }
 
 export interface Essai {
@@ -122,15 +131,36 @@ export interface EtatSalon {
   partie?: Partie;        // réglages de la partie en cours, fixés au lancement
   admis?: string[] | null; // salon verrouillé : jetons des seuls joueurs qui peuvent (re)venir (null : ouvert)
   exclus?: string[];      // jetons des joueurs exclus par l'hôte (ne peuvent plus revenir)
+  publique?: boolean;     // salon public : joueurs au hasard, sans hôte, départ automatique
 }
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 
-export function creer_salon(code: string, maintenant: number): EtatSalon {
+export function creer_salon(code: string, maintenant: number, publique = false): EtatSalon {
   return {
     version: INDEX.version, code, phase: "attente", hote: null, joueurs: [], filtres: `type=${CATEGORIES_PRESENTES[0]}&niveau=grand_public`,
     manches: [], echeance: null, controle: null, activite: maintenant, notees: 0, partie_notee: false,
+    ...(publique ? { publique: true } : {}),
   };
+}
+
+const connectes = (etat: EtatSalon) => etat.joueurs.filter((j) => j.connecte).length;
+
+// Salon public, dans la salle d'attente : compte à rebours lancé dès 2 joueurs, arrêté s'il en reste moins
+function maj_depart_public(etat: EtatSalon, maintenant: number) {
+  if (!etat.publique || etat.phase !== "attente") return;
+  if (connectes(etat) >= 2) etat.echeance ??= maintenant + DEPART_PUBLIC;
+  else etat.echeance = null;
+}
+
+// Salon public : la partie démarre, avec une catégorie tirée au sort et les réglages par défaut
+function demarrer_public(etat: EtatSalon, maintenant: number) {
+  revenir_attente(etat);
+  const categorie = CATEGORIES_PRESENTES[Math.floor(Math.random() * CATEGORIES_PRESENTES.length)];
+  etat.filtres = `type=${categorie}&niveau=grand_public&manches=${NB_MANCHES}&duree=${T_TOTAL}&vies=${VIES}`;
+  etat.partie = lire_partie(new URLSearchParams(etat.filtres));
+  if (!nouvelle_manche(etat, maintenant)) maj_depart_public(etat, maintenant);
+  etat.activite = maintenant;
 }
 
 // Données changées depuis la création du salon (nouvelle version du site) : les œuvres n'ont plus les mêmes
@@ -148,7 +178,11 @@ function revenir_attente(etat: EtatSalon) {
   etat.controle = null;
   etat.notees = 0;
   etat.partie_notee = false;
-  for (const j of etat.joueurs) j.score = 0;
+  for (const j of etat.joueurs) {
+    j.score = 0;
+    delete j.arrive_manche;
+    delete j.attend_fin;
+  }
   etat.joueurs = etat.joueurs.filter((j) => j.connecte);
   choisir_hote(etat);
 }
@@ -164,6 +198,10 @@ export const est_hote = (etat: EtatSalon, jeton: string) => joueur_de(etat, jeto
 
 // L'hôte reste le même tant qu'il est connecté ; sinon, le joueur connecté arrivé le plus tôt
 function choisir_hote(etat: EtatSalon) {
+  if (etat.publique) {   // salon public : personne ne le dirige
+    etat.hote = null;
+    return;
+  }
   const actuel = etat.joueurs.find((j) => j.id === etat.hote);
   if (actuel?.connecte) return;
   etat.hote = etat.joueurs.find((j) => j.connecte)?.id ?? null;
@@ -185,6 +223,10 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
       return { ok: false, erreur: "plein" };
     }
     joueur = { jeton, id: nouvel_id(), pseudo: "", score: 0, connecte: true, parti: null };
+    // Salon public en pleine manche : il la regarde, et joue à partir de la suivante.
+    // Salon privé pendant une partie : il la regarde, et entre vraiment à l'écran de fin (récapitulatif)
+    if (etat.publique && etat.phase === "manche") joueur.arrive_manche = etat.manches.length;
+    if (!etat.publique && (etat.phase === "manche" || etat.phase === "resultat")) joueur.attend_fin = true;
     etat.joueurs.push(joueur);
   }
   joueur.connecte = true;
@@ -194,6 +236,7 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
   joueur.badges = badges.filter((b) => BADGES.includes(b));
   etat.activite = maintenant;
   choisir_hote(etat);
+  maj_depart_public(etat, maintenant);
   return { ok: true, joueur };
 }
 
@@ -215,6 +258,7 @@ export function partir(etat: EtatSalon, jeton: string, maintenant: number) {
   joueur.parti = maintenant;
   if (etat.phase === "attente") etat.joueurs = etat.joueurs.filter((j) => j !== joueur);
   choisir_hote(etat);
+  maj_depart_public(etat, maintenant);
   etat.activite = maintenant;
   // S'il ne revient pas, ceux qui restent ont peut-être tous fini la manche : on regarde dans 10 s
   if (etat.phase === "manche") etat.controle = maintenant + RETOUR;
@@ -323,11 +367,20 @@ function essai_de(manche: MancheSalon, id: string): Essai {
   return (manche.essais[id] ??= { trouve: false, temps: null, points: 0, erreurs: 0 });
 }
 
+// Arrivé pendant la manche en cours d'un salon public, ou pendant la partie d'un salon privé : il regarde seulement
+const spectateur = (etat: EtatSalon, j: Joueur) =>
+  (j.arrive_manche !== undefined && j.arrive_manche === etat.manches.length)
+  || (Boolean(j.attend_fin) && (etat.phase === "manche" || etat.phase === "resultat"));
+
+// A-t-il joué la manche numero (1 = la première) ? Pour les statistiques : pas s'il ne faisait que regarder
+export const a_participe = (j: Joueur, numero: number) => !j.attend_fin && j.arrive_manche !== numero;
+
 const a_fini = (essai: Essai | undefined, vies: number) => Boolean(essai && (essai.trouve || perdu(essai, vies)));
 // Tous les joueurs de la manche (connectés, ou partis depuis moins de 10 s) ont-ils trouvé ou perdu ?
 function tous_ont_fini(etat: EtatSalon, maintenant: number): boolean {
   const manche = manche_actuelle(etat);
-  const en_jeu = etat.joueurs.filter((j) => j.connecte || (j.parti !== null && maintenant - j.parti < RETOUR));
+  const en_jeu = etat.joueurs.filter((j) => (j.connecte || (j.parti !== null && maintenant - j.parti < RETOUR))
+    && !spectateur(etat, j));
   const { vies } = partie_de(etat);
   return Boolean(manche) && en_jeu.length > 0 && en_jeu.every((j) => a_fini(manche!.essais[j.id], vies));
 }
@@ -349,6 +402,7 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
   const manche = manche_actuelle(etat);
   const reponse = texte.trim();
   if (!joueur || !manche || etat.phase !== "manche") return { ok: false, erreur: "phase" };
+  if (spectateur(etat, joueur)) return { ok: false, erreur: joueur.attend_fin ? "partie_suivante" : "manche_suivante" };
   if (maintenant < manche.debut - 500) return { ok: false, erreur: "pas_commence" };
   if (reponse === "" || reponse.length > 400) return { ok: false, erreur: "reponse" };
   const essai = essai_de(manche, joueur.id);
@@ -389,7 +443,8 @@ function finir_manche(etat: EtatSalon, maintenant: number) {
 function manche_suivante(etat: EtatSalon, maintenant: number) {
   if (etat.manches.length >= partie_de(etat).manches || !nouvelle_manche(etat, maintenant)) {
     etat.phase = "fin";
-    etat.echeance = null;
+    // Salon public : le classement reste affiché un moment, puis retour dans la salle d'attente
+    etat.echeance = etat.publique ? maintenant + FIN_PUBLIC : null;
   }
 }
 
@@ -450,7 +505,13 @@ export function avancer(etat: EtatSalon, maintenant: number): boolean {
   if (etat.echeance === null || maintenant < etat.echeance) return false;
   if (etat.phase === "manche") finir_manche(etat, maintenant);
   else if (etat.phase === "resultat") manche_suivante(etat, maintenant);
-  else etat.echeance = null;
+  else if (etat.publique && etat.phase === "attente") {
+    if (connectes(etat) >= 2) demarrer_public(etat, maintenant);
+    else etat.echeance = null;
+  } else if (etat.publique && etat.phase === "fin") {
+    revenir_attente(etat);
+    maj_depart_public(etat, maintenant);
+  } else etat.echeance = null;
   return true;
 }
 
@@ -495,6 +556,9 @@ export interface VueSalon {
   oeuvres: number[];          // œuvres déjà révélées (écran de fin)
   chat: MessageChat[];        // discussion du salon
   verrouille: boolean;        // personne de nouveau ne peut entrer
+  publique: boolean;          // salon public (joueurs au hasard, départ automatique)
+  spectateur: boolean;        // tu regardes : arrivé pendant cette manche (salon public) ou cette partie (salon privé)
+  attend_fin: boolean;        // salon privé : tu es arrivé pendant la partie, tu joueras la suivante
 }
 
 export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
@@ -506,7 +570,7 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
   const joueurs = etat.joueurs
     .map((j, rang) => {
       const essai = manche?.essais[j.id];
-      const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
+      const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" || spectateur(etat, j) ? null
         : essai?.trouve ? "trouve" : perdu(essai, partie.vies) ? "perdu" : "cherche";
       return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, badges: j.badges ?? [], score: j.score, connecte: j.connecte, statut,
         points: essai?.points ?? 0, temps: essai?.temps ?? null,
@@ -535,5 +599,8 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
     oeuvres: etat.phase === "fin" ? etat.manches.map((m) => m.id) : [],
     chat: etat.chat ?? [],
     verrouille: Boolean(etat.admis),
+    publique: Boolean(etat.publique),
+    spectateur: Boolean(moi && spectateur(etat, moi)),
+    attend_fin: Boolean(moi?.attend_fin),
   };
 }

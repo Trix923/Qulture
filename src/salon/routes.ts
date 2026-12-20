@@ -1,6 +1,7 @@
 // Pages et connexions du multijoueur (montées sur /salon dans index.ts) :
 //   GET  /salon              créer ou rejoindre un salon
 //   POST /salon/creer        nouveau salon (code au hasard), puis vers sa page
+//   POST /salon/public       partie publique : un salon public qui a de la place (ou un nouveau)
 //   GET  /salon/rejoindre    formulaire "Rejoindre" (?code=abcd), vers la page du salon
 //   GET  /salon/CODE         le salon (salle d'attente, manches, classement)
 //   GET  /salon/CODE/ws      connexion WebSocket du joueur, transmise au Durable Object du salon
@@ -35,6 +36,22 @@ routes_salon.post("/creer", async (c) => {
   for (let essai = 0; essai < 10; essai++) {
     const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (n) => LETTRES_CODE[n % LETTRES_CODE.length]).join("");
     if (await salon(c, code).creer(code)) return c.redirect(`/salon/${code}`, 303);
+  }
+  return c.redirect("/salon?erreur=creation", 303);
+});
+
+// Partie publique : un salon public qui a de la place, sinon un nouveau
+routes_salon.post("/public", async (c) => {
+  const presence = c.env.PRESENCE.get(c.env.PRESENCE.idFromName("presence"));
+  for (let essai = 0; essai < 3; essai++) {
+    const code = await presence.trouver_public();
+    if (!code) break;
+    if (await salon(c, code).existe()) return c.redirect(`/salon/${code}`, 303);
+    await presence.signaler_public(code, 0, "attente", true);   // salon effacé entre-temps : oublié
+  }
+  for (let essai = 0; essai < 10; essai++) {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (n) => LETTRES_CODE[n % LETTRES_CODE.length]).join("");
+    if (await salon(c, code).creer(code, true)) return c.redirect(`/salon/${code}`, 303);
   }
   return c.redirect("/salon?erreur=creation", 303);
 });

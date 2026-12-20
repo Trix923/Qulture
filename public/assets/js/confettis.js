@@ -2,7 +2,7 @@
 // pendant DUREE_LACHER. Le canvas est DERRIÈRE le contenu (z-index -1, voir style.css) : les confettis
 // passent derrière le texte et l'image, et disparaissent en passant derrière le pied de page
 // (ou en sortant de l'écran s'il n'est pas visible).
-// Usage : lancer_confettis();
+// Usage : lancer_confettis(); arreter_confettis() les enlève tout de suite (nouvelle manche).
 // Dessinés dans un <canvas> posé par-dessus la page (ne bloque aucun clic), supprimé à la fin.
 // Rien ne s'affiche si le joueur a demandé moins d'animations dans son système.
 
@@ -88,8 +88,13 @@ function lancer_confettis() {
             ctx.restore();
         }
 
-        if (restants > 0 && t < DUREE_MAX) requestAnimationFrame(dessiner);
+        if (restants > 0 && t < DUREE_MAX && canvas.isConnected) requestAnimationFrame(dessiner);
         else canvas.remove();
     }
     requestAnimationFrame(dessiner);
+}
+
+// Enlève tout de suite les confettis encore à l'écran (l'animation s'arrête : son canvas n'est plus dans la page)
+function arreter_confettis() {
+    document.querySelectorAll("canvas.confettis").forEach(function (c) { c.remove(); });
 }

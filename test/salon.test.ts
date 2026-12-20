@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
   ecrire, exclure, lire_partie, nommer_hote, verrouiller, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
-  lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, remplacer_oeuvre, repondre, retour_attente, vue,
+  lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, remplacer_oeuvre, repondre, retour_attente, vue, DEPART_PUBLIC, FIN_PUBLIC,
 } from "../src/salon/regles";
 
 const jeton = (n: number) => "jeton-de-test-numero-" + String(n).padStart(4, "0");
@@ -366,5 +366,70 @@ describe("image en panne", () => {
     // Manche commencée : on n'y touche plus
     expect(remplacer_oeuvre(etat, [apres.id], apres.debut + 10)).toBe(false);
     expect(manche_actuelle(etat)!.id).toBe(apres.id);
+  });
+});
+
+describe("salon public (joueurs au hasard)", () => {
+  const publique = (n: number, t = 0) => {
+    const etat = creer_salon("PUBL", t, true);
+    for (let i = 1; i <= n; i++) expect(arriver(etat, jeton(i), "Joueur " + i, t).ok).toBe(true);
+    return etat;
+  };
+  it("pas d'hôte, et personne ne peut lancer ni changer les réglages", () => {
+    const etat = publique(2);
+    expect(etat.hote).toBeNull();
+    expect(lancer(etat, jeton(1), 0).ok).toBe(false);
+    expect(changer_reglages(etat, jeton(1), "type=film").ok).toBe(false);
+    expect(vue(etat, jeton(1)).publique).toBe(true);
+  });
+  it("départ automatique 20 s après l'arrivée du 2e joueur, annulé s'il repart", () => {
+    const etat = publique(1);
+    expect(etat.echeance).toBeNull();
+    arriver(etat, jeton(2), "Joueur 2", 1000);
+    expect(etat.echeance).toBe(1000 + DEPART_PUBLIC);
+    partir(etat, jeton(2), 2000);
+    expect(etat.echeance).toBeNull();
+    arriver(etat, jeton(3), "Joueur 3", 3000);
+    expect(avancer(etat, 3000 + DEPART_PUBLIC)).toBe(true);
+    expect(etat.phase).toBe("manche");
+    expect(new URLSearchParams(etat.filtres).get("type")).toBeTruthy();
+  });
+  it("arrivé pendant une manche : il la regarde, puis joue la suivante", () => {
+    const etat = publique(2);
+    avancer(etat, DEPART_PUBLIC);
+    const debut = manche_actuelle(etat)!.debut;
+    expect(arriver(etat, jeton(3), "Joueur 3", debut + 1000).ok).toBe(true);
+    expect(vue(etat, jeton(3)).spectateur).toBe(true);
+    const r = repondre(etat, jeton(3), titre(manche_actuelle(etat)!.id), 2, debut + 2000);
+    expect(r.ok).toBe(false);
+    // Les deux autres trouvent : la manche finit sans l'attendre
+    repondre(etat, jeton(1), titre(manche_actuelle(etat)!.id), 3, debut + 3000);
+    repondre(etat, jeton(2), titre(manche_actuelle(etat)!.id), 3, debut + 3000);
+    expect(etat.phase).toBe("resultat");
+    avancer(etat, debut + 3000 + PAUSE_RESULTAT);
+    expect(vue(etat, jeton(3)).spectateur).toBe(false);
+  });
+  it("après la fin : retour dans la salle d'attente, puis une nouvelle partie", () => {
+    const etat = publique(2);
+    avancer(etat, DEPART_PUBLIC);
+    let t = DEPART_PUBLIC;
+    while (etat.phase !== "fin") { t = Math.max(t, etat.echeance!); avancer(etat, t); }
+    expect(etat.echeance).toBe(t + FIN_PUBLIC);
+    avancer(etat, t + FIN_PUBLIC);
+    expect(etat.phase).toBe("attente");
+    expect(etat.echeance).toBe(t + FIN_PUBLIC + DEPART_PUBLIC);
+  });
+});
+
+describe("salon privé : arriver pendant une partie", () => {
+  it("il regarde la partie, et joue la suivante (entre vraiment à l'écran de fin)", () => {
+    const etat = salon_avec(2);
+    lancer(etat, jeton(1), 0);
+    const debut = manche_actuelle(etat)!.debut;
+    expect(arriver(etat, jeton(3), "Joueur 3", debut).ok).toBe(true);
+    expect(vue(etat, jeton(3)).attend_fin).toBe(true);
+    expect(repondre(etat, jeton(3), titre(manche_actuelle(etat)!.id), 1, debut + 1000).ok).toBe(false);
+    retour_attente(etat, jeton(1));   // l'hôte ramène tout le monde dans la salle d'attente
+    expect(vue(etat, jeton(3)).attend_fin).toBe(false);
   });
 });

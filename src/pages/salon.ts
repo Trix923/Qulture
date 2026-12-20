@@ -18,27 +18,41 @@ export function page_salons(t: Traduire, erreur: string | null): string {
     </div>
     ${erreur ? `<div class="alert alert-warning text-center" role="alert">${t("salons.erreur_" + erreur)}</div>` : ""}
 
+    <!-- Deux façons de jouer : une partie publique (joueurs au hasard), ou son propre salon (seul ou entre amis) -->
     <div class="row g-4 justify-content-center">
       <div class="col-md-6 col-lg-5">
-        <form class="card h-100 carte-salon" action="/salon/creer" method="post" id="form-creer">
+        <form class="card h-100 carte-salon carte-mode-jeu" action="/salon/public" method="post" id="form-public">
           <div class="card-body d-flex flex-column">
-            <h2 class="h4 fw-bold mb-3">${t("salons.creer_titre")}</h2>
-            <p class="small text-body-secondary">${t("salons.creer_aide")}</p>
-            <button type="submit" class="btn btn-primary btn-lg w-100 mt-auto btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salons.creer")}</button>
+            <h2 class="h4 fw-bold mb-2">${t("salons.public_titre")}</h2>
+            <p class="small text-body-secondary mb-3">${t("salons.public_aide", { max: MAX_JOUEURS })}</p>
+            <ul class="liste-mode small mb-4">
+              <li>${t("salons.public_point1")}</li>
+              <li>${t("salons.public_point2")}</li>
+              <li>${t("salons.public_point3")}</li>
+            </ul>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-auto btn-brillant"><span class="reflet-zone" aria-hidden="true"><span class="reflet"></span></span>${t("salons.public")}</button>
           </div>
         </form>
       </div>
       <div class="col-md-6 col-lg-5">
-        <form class="card h-100 carte-salon" action="/salon/rejoindre" method="get" id="form-rejoindre">
+        <div class="card h-100 carte-salon carte-mode-jeu">
           <div class="card-body d-flex flex-column">
-            <h2 class="h4 fw-bold mb-3">${t("salons.rejoindre_titre")}</h2>
-            <label class="form-label fw-bold" for="code-salon">${t("salons.code")}</label>
-            <input type="text" class="form-control form-control-lg mb-2 code-saisie" id="code-salon" name="code"
-                   maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-            <p class="small text-body-secondary">${t("salons.code_aide")}</p>
-            <button type="submit" class="btn btn-contour btn-lg w-100 mt-auto">${t("salons.rejoindre")}</button>
+            <h2 class="h4 fw-bold mb-2">${t("salons.prive_titre")}</h2>
+            <p class="small text-body-secondary mb-3">${t("salons.creer_aide")}</p>
+            <form action="/salon/creer" method="post" id="form-creer" class="mb-4">
+              <button type="submit" class="btn btn-primary btn-lg w-100">${t("salons.creer")}</button>
+            </form>
+            <form action="/salon/rejoindre" method="get" id="form-rejoindre" class="mt-auto">
+              <label class="form-label fw-bold small" for="code-salon">${t("salons.rejoindre_titre")}</label>
+              <div class="input-group">
+                <input type="text" class="form-control code-saisie" id="code-salon" name="code" placeholder="${t("salons.code")}"
+                       maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <button type="submit" class="btn btn-contour">${t("salons.rejoindre")}</button>
+              </div>
+              <p class="small text-body-secondary mt-2 mb-0">${t("salons.code_aide")}</p>
+            </form>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   </div>
@@ -117,6 +131,14 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
         <div class="col-lg-8">
           <!-- Pour les invités, avant les réglages (sur téléphone, ils sont longs) -->
           <p class="alert alert-secondary py-2 fw-bold d-none" id="attente-hote">${t("salon.attente_hote")}</p>
+          <!-- Salon public : pas de réglages, la partie démarre toute seule (compte à rebours mis à jour par salon.js) -->
+          <div class="card carte-public mb-4 d-none" id="carte-public">
+            <div class="card-body text-center py-4">
+              <h2 class="h3 fw-bold mb-2">${t("salon.public_titre")}</h2>
+              <p class="fs-5 fw-bold mb-2" id="texte-public" aria-live="polite"></p>
+              <p class="small text-body-secondary mb-0">${t("salon.public_regles")}</p>
+            </div>
+          </div>
           <form id="form-salon" class="form-reglages">
             <fieldset class="champs-salon">
 ${reglages.principal}

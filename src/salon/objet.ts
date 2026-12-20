@@ -30,7 +30,7 @@ import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, 
 import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
-  type EtatSalon, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
+  type EtatSalon, a_participe, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
   partir, passer, prochain_reveil, remplacer_oeuvre, repondre, retour_attente, vue,
 } from "./regles";
 
@@ -66,12 +66,22 @@ export class SalonDO extends DurableObject<Env> {
   // ---------- Appelé par le worker ----------
 
   // Crée le salon ; false si ce code est déjà pris par un salon encore utilisé
-  async creer(code: string): Promise<boolean> {
+  async creer(code: string, publique = false): Promise<boolean> {
     const maintenant = Date.now();
     if (this.etat && !abandonne(this.etat, maintenant)) return false;
-    this.etat = creer_salon(code, maintenant);
+    this.etat = creer_salon(code, maintenant, publique);
     await this.sauver();
+    if (publique) this.signaler_public();
     return true;
+  }
+
+  // Salon public : son nombre de joueurs et sa phase, pour la recherche de partie (src/presence.ts)
+  private signaler_public(ferme = false) {
+    const etat = this.etat;
+    if (!etat?.publique) return;
+    const stub = this.env.PRESENCE.get(this.env.PRESENCE.idFromName("presence"));
+    const joueurs = etat.joueurs.filter((j) => j.connecte).length;
+    this.ctx.waitUntil(stub.signaler_public(etat.code, joueurs, etat.phase, ferme).catch(() => {}));
   }
 
   async existe(): Promise<boolean> {
@@ -251,6 +261,7 @@ export class SalonDO extends DurableObject<Env> {
     if (!etat) return;
     const maintenant = Date.now();
     if (abandonne(etat, maintenant)) {
+      this.signaler_public(true);
       this.etat = null;
       await this.ctx.storage.deleteAll();
       return;
@@ -269,6 +280,7 @@ export class SalonDO extends DurableObject<Env> {
 
   private async apres_changement() {
     this.noter_stats();
+    this.signaler_public();
     await this.sauver();
     await this.diffuser();
     await this.verifier_image();
@@ -312,7 +324,7 @@ export class SalonDO extends DurableObject<Env> {
       const categorie = CATEGORIES[INDEX.categorie[m.id - 1]];
       for (const j of etat.joueurs) {
         // Compte pour ceux qui étaient là (connectés, ou qui ont répondu)
-        if (!Number.isFinite(compte(j.jeton)) || !(j.connecte || a_joue(j.id, m))) continue;
+        if (!Number.isFinite(compte(j.jeton)) || !((j.connecte && a_participe(j, etat.notees + 1)) || a_joue(j.id, m))) continue;
         const e = m.essais[j.id];
         this.ctx.waitUntil(stub.enregistrer_manche(compte(j.jeton), categorie, Boolean(e?.trouve), e?.trouve ? e.temps : null, e?.points ?? 0, true));
       }
@@ -321,7 +333,7 @@ export class SalonDO extends DurableObject<Env> {
     if (etat.phase === "fin" && !etat.partie_notee) {
       etat.partie_notee = true;
       for (const j of etat.joueurs) {
-        const jouees = etat.manches.filter((m) => a_joue(j.id, m) || j.connecte);
+        const jouees = etat.manches.filter((m, k) => a_joue(j.id, m) || (j.connecte && a_participe(j, k + 1)));
         if (!Number.isFinite(compte(j.jeton)) || jouees.length === 0) continue;
         const trouvees = etat.manches.filter((m) => m.essais[j.id]?.trouve).length;
         this.ctx.waitUntil(stub.enregistrer_partie(compte(j.jeton), j.score, trouvees, etat.manches.length, true));

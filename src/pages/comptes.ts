@@ -268,7 +268,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
       </div>
 
       <div class="col-lg-6">
-        <div class="card h-100"><div class="card-body">
+        <div class="card h-100"><div class="card-body d-flex flex-column">
           <h2 class="h5 fw-bold mb-3">${t(i.a_mdp ? "compte.changer_mdp" : "compte.ajouter_mdp")}</h2>
           ${i.email ? "" : `<p class="small text-body-secondary">${t("compte.ajouter_mdp_aide")}</p>`}
           ${i.attente === "mdp" ? formulaire_code(t, "mdp") : `
@@ -278,13 +278,22 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
             <input type="email" class="form-control mb-3" id="email" name="email" autocomplete="email" required>`}
             ${i.a_mdp ? `
             <label class="form-label fw-bold" for="ancien">${t("compte.ancien_mdp")}</label>
-            <input type="password" class="form-control mb-1" id="ancien" name="ancien" autocomplete="current-password" required>
-            <p class="text-end small mb-3"><a href="/mdp-oublie?email=${encodeURIComponent(i.email ?? "")}">${t("compte.mdp_oublie_lien")}</a></p>` : ""}
+            <input type="password" class="form-control mb-3" id="ancien" name="ancien" autocomplete="current-password" required>` : ""}
             <label class="form-label fw-bold" for="mdp">${t("compte.nouveau_mdp")}</label>
             <input type="password" class="form-control" id="mdp" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
             <p class="form-text mb-3">${t("compte.mdp_aide", { min: MDP_MIN })}</p>
             <button type="submit" class="btn btn-primary">${t("compte.enregistrer")}</button>
           </form>`}
+          ${i.a_mdp && i.email && i.attente !== "mdp" ? `
+          <!-- Mot de passe oublié : en bas du cadre, un lien envoyé à l'adresse du compte -->
+          <div class="bloc-mdp-oublie mt-auto">
+            <h3 class="h6 fw-bold mb-1">${t("compte.mdp_oublie_titre")}</h3>
+            <p class="small text-body-secondary mb-2">${t("compte.mdp_oublie_compte")}</p>
+            <form method="post" action="/mdp-oublie">
+              <input type="hidden" name="email" value="${esc(i.email)}">
+              <button type="submit" class="btn btn-sm btn-contour">${t("compte.mdp_oublie_envoyer")}</button>
+            </form>
+          </div>` : ""}
         </div></div>
       </div>
 

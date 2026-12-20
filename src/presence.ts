@@ -21,8 +21,38 @@ export interface ListeEnLigne {
   visiteurs: number;                                     // personnes pas connectées
 }
 
+// Salons publics (bouton « Partie publique ») : chaque salon public signale ici son nombre de joueurs et sa
+// phase à chaque changement ; trouver_public() choisit celui où envoyer un nouveau joueur.
+interface SalonPublic {
+  joueurs: number;
+  phase: string;
+  maj: number;
+}
+const PUBLIC_OUBLI = 5 * 60_000;   // un salon public qui ne s'est pas signalé depuis 5 min est oublié
+const PUBLIC_PLACES = 10;          // joueurs au plus (MAX_JOUEURS du salon)
+
 export class PresenceDO extends DurableObject<Env> {
   private vus = new Map<string, Vu>();   // identifiant du navigateur -> dernier signal
+  private publics = new Map<string, SalonPublic>();   // code -> état signalé
+
+  signaler_public(code: string, joueurs: number, phase: string, ferme = false, maintenant = Date.now()) {
+    if (ferme) this.publics.delete(code);
+    else this.publics.set(code, { joueurs, phase, maj: maintenant });
+  }
+
+  // Salon public où envoyer un nouveau joueur : d'abord une salle d'attente qui a déjà du monde (la partie va
+  // démarrer), sinon une partie en cours (il joue dès la manche suivante), sinon une salle d'attente vide ;
+  // null s'il n'y en a aucun (le worker en crée un). La place est comptée tout de suite.
+  trouver_public(maintenant = Date.now()): string | null {
+    for (const [code, s] of this.publics) if (maintenant - s.maj > PUBLIC_OUBLI) this.publics.delete(code);
+    const libres = [...this.publics.entries()].filter(([, s]) => s.joueurs < PUBLIC_PLACES);
+    const score = (s: SalonPublic) => (s.phase === "attente" && s.joueurs > 0 ? 2000 : s.phase !== "attente" ? 1000 : 0) + s.joueurs;
+    libres.sort((a, b) => score(b[1]) - score(a[1]));
+    const choix = libres[0];
+    if (!choix) return null;
+    choix[1].joueurs++;
+    return choix[0];
+  }
 
   private oublier(maintenant: number) {
     for (const [id, vu] of this.vus) if (maintenant - vu.quand > PRESENCE_DUREE) this.vus.delete(id);

@@ -148,6 +148,8 @@ jobs:
             echo "change=non" >> "$GITHUB_OUTPUT"
           else
             git commit -m "Données mises à jour : $CHOIX"
+            # Des modifications ont pu arriver sur main pendant la mise à jour : on se place après elles
+            git pull --rebase origin main
             git push
             echo "change=oui" >> "$GITHUB_OUTPUT"
           fi

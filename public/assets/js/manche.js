@@ -472,9 +472,13 @@ const QultureManche = (function () {
             requestAnimationFrame(compter);
         }, 400);
 
+        // Arrêt (nouvelle manche) : tout s'arrête d'un coup, sans le fondu du "+X"
         return function () {
             arretee = true;
-            affichage_gain.classList.remove("arrive");
+            affichage_gain.style.transition = "none";
+            affichage_gain.classList.remove("arrive", "parfait");
+            void affichage_gain.offsetWidth;   // applique le changement avant de remettre la transition
+            affichage_gain.style.transition = "";
         };
     }
 

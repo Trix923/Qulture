@@ -3181,3 +3181,13 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   transform-origin: 50% 50%;
   pointer-events: none;
 }
+/* Mon compte : "Mot de passe oublié" en bas du cadre du mot de passe, séparé par un trait */
+.bloc-mdp-oublie { padding-top: 1rem; margin-top: 1.25rem; border-top: 1.5px dashed var(--q-encre, #000); }
+/* Page Jouer : les deux façons de jouer, avec une petite liste à puces orange */
+.liste-mode { list-style: none; padding-left: 0; display: grid; gap: 0.35rem; }
+.liste-mode li { position: relative; padding-left: 1.3rem; font-weight: 600; }
+.liste-mode li::before { content: ""; position: absolute; left: 0.2rem; top: 0.42em; width: 0.6rem; height: 0.6rem; border-radius: 2px;
+  background: var(--q-orange); box-shadow: 0 0 0 1.5px #000, 1.5px 1.5px 0 1.5px #000; }
+/* Salon public : carte du départ automatique, à la place des réglages */
+.carte-public #texte-public { color: var(--q-orange); -webkit-text-stroke: 1.5px var(--q-encre); paint-order: stroke fill;
+  text-shadow: 1px 1px 0 var(--q-encre), 2px 2px 0 var(--q-encre); font-weight: 900; }
