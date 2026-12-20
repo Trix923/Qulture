@@ -3164,3 +3164,6 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 /* Bouton de l'hôte pour donner la couronne à un joueur */
 .btn-couronne { display: inline-flex; align-items: center; gap: 0.1rem; font-weight: 900; }
 .btn-couronne .icone-couronne { width: 1rem; height: 1rem; fill: #ffc83d; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+/* Discussion : le bouton des émojis prend toute la hauteur de la ligne, aligné avec le champ et "Envoyer" */
+.chat-form > .dropup { display: flex; }
+.chat-form .bouton-emojis { align-self: stretch; display: flex; align-items: center; border-radius: var(--bs-border-radius) !important; margin: 0 !important; }
