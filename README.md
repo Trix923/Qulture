@@ -89,17 +89,18 @@ then deployment to Cloudflare. It needs three secrets in the GitHub repository
 | `CLOUDFLARE_API_TOKEN` | My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
 | `QULTURE_SECRET` | any long random text (signs the login cookies) |
 
-Optional, for "Continue with Google / Discord / Twitch" (a service without keys is simply not offered):
+Optional, for "Continue with Google / Discord / Twitch / X" (a service without keys is simply not offered):
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`,
-`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Each service needs an app with this redirect URL
+`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, `X_CLIENT_ID` and `X_CLIENT_SECRET`. Each service needs an app with this redirect URL
 (and `http://localhost:8787/connexion/<service>/retour` to test locally):
-`https://qulture.<your-subdomain>.workers.dev/connexion/<service>/retour` (`google`, `discord` or `twitch`).
+`https://qulture.<your-subdomain>.workers.dev/connexion/<service>/retour` (`google`, `discord`, `twitch` or `x`).
 
 | Service | Where to create the app |
 |---|---|
 | Google | [console.cloud.google.com](https://console.cloud.google.com) > APIs & Services > Credentials > OAuth client ID (Web application) |
 | Discord | [discord.com/developers/applications](https://discord.com/developers/applications) > New Application > OAuth2 |
 | Twitch | [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) > Register Your Application |
+| X | [console.x.com](https://console.x.com) > app > User authentication settings (OAuth 2.0, "Web App", confidential client). The X API is pay-per-use: each login reads `/2/users/me` and uses credits |
 
 To test them locally, put the same keys in `.dev.vars`.
 

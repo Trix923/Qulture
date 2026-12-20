@@ -1,13 +1,14 @@
-// Connexion avec Google, Discord ou Twitch (OAuth 2, "authorization code").
+// Connexion avec Google, Discord, Twitch ou X (OAuth 2, "authorization code", avec PKCE).
 //
 // Chaque service n'est proposé que si ses clés sont configurées (secrets du worker, voir le README) :
 //   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET,
-//   TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET.
+//   TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET, X_CLIENT_ID / X_CLIENT_SECRET.
 // Adresse de retour à déclarer chez chacun : https://<site>/connexion/<service>/retour
 // On ne demande que l'identifiant du compte, son nom et sa photo (pas l'adresse e-mail).
 
 import type { Env } from "../env";
 import type { Fournisseur } from "./logique";
+import { FOURNISSEURS } from "./logique";
 
 export interface Profil {
   sujet: string;
@@ -16,7 +17,7 @@ export interface Profil {
 }
 
 // Sites des photos de profil des services : seules ces adresses sont téléchargées par le serveur
-const SITES_PHOTOS = [/^lh\d\.googleusercontent\.com$/, /^cdn\.discordapp\.com$/, /^static-cdn\.jtvnw\.net$/];
+const SITES_PHOTOS = [/^lh\d\.googleusercontent\.com$/, /^cdn\.discordapp\.com$/, /^static-cdn\.jtvnw\.net$/, /^pbs\.twimg\.com$/];
 export function photo_sure(brut: unknown): string | null {
   if (typeof brut !== "string" || brut.length > 500) return null;
   try {
@@ -32,6 +33,7 @@ interface Config {
   autorisation: string;
   jeton: string;
   portee: string;
+  basic?: boolean;   // clés envoyées dans l'en-tête Authorization (X) plutôt que dans le corps
   profil: (acces: string, client_id: string) => Promise<Profil | null>;
 }
 
@@ -77,7 +79,29 @@ const CONFIGS: Record<Fournisseur, Config> = {
       return u?.id ? { sujet: String(u.id), nom: String(u.display_name ?? u.login ?? ""), photo: photo_sure(String(u.profile_image_url ?? "").includes("user-default-pictures") ? null : u.profile_image_url) } : null;
     },
   },
+  x: {
+    nom: "X",
+    autorisation: "https://x.com/i/oauth2/authorize",
+    jeton: "https://api.x.com/2/oauth2/token",
+    portee: "users.read tweet.read",
+    basic: true,
+    profil: async (acces) => {
+      const p = await json("https://api.x.com/2/users/me?user.fields=profile_image_url", { Authorization: "Bearer " + acces });
+      const u = p?.data as Record<string, unknown> | undefined;
+      // Photo en 400 x 400 (X l'envoie en 48 x 48 : "_normal") ; pas de photo choisie : rien
+      const brute = typeof u?.profile_image_url === "string" && !u.profile_image_url.includes("default_profile_images")
+        ? u.profile_image_url.replace("_normal.", "_400x400.") : null;
+      return u?.id ? { sujet: String(u.id), nom: String(u.name ?? u.username ?? ""), photo: photo_sure(brute) } : null;
+    },
+  },
 };
+
+// PKCE : un "vérifieur" au hasard reste dans le cookie signé du navigateur, seule son empreinte part chez le service
+export const nouveau_verifieur = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
+async function defi(verifieur: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifieur)));
+  return btoa(String.fromCharCode(...h)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
 
 export const nom_fournisseur = (f: Fournisseur) => CONFIGS[f].nom;
 
@@ -90,29 +114,35 @@ function cles(env: Env, f: Fournisseur): { id: string; secret: string } | null {
 
 // Services configurés, dans l'ordre d'affichage
 export const fournisseurs_actifs = (env: Env): Fournisseur[] =>
-  (["google", "discord", "twitch"] as Fournisseur[]).filter((f) => cles(env, f) !== null);
+  FOURNISSEURS.filter((f) => cles(env, f) !== null);
 
 const adresse_retour = (origine: string, f: Fournisseur) => `${origine}/connexion/${f}/retour`;
 
-export function url_autorisation(env: Env, f: Fournisseur, origine: string, etat: string): string | null {
+export async function url_autorisation(env: Env, f: Fournisseur, origine: string, etat: string, verifieur: string): Promise<string | null> {
   const k = cles(env, f);
   if (!k) return null;
   const params = new URLSearchParams({
     client_id: k.id, redirect_uri: adresse_retour(origine, f), response_type: "code", state: etat, scope: CONFIGS[f].portee,
   });
+  params.set("code_challenge", await defi(verifieur));
+  params.set("code_challenge_method", "S256");
   if (f === "google") params.set("prompt", "select_account");
   return CONFIGS[f].autorisation + "?" + params.toString();
 }
 
 // Échange le code reçu contre un jeton d'accès, puis lit l'identifiant et le nom du compte
-export async function profil_fournisseur(env: Env, f: Fournisseur, code: string, origine: string): Promise<Profil | null> {
+export async function profil_fournisseur(env: Env, f: Fournisseur, code: string, origine: string, verifieur: string): Promise<Profil | null> {
   const k = cles(env, f);
   if (!k) return null;
   const r = await fetch(CONFIGS[f].jeton, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json",
+      ...(CONFIGS[f].basic ? { Authorization: "Basic " + btoa(k.id + ":" + k.secret) } : {}),
+    },
     body: new URLSearchParams({
-      client_id: k.id, client_secret: k.secret, code, grant_type: "authorization_code", redirect_uri: adresse_retour(origine, f),
+      client_id: k.id, ...(CONFIGS[f].basic ? {} : { client_secret: k.secret }), code, grant_type: "authorization_code",
+      redirect_uri: adresse_retour(origine, f), code_verifier: verifieur,
     }),
   });
   if (!r.ok) return null;

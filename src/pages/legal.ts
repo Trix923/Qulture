@@ -33,14 +33,14 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
       contenu: `<ul>
           <li><strong>Ton compte</strong> : ton pseudo ; ton adresse e-mail et ton mot de passe si tu t'inscris avec
           eux (le mot de passe n'est jamais gardé en clair, seulement une empreinte chiffrée) ; l'identifiant de ton
-          compte Google, Discord ou Twitch si tu te connectes avec, et l'adresse de sa photo ; ta photo de profil si tu
+          compte Google, Discord, Twitch ou X si tu te connectes avec, et l'adresse de sa photo ; ta photo de profil si tu
           en ajoutes une.</li>
           <li><strong>Tes statistiques</strong> : les manches et les parties que tu joues (images trouvées, temps,
           points, scores).</li>
           <li><strong>Les salons</strong> : les pseudos et photos des joueurs, les réponses et les messages de la
           discussion, le temps que le salon existe (il est effacé une heure après le départ du dernier joueur).</li>
           <li><strong>Ta connexion</strong> : un cookie « session » qui te garde connecté (30 jours après ta dernière
-          visite), et des cookies temporaires (15 minutes) pendant une connexion avec Google, Discord ou Twitch.
+          visite), et des cookies temporaires (15 minutes) pendant une connexion avec Google, Discord, Twitch ou X.
           Ce sont des cookies nécessaires au fonctionnement du site : ils ne demandent pas de consentement.</li>
           <li><strong>Tes préférences</strong> : la langue dans un cookie « langue » (1 an), le thème, le son et le volume
           dans ton navigateur.</li>
@@ -119,14 +119,14 @@ const EN: typeof FR = {
       titre: "Data we keep",
       contenu: `<ul>
           <li><strong>Your account</strong>: your nickname; your email address and password if you sign up with them
-          (the password is never stored in plain text, only an encrypted fingerprint); your Google, Discord or Twitch
+          (the password is never stored in plain text, only an encrypted fingerprint); your Google, Discord, Twitch or X
           account identifier if you log in with it, and the address of its picture; your profile picture if you add
           one.</li>
           <li><strong>Your stats</strong>: the rounds and games you play (images found, times, points, scores).</li>
           <li><strong>Rooms</strong>: players' nicknames and pictures, answers and chat messages, for as long as the
           room exists (it is deleted one hour after the last player leaves).</li>
           <li><strong>Your login</strong>: a "session" cookie that keeps you logged in (30 days after your last visit),
-          and temporary cookies (15 minutes) while logging in with Google, Discord or Twitch. These cookies are
+          and temporary cookies (15 minutes) while logging in with Google, Discord, Twitch or X. These cookies are
           needed for the site to work: they don't require consent.</li>
           <li><strong>Your preferences</strong>: the language in a "langue" cookie (1 year), the theme, sound and volume
           in your browser.</li>

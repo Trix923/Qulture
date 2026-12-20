@@ -14,8 +14,8 @@
 export type Valeur = string | number | null | Uint8Array;
 export type Sql = (requete: string, ...valeurs: Valeur[]) => Record<string, unknown>[];
 
-export type Fournisseur = "google" | "discord" | "twitch";
-export const FOURNISSEURS: Fournisseur[] = ["google", "discord", "twitch"];
+export type Fournisseur = "google" | "discord" | "twitch" | "x";
+export const FOURNISSEURS: Fournisseur[] = ["google", "discord", "twitch", "x"];
 
 export interface Joueur {
   id: number;

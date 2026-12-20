@@ -3146,3 +3146,5 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 .etat-lien.non-lie { color: #c8322b; }
 [data-bs-theme="dark"] .etat-lien.lie { color: #5fd17d; }
 [data-bs-theme="dark"] .etat-lien.non-lie { color: #ff7a70; }
+.logo-x { color: #000; }
+[data-bs-theme="dark"] .logo-x { color: #fff; }

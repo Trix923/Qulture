@@ -14,7 +14,7 @@ import { page_choix_pseudo, page_code_inscription, page_compte, page_connexion, 
 import { choisir_langue } from "../i18n";
 import { email_possible, emails, envoyer_email } from "./email";
 import { FOURNISSEURS, type Fournisseur, type Joueur, PHOTO_MAX, empreinte } from "./logique";
-import { fournisseurs_actifs, photo_sure, profil_fournisseur, url_autorisation } from "./oauth";
+import { fournisseurs_actifs, nouveau_verifieur, photo_sure, profil_fournisseur, url_autorisation } from "./oauth";
 import {
   type Ctx, type Variables, comptes, effacer_cookie, ecrire_signe, fermer_session, lire_signe, maj_session, oublier_compte, ouvrir_session,
   retour_sur,
@@ -221,9 +221,9 @@ routes_comptes.post("/deconnexion/partout", async (c) => {
   return c.redirect("/", 303);
 });
 
-// ---------- Google / Discord / Twitch ----------
+// ---------- Google / Discord / Twitch / X ----------
 
-interface EtatOauth { etat: string; lier: boolean; retour: string }
+interface EtatOauth { etat: string; lier: boolean; retour: string; verifieur: string }
 interface Attente { f: Fournisseur; sujet: string; nom: string; photo: string | null; retour: string }
 
 routes_comptes.get("/connexion/:f", async (c) => {
@@ -231,10 +231,11 @@ routes_comptes.get("/connexion/:f", async (c) => {
   if (!est_fournisseur(f)) return c.notFound();
   const lier = c.req.query("lier") === "1" && c.get("joueur") !== null;
   const etat = crypto.randomUUID();
-  const url = url_autorisation(c.env, f, new URL(c.req.url).origin, etat);
+  const verifieur = nouveau_verifieur();
+  const url = await url_autorisation(c.env, f, new URL(c.req.url).origin, etat, verifieur);
   if (!url) return c.redirect("/connexion?erreur=service_indisponible");
   // Cookie signé : au retour, on vérifie que c'est bien ce navigateur qui a demandé la connexion
-  await ecrire_signe(c, "oauth", { etat, lier, retour: lier ? "/compte" : retour_sur(c.req.query("retour")) } satisfies EtatOauth, 600);
+  await ecrire_signe(c, "oauth", { etat, lier, retour: lier ? "/compte" : retour_sur(c.req.query("retour")), verifieur } satisfies EtatOauth, 600);
   return c.redirect(url);
 });
 
@@ -244,10 +245,10 @@ routes_comptes.get("/connexion/:f/retour", async (c) => {
   const attendu = await lire_signe<EtatOauth>(c, "oauth");
   effacer_cookie(c, "oauth");
   const code = c.req.query("code");
-  if (!attendu || attendu.etat !== c.req.query("state") || !code) {
+  if (!attendu || attendu.etat !== c.req.query("state") || !code || !attendu.verifieur) {
     return c.redirect(c.req.query("error") ? "/connexion?erreur=annule" : "/connexion?erreur=service");
   }
-  const profil = await profil_fournisseur(c.env, f, code, new URL(c.req.url).origin);
+  const profil = await profil_fournisseur(c.env, f, code, new URL(c.req.url).origin, attendu.verifieur);
   if (!profil) return c.redirect("/connexion?erreur=service");
   const stub = comptes(c.env);
 

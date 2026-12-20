@@ -1,6 +1,6 @@
 // Pages des comptes : connexion, inscription, choix du pseudo (après Google / Discord / Twitch), Mon compte.
 import type { Fournisseur } from "../comptes/logique";
-import { MDP_MIN, PSEUDO_MAX, PSEUDO_MIN } from "../comptes/logique";
+import { FOURNISSEURS, MDP_MIN, PSEUDO_MAX, PSEUDO_MIN } from "../comptes/logique";
 import { nom_fournisseur } from "../comptes/oauth";
 import type { Traduire } from "../i18n";
 import { avatar, esc } from "./layout";
@@ -34,6 +34,7 @@ const champ_pseudo = (t: Traduire, valeur = "", etiquette_cachee = false) => `
 const LOGOS: Record<Fournisseur, string> = {
   google: `<svg class="logo-fournisseur" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`,
   discord: `<svg class="logo-fournisseur" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865F2" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .079.009c.12.099.246.198.373.292a.077.077 0 0 1-.007.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.182 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z"/></svg>`,
+  x: `<svg class="logo-fournisseur logo-x" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>`,
   twitch: `<svg class="logo-fournisseur" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M6.857 1.714h13.714v9.429l-3.428 3.428h-3.429l-3 3v-3H6.857z"/><path fill="#9146FF" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>`,
 };
 
@@ -204,23 +205,23 @@ export const page_code_inscription = (t: Traduire, { email, retour, erreur, renv
 
 export function page_compte(t: Traduire, i: InfosCompte): string {
   // Les 3 services sont toujours listés ; un service pas encore configuré sur le site est marqué "bientôt"
-  const lignes_services = (["google", "discord", "twitch"] as Fournisseur[]).map((f) => {
+  const lignes_services = FOURNISSEURS.map((f) => {
     const lie = i.lies.includes(f);
     if (!lie && !i.disponibles.includes(f)) {
       return `
           <li class="list-group-item d-flex align-items-center gap-2">
-            <span class="fw-bold">${nom_fournisseur(f)}</span>
+            <span class="fw-bold d-inline-flex align-items-center">${LOGOS[f]}${nom_fournisseur(f)}</span>
             <span class="small etat-lien non-lie">${t("compte.non_lie")}</span>
             <span class="badge-bientot ms-auto">${t("compte.bientot")}</span>
           </li>`;
     }
     return `
           <li class="list-group-item d-flex align-items-center gap-2">
-            <span class="fw-bold">${nom_fournisseur(f)}</span>
+            <span class="fw-bold d-inline-flex align-items-center">${LOGOS[f]}${nom_fournisseur(f)}</span>
             <span class="small etat-lien ${lie ? "lie" : "non-lie"}">${t(lie ? "compte.lie" : "compte.non_lie")}</span>
             ${lie
               ? `<form method="post" action="/compte/delier/${f}" class="ms-auto"><button type="submit" class="btn btn-sm btn-contour">${t("compte.delier")}</button></form>`
-              : `<a class="btn btn-sm btn-contour ms-auto" href="/connexion/${f}?lier=1">${LOGOS[f]}${t("compte.lier")}</a>`}
+              : `<a class="btn btn-sm btn-contour ms-auto" href="/connexion/${f}?lier=1">${t("compte.lier")}</a>`}
           </li>`;
   }).join("");
 
