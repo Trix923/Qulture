@@ -65,11 +65,15 @@ const MAX_INSCRITS = 32;                     // joueurs gardés en mémoire (ceu
 
 export type Phase = "attente" | "manche" | "resultat" | "fin";
 
+// Badges connus (les autres sont ignorés)
+export const BADGES = ["pionnier"];
+
 export interface Joueur {
   jeton: string;          // secret du navigateur du joueur (jamais envoyé aux autres)
   id: string;             // identifiant public (liste des joueurs, hôte)
   pseudo: string;
   photo?: string | null;  // clé de sa photo de profil (/photo/CLE)
+  badges?: string[];      // badges du compte ("pionnier"), montrés à côté du pseudo
   score: number;
   connecte: boolean;
   parti: number | null;   // heure de sa déconnexion
@@ -165,7 +169,7 @@ function choisir_hote(etat: EtatSalon) {
 
 // Un joueur arrive (ou revient : même jeton, il retrouve son score)
 export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, maintenant: number,
-  photo: string | null = null): Resultat<{ joueur: Joueur }> {
+  photo: string | null = null, badges: string[] = []): Resultat<{ joueur: Joueur }> {
   const pseudo = nettoyer_pseudo(pseudo_brut);
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) return { ok: false, erreur: "jeton" };
   if (pseudo === "") return { ok: false, erreur: "pseudo" };
@@ -185,6 +189,7 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
   joueur.parti = null;
   joueur.pseudo = pseudo_unique(etat, joueur, pseudo);
   joueur.photo = photo && /^[0-9a-f]{24}$/.test(photo) ? photo : null;
+  joueur.badges = badges.filter((b) => BADGES.includes(b));
   etat.activite = maintenant;
   choisir_hote(etat);
   return { ok: true, joueur };
@@ -452,6 +457,7 @@ export interface JoueurVu {
   id: string;
   pseudo: string;
   photo: string | null;
+  badges: string[];
   score: number;
   connecte: boolean;
   statut: "cherche" | "trouve" | "perdu" | null;   // pendant et après une manche
@@ -491,7 +497,7 @@ export function vue(etat: EtatSalon, jeton: string | null): VueSalon {
       const essai = manche?.essais[j.id];
       const statut: JoueurVu["statut"] = !manche || etat.phase === "attente" ? null
         : essai?.trouve ? "trouve" : perdu(essai, partie.vies) ? "perdu" : "cherche";
-      return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, score: j.score, connecte: j.connecte, statut,
+      return { rang, vu: { id: j.id, pseudo: j.pseudo, photo: j.photo ?? null, badges: j.badges ?? [], score: j.score, connecte: j.connecte, statut,
         points: essai?.points ?? 0, temps: essai?.temps ?? null,
         ratees: etat.phase === "attente" ? [] : essai?.ratees ?? [] } };
     })

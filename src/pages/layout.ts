@@ -39,6 +39,22 @@ export interface Cadre {
   contenu: string;              // HTML de la page
 }
 
+// Fond animé : des "pixels" en 3D (contour et tranche noirs, comme les boutons) qui montent du bas de l'écran
+// en dérivant un peu, apparaissent puis s'effacent. Position, taille, couleur, durée et départ tirés au
+// hasard à chaque chargement (départ négatif : l'animation a déjà commencé, le fond n'est jamais vide).
+const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
+const TEINTES_PIXELS = ["orange", "orange", "orange", "sable", "creme"];
+function pixels_fond(): string {
+  let html = "";
+  for (let i = 0; i < 18; i++) {
+    const taille = hasard(10, 30);
+    html += `<span class="pixel-${TEINTES_PIXELS[hasard(0, TEINTES_PIXELS.length - 1)]}" style="--x: ${hasard(1, 97)}%; ` +
+      `--taille: ${taille}px; --tranche: ${Math.max(3, Math.round(taille / 6))}px; --derive: ${hasard(-60, 60)}px; ` +
+      `--duree: ${hasard(22, 42)}s; --depart: -${hasard(0, 42)}s; --opacite: ${hasard(30, 60) / 100};"></span>`;
+  }
+  return html;
+}
+
 export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur = null, contenu }: Cadre): string {
   const autre = langue === "fr" ? "en" : "fr";
   // Pastille FR / EN : la même page, avec ?lang=... (les autres paramètres sont gardés)
@@ -100,6 +116,8 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   </script>
 </head>
 <body class="d-flex flex-column min-vh-100">
+  <!-- Fond animé, sur toutes les pages : des pixels en 3D qui montent doucement (style.css, .fond-pixels) -->
+  <div class="fond-pixels" aria-hidden="true">${pixels_fond()}</div>
 
   <!-- Lien invisible, visible au clavier (Tab) : accessibilité -->
   <a class="visually-hidden-focusable p-2" href="#contenu">${t("nav.aller_contenu")}</a>

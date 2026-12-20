@@ -101,13 +101,14 @@ export class SalonDO extends DurableObject<Env> {
     const jeton = url.searchParams.get("jeton") ?? "";
     const pseudo = url.searchParams.get("pseudo") ?? "";
     const photo = url.searchParams.get("photo");
+    const badges = (url.searchParams.get("badges") ?? "").split(",").filter(Boolean);
     const langue: Langue = url.searchParams.get("lang") === "en" ? "en" : "fr";
     const [client, serveur] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(serveur);
     serveur.serializeAttachment({ jeton, langue } satisfies Attache);
 
     const etat = this.etat;
-    const resultat = etat ? arriver(etat, jeton, pseudo, Date.now(), photo) : { ok: false as const, erreur: "introuvable" };
+    const resultat = etat ? arriver(etat, jeton, pseudo, Date.now(), photo, badges) : { ok: false as const, erreur: "introuvable" };
     if (!resultat.ok) {
       serveur.serializeAttachment(null);
       serveur.send(JSON.stringify({ type: "erreur", erreur: resultat.erreur }));

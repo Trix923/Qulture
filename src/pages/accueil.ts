@@ -4,19 +4,6 @@ import type { Traduire } from "../i18n";
 import type { Categorie } from "../types";
 import { v } from "./layout";
 
-const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
-
-// Fond animé : de gros "pixels" qui montent doucement et s'effacent (style.css, .pixels-fond).
-// Position, taille, durée et départ tirés au hasard à chaque chargement. Purement décoratif.
-function pixels_fond(): string {
-  let html = "";
-  for (let i = 0; i < 20; i++) {
-    html += `<span style="--x: ${hasard(0, 96)}%; --taille: ${hasard(10, 34)}px; --duree: ${hasard(16, 30)}s; ` +
-      `--depart: -${hasard(0, 30)}s; --opacite: ${hasard(15, 35) / 100};"></span>\n    `;
-  }
-  return html;
-}
-
 // Texte de présentation de chaque catégorie (clés de src/i18n)
 const TEXTES_CATEGORIES: Record<Categorie, string> = {
   film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes",
@@ -46,9 +33,6 @@ const carte_etape = (numero: number, texte: string) => `
 export const page_accueil = (t: Traduire, popularite: Record<string, number> = {}) => `
 <!-- Bandeau principal -->
 <section class="hero hero-accueil py-5">
-  <div class="pixels-fond" aria-hidden="true">
-    ${pixels_fond()}
-  </div>
   <div class="container py-lg-4">
     <div class="row align-items-center g-4 g-lg-5">
 

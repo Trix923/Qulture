@@ -280,32 +280,40 @@ body::before {
   position: relative;       /* le contenu passe devant les pixels */
   z-index: 1;
 }
-.pixels-fond {
-  position: absolute;
+/* Fond animé de toutes les pages : des pixels en 3D (src/pages/layout.ts, pixels_fond). Couche fixe derrière
+   le contenu (devant le halo orange de body::before). Chaque pixel part sous le bas de l'écran et monte
+   jusqu'au-dessus du haut en dérivant de --derive ; il apparaît puis s'efface. Seul "transform" est animé
+   (léger pour le navigateur). Ils restent animés même avec moins d'animations demandées : lents, discrets,
+   ils font partie de l'identité du site. */
+.fond-pixels {
+  position: fixed;
   inset: 0;
+  z-index: -1;
+  overflow: hidden;
   pointer-events: none;
 }
-.pixels-fond span {
+.fond-pixels span {
   position: absolute;
   left: var(--x);
-  bottom: -40px;
+  top: 100%;
   width: var(--taille);
   height: var(--taille);
+  border: 2px solid var(--q-encre);
   border-radius: 3px;
   background-color: var(--q-orange);
+  box-shadow: calc(var(--tranche) / 2) calc(var(--tranche) / 2) 0 0 var(--q-encre), var(--tranche) var(--tranche) 0 0 var(--q-encre);
   opacity: 0;
-  animation: pixel-monte var(--duree) linear var(--depart) infinite;
+  will-change: transform, opacity;
+  animation: pixel-3d-monte var(--duree) linear var(--depart) infinite;
 }
-/* "bottom" en % : le trajet fait toujours la hauteur du bandeau, quelle que soit la taille de l'écran */
-@keyframes pixel-monte {
-  0%   { bottom: -40px; transform: rotate(0deg); opacity: 0; }
-  15%  { opacity: var(--opacite); }
-  75%  { opacity: var(--opacite); }
-  100% { bottom: 100%; transform: rotate(90deg); opacity: 0; }
+.fond-pixels .pixel-sable { background-color: var(--q-sable); }
+.fond-pixels .pixel-creme { background-color: var(--q-creme); }
+@keyframes pixel-3d-monte {
+  0%   { transform: translate3d(0, 20px, 0); opacity: 0; }
+  12%  { opacity: var(--opacite); }
+  80%  { opacity: var(--opacite); }
+  100% { transform: translate3d(var(--derive), calc(-100vh - 80px), 0); opacity: 0; }
 }
-/* Les pixels du fond restent affichés et bougent même si le système demande moins d'animations
-   (Windows : « Effets d'animation » désactivés) : ils sont lents, discrets, et font partie de l'identité
-   de la page d'accueil. */
 
 /* Aperçu de l'image pixelisée */
 .apercu canvas {
@@ -2715,3 +2723,27 @@ html.changement-theme .theme-icones .theme-item {
 /* Zone qui défile : pas de marge en haut, sinon les lignes passent au-dessus de l'en-tête collé */
 .table-responsive.defilement-parties { padding-top: 0 !important; }
 .defilement-parties thead th:first-child { border-top-left-radius: 0; }
+/* Badge d'un joueur dans le salon (Pionnier) : petite pastille orange en 3D, juste après le pseudo */
+.badge-joueur {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-left: -0.15rem;
+  border: 1.5px solid #000;
+  border-radius: 50%;
+  background-color: var(--q-orange);
+  box-shadow: 1px 1px 0 #000, 2px 2px 0 #000;
+}
+.badge-joueur svg {
+  flex: none;
+  width: 0.8rem !important;
+  min-width: 0.8rem;
+  height: 0.8rem;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

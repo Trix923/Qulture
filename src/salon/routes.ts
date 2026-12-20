@@ -14,6 +14,8 @@ import type { Env } from "../env";
 import { lire_image } from "../images";
 import { page_salon, page_salons } from "../pages/salon";
 import { lire_popularite } from "../popularite";
+import { comptes } from "../comptes/session";
+import { pionnier } from "../comptes/logique";
 
 export const routes_salon = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -63,6 +65,9 @@ routes_salon.get("/:code/ws", async (c) => {
   url.searchParams.set("pseudo", joueur.pseudo);
   if (joueur.photo) url.searchParams.set("photo", joueur.photo);
   else url.searchParams.delete("photo");
+  // Badges du joueur (affichés à côté de son pseudo dans le salon) : Pionnier pour les comptes de la bêta
+  const cree = await comptes(c.env).inscription(joueur.id).catch(() => null);
+  url.searchParams.set("badges", cree !== null && pionnier(cree) ? "pionnier" : "");
   const reponse = await salon(c, code).fetch(new Request(url.toString(), c.req.raw));
   // Réponse recopiée : celle du Durable Object ne peut pas être modifiée (en-têtes de sécurité ajoutés ensuite)
   return new Response(null, { status: reponse.status, webSocket: reponse.webSocket, headers: reponse.headers });

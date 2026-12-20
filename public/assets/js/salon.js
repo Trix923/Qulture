@@ -180,6 +180,16 @@
         nom.className = "joueur-pseudo";
         nom.textContent = j.pseudo;
         li.appendChild(nom);
+        // Badges du compte (Pionnier...) : une petite pastille orange avec un drapeau, le nom au survol
+        (j.badges || []).forEach(function (b) {
+            const badge = document.createElement("span");
+            badge.className = "badge-joueur badge-" + b;
+            badge.title = T("badge." + b);
+            badge.setAttribute("aria-label", T("badge." + b));
+            badge.setAttribute("role", "img");
+            badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13M3.6 2.2h8.6l-2 3 2 3H3.6"/></svg>';
+            li.appendChild(badge);
+        });
         const etiquettes = [];
         // (pas d'étiquette « hôte » ni « toi » : ta ligne est déjà surlignée)
         if (!j.connecte) etiquettes.push(T("salon.deconnecte"));
