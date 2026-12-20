@@ -41,6 +41,7 @@ export class ComptesDO extends DurableObject<Env> {
   }
   changer_email(compte: number, mdp: string, email: string) { return this.c.changer_email(compte, mdp, email); }
   inscription(compte: number) { return this.c.inscription(compte); }
+  etat_pseudo(pseudo: string, sauf: number | null) { return this.c.etat_pseudo(pseudo, sauf); }
   bienvenue_a_envoyer(compte: number) { return this.c.bienvenue_a_envoyer(compte); }
   demander_reinitialisation(email: string) { return this.c.demander_reinitialisation(email); }
   lien_valable(jeton: string) { return this.c.lien_valable(jeton); }

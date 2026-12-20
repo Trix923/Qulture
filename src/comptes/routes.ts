@@ -83,6 +83,14 @@ routes_comptes.post("/connexion", async (c) => {
   return afficher(c, null, "titre.connexion", (t) => page_connexion(t, { erreur: r.erreur, email, retour, fournisseurs: fournisseurs_actifs(c.env) }));
 });
 
+// Pseudo disponible ? (pendant la saisie, assets/js/pseudo.js). Au plus 60 vérifications par minute et par appareil.
+routes_comptes.get("/pseudo-libre", async (c) => {
+  const ip = await empreinte(c.req.header("CF-Connecting-IP") ?? "local");
+  if (!(await comptes(c.env).limiter("pseudo-libre:" + ip, 60, 60_000))) return c.json({ etat: "inconnu" }, 429);
+  const etat = await comptes(c.env).etat_pseudo(texte(c.req.query("p")).slice(0, 60), c.get("joueur")?.id ?? null);
+  return c.json({ etat }, 200, { "Cache-Control": "no-store" });
+});
+
 // ---------- Mot de passe oublié (lien par e-mail, envoyé par Brevo) ----------
 
 routes_comptes.get("/mdp-oublie", (c) => afficher(c, null, "titre.mdp_oublie", (t) => page_mdp_oublie(t, {
@@ -135,7 +143,7 @@ routes_comptes.get("/inscription", (c) => {
   if (c.get("joueur")) return c.redirect(retour_sur(c.req.query("retour")));
   return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
     erreur: null, email: "", pseudo: "", retour: retour_sur(c.req.query("retour")), fournisseurs: fournisseurs_actifs(c.env),
-  }));
+  }), ["pseudo.js"]);
 });
 
 routes_comptes.post("/inscription", async (c) => {
@@ -149,7 +157,7 @@ routes_comptes.post("/inscription", async (c) => {
   c.status(400);
   return afficher(c, null, "titre.inscription", (t) => page_inscription(t, {
     erreur: r.erreur, email, pseudo, retour, fournisseurs: fournisseurs_actifs(c.env),
-  }));
+  }), ["pseudo.js"]);
 });
 
 routes_comptes.post("/deconnexion", async (c) => {
@@ -216,7 +224,7 @@ routes_comptes.get("/inscription/pseudo", async (c) => {
   const attente = await lire_signe<Attente>(c, "inscription");
   if (!attente) return c.redirect("/connexion");
   const propose = attente.nom.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, 20);
-  return afficher(c, null, "titre.inscription", (t) => page_choix_pseudo(t, { erreur: null, pseudo: propose, fournisseur: attente.f }));
+  return afficher(c, null, "titre.inscription", (t) => page_choix_pseudo(t, { erreur: null, pseudo: propose, fournisseur: attente.f }), ["pseudo.js"]);
 });
 
 routes_comptes.post("/inscription/pseudo", async (c) => {
@@ -239,7 +247,7 @@ routes_comptes.post("/inscription/pseudo", async (c) => {
   const existant = r.erreur === "deja_inscrit" ? await stub.par_identite(attente.f, attente.sujet) : null;
   if (existant) return connecte(c, existant, attente.retour);
   c.status(400);
-  return afficher(c, null, "titre.inscription", (t) => page_choix_pseudo(t, { erreur: r.erreur, pseudo, fournisseur: attente.f }));
+  return afficher(c, null, "titre.inscription", (t) => page_choix_pseudo(t, { erreur: r.erreur, pseudo, fournisseur: attente.f }), ["pseudo.js"]);
 });
 
 // ---------- Mon compte ----------
@@ -254,7 +262,7 @@ routes_comptes.get("/compte", async (c) => {
     photo: infos.photo, photos_services: infos.photos_services,
     disponibles: [...new Set([...fournisseurs_actifs(c.env), ...infos.fournisseurs])],
     message: ok && /^[a-z_]+$/.test(ok) ? ok : null, erreur: erreur && /^[a-z_]+$/.test(erreur) ? erreur : null,
-  }), ["photo.js"]);
+  }), ["photo.js", "pseudo.js"]);
 });
 
 routes_comptes.post("/compte/pseudo", async (c) => {

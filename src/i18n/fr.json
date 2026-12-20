@@ -438,5 +438,7 @@
   "js.jeu.presque": "Presque ! Vérifie l'orthographe",
   "js.jeu.preciser": "C'est bien ça, mais précise un peu",
   "jeu.suggestions": "Suggestions de titres",
-  "salon.emojis": "Émojis"
+  "salon.emojis": "Émojis",
+  "compte.pseudo_libre": "Pseudo disponible",
+  "compte.pseudo_invalide_court": "Pseudo non valide (3 à 20 caractères : lettres, chiffres, espaces, - _ .)"
 }

@@ -3101,3 +3101,10 @@ html.changement-theme .theme-icones .theme-item {
 .palette-emojis .emoji:focus-visible { background-color: var(--q-orange); transform: scale(1.15); }
 /* Message fait seulement d'émojis : en grand */
 .chat-texte.chat-emojis { font-size: 1.8rem; line-height: 1.2; }
+/* Pseudo disponible / déjà pris (pendant la saisie) */
+.etat-pseudo { font-weight: 700; min-height: 0; }
+.etat-pseudo:empty { display: none; }
+.etat-pseudo.libre { color: #1f8a4c; }
+.etat-pseudo.pris, .etat-pseudo.invalide { color: #c62828; }
+[data-bs-theme=dark] .etat-pseudo.libre { color: #6fdc9b; }
+[data-bs-theme=dark] .etat-pseudo.pris, [data-bs-theme=dark] .etat-pseudo.invalide { color: #ff8a80; }

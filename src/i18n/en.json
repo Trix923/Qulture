@@ -438,5 +438,7 @@
   "js.jeu.presque": "Almost! Check the spelling",
   "js.jeu.preciser": "That's it, but be a bit more precise",
   "jeu.suggestions": "Title suggestions",
-  "salon.emojis": "Emojis"
+  "salon.emojis": "Emojis",
+  "compte.pseudo_libre": "Username available",
+  "compte.pseudo_invalide_court": "Invalid username (3 to 20 characters: letters, numbers, spaces, - _ .)"
 }

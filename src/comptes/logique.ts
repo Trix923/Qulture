@@ -200,6 +200,12 @@ export class Comptes {
     return !ligne || ligne.id === sauf;
   }
 
+  // Pseudo disponible ? (vérification pendant la saisie) ; sauf : le compte connecté (son propre pseudo est libre)
+  etat_pseudo(brut: string, sauf: number | null = null): "libre" | "pris" | "invalide" {
+    const r = this.verifier_pseudo(brut, sauf);
+    return r.ok ? "libre" : r.erreur === "pseudo_pris" ? "pris" : "invalide";
+  }
+
   private verifier_pseudo(brut: string, sauf: number | null = null): Resultat<{ pseudo: string }> {
     const pseudo = nettoyer_pseudo(brut);
     if (!pseudo_valide(pseudo)) return { ok: false, erreur: "pseudo_invalide" };

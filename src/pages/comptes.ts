@@ -26,6 +26,8 @@ const champ_pseudo = (t: Traduire, valeur = "", etiquette_cachee = false) => `
           <label class="form-label fw-bold${etiquette_cachee ? " visually-hidden" : ""}" for="pseudo">${t("compte.pseudo")}</label>
           <input type="text" class="form-control form-control-lg" id="pseudo" name="pseudo" value="${esc(valeur)}"
                  minlength="${PSEUDO_MIN}" maxlength="${PSEUDO_MAX}" autocomplete="nickname" required>
+          <p class="etat-pseudo small mb-1" aria-live="polite" data-libre="${esc(t("compte.pseudo_libre"))}"
+             data-pris="${esc(t("compte.erreur.pseudo_pris"))}" data-invalide="${esc(t("compte.pseudo_invalide_court"))}"></p>
           <p class="form-text mb-3">${t("compte.pseudo_aide", { min: PSEUDO_MIN, max: PSEUDO_MAX })}</p>`;
 
 // Boutons "Continuer avec Google / Discord / Twitch" (seulement les services configurés)
