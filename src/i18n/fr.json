@@ -437,5 +437,6 @@
   "compte.erreur.email_indisponible": "L'envoi d'e-mails n'est pas encore disponible. Si tu as lié Google, Discord ou Twitch, connecte-toi avec.",
   "js.jeu.presque": "Presque ! Vérifie l'orthographe",
   "js.jeu.preciser": "C'est bien ça, mais précise un peu",
-  "jeu.suggestions": "Suggestions de titres"
+  "jeu.suggestions": "Suggestions de titres",
+  "salon.emojis": "Émojis"
 }

@@ -46,6 +46,9 @@ export function page_salons(t: Traduire, erreur: string | null): string {
 `;
 }
 
+// Émojis proposés dans la discussion
+const EMOJIS = ["😂", "🤣", "😅", "😮", "😱", "🤔", "😎", "🥲", "😭", "😡", "🔥", "👏", "👍", "👎", "💀", "🎉", "🤯", "🙏", "❤️", "🫡", "🧠", "🍿", "🎮", "⚽"];
+
 // Le salon : tous les écrans sont dans la page, salon.js montre celui qui correspond à l'état reçu
 // Question de la manche : "Quel est ce pays ?" pour les drapeaux... ("Quel est le nom de cette œuvre ?" sinon)
 const question = (t: Traduire, c: string) => {
@@ -220,6 +223,12 @@ ${champs_reglages(t, popularite)}
         <ol class="list-unstyled chat-messages mb-0" id="chat-messages" aria-labelledby="titre-chat" aria-live="polite"></ol>
         <p class="chat-vide small text-body-secondary mb-0" id="chat-vide">${t("salon.chat_vide")}</p>
         <form class="input-group chat-form" id="form-chat" autocomplete="off">
+          <!-- Émojis : un bouton ouvre une petite palette ; un clic ajoute l'émoji dans le message -->
+          <div class="dropup">
+            <button class="btn btn-contour bouton-emojis" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                    aria-expanded="false" aria-label="${t("salon.emojis")}" title="${t("salon.emojis")}">😀</button>
+            <div class="dropdown-menu palette-emojis" role="group" aria-label="${t("salon.emojis")}">${EMOJIS.map((e) => `<button type="button" class="emoji" data-emoji="${e}">${e}</button>`).join("")}</div>
+          </div>
           <input type="text" class="form-control" id="champ-chat" maxlength="${LONGUEUR_MESSAGE}" enterkeyhint="send"
             placeholder="${t("salon.chat_ecrire")}" aria-label="${t("salon.chat_ecrire")}">
           <button class="btn btn-primary" type="submit">${t("salon.chat_envoyer")}</button>

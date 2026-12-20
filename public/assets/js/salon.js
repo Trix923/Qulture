@@ -336,6 +336,8 @@
             const contenu = document.createElement("span");
             contenu.className = "chat-texte";
             contenu.textContent = m.texte;   // texte brut : jamais interprété comme du HTML
+            // Message fait seulement d'émojis (3 au plus) : affiché en grand
+            if (/^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\s*){1,3}$/u.test(m.texte.trim())) contenu.classList.add("chat-emojis");
             corps.append(auteur, contenu);
             li.appendChild(corps);
             // Plusieurs messages de suite du même joueur : photo et pseudo une seule fois
@@ -350,6 +352,20 @@
         $("chat-vide").classList.add("d-none");
         if (en_bas || de_moi) liste_chat.scrollTop = liste_chat.scrollHeight;
     }
+
+    // Émojis : ajoutés dans le message, là où est le curseur (la palette reste ouverte pour en mettre plusieurs)
+    racine.querySelectorAll(".palette-emojis .emoji").forEach(function (b) {
+        b.addEventListener("click", function () {
+            const champ = $("champ-chat");
+            const debut = champ.selectionStart ?? champ.value.length, fin = champ.selectionEnd ?? champ.value.length;
+            const texte = champ.value.slice(0, debut) + b.dataset.emoji + champ.value.slice(fin);
+            if (texte.length > champ.maxLength) return;
+            champ.value = texte;
+            const pos = debut + b.dataset.emoji.length;
+            champ.focus({ preventScroll: true });
+            champ.setSelectionRange(pos, pos);
+        });
+    });
 
     $("form-chat").addEventListener("submit", function (e) {
         e.preventDefault();

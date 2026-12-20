@@ -437,5 +437,6 @@
   "compte.erreur.email_indisponible": "Sending emails isn't available yet. If you linked Google, Discord or Twitch, log in with it.",
   "js.jeu.presque": "Almost! Check the spelling",
   "js.jeu.preciser": "That's it, but be a bit more precise",
-  "jeu.suggestions": "Title suggestions"
+  "jeu.suggestions": "Title suggestions",
+  "salon.emojis": "Emojis"
 }
