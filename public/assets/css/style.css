@@ -3292,3 +3292,5 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   background-color: #d63a2f;
   border: 2px solid var(--q-encre);
 }
+/* Liste vide (pas encore d'amis) : rien du tout, pas un cadre vide */
+.liste-amis:empty { display: none; }
