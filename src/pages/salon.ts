@@ -241,7 +241,7 @@ ${reglages.plus}
           <div class="d-grid gap-2 mt-3">
             <button type="button" class="btn btn-primary btn-lg d-none" id="bouton-rejouer">${t("salon.rejouer")}</button>
             <button type="button" class="btn btn-contour d-none" id="bouton-reglages">${t("salon.modifier")}</button>
-            <p class="text-center text-body-secondary d-none" id="attente-hote-fin">${t("salon.attente_hote")}</p>
+            <p class="text-center text-body-secondary d-none" id="attente-hote-fin"></p>
             <button type="button" class="btn btn-danger bouton-quitter" data-bs-toggle="modal" data-bs-target="#modale-quitter">${t("salon.quitter")}</button>
           </div>
           <div class="place-chat" data-ecran="ecran-fin"></div>

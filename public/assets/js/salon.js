@@ -1061,9 +1061,9 @@
         const hote = suis_hote();
         $("bouton-rejouer").classList.toggle("d-none", !hote);
         $("bouton-reglages").classList.toggle("d-none", !hote);
-        $("attente-hote-fin").classList.toggle("d-none", hote);
+        // Sous le classement final : seulement le compte à rebours de la prochaine partie d'un salon public
+        $("attente-hote-fin").classList.toggle("d-none", !etat.publique);
         if (etat.publique) maj_textes_public();
-        else texte($("attente-hote-fin"), T("salon.attente_hote"));
 
         const titre_oeuvres = TITRES_OEUVRES[new URLSearchParams(etat.filtres).get("type")];
         if (titre_oeuvres) texte($("titre-oeuvres"), titre_oeuvres);
