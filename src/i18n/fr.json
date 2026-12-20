@@ -434,5 +434,8 @@
   "compte.nouveau_mdp_titre": "Nouveau mot de passe",
   "compte.ok.mdp_reinitialise": "Nouveau mot de passe enregistré : tu es connecté. Tes autres appareils ont été déconnectés.",
   "compte.erreur.lien_invalide": "Ce lien n'est plus valable (il a déjà servi, ou il a plus d'une heure). Demandes-en un nouveau.",
-  "compte.erreur.email_indisponible": "L'envoi d'e-mails n'est pas encore disponible. Si tu as lié Google, Discord ou Twitch, connecte-toi avec."
+  "compte.erreur.email_indisponible": "L'envoi d'e-mails n'est pas encore disponible. Si tu as lié Google, Discord ou Twitch, connecte-toi avec.",
+  "js.jeu.presque": "Presque ! Vérifie l'orthographe",
+  "js.jeu.preciser": "C'est bien ça, mais précise un peu",
+  "jeu.suggestions": "Suggestions de titres"
 }

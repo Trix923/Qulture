@@ -4,7 +4,7 @@
 //                  assets/js/salon.js à partir des messages du serveur (WebSocket, voir src/salon/objet.ts).
 import type { Traduire } from "../i18n";
 import { LONGUEUR_MESSAGE, MAX_JOUEURS } from "../salon/regles";
-import { CATEGORIES_PRESENTES } from "../donnees";
+import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import { esc } from "./layout";
 import { champs_reglages } from "./reglages";
 
@@ -56,7 +56,7 @@ const question = (t: Traduire, c: string) => {
 export function page_salon(t: Traduire, code: string, popularite: Record<string, number> = {}): string {
   return `
 <section class="hero py-3 py-md-4">
-  <div class="container salon" id="salon" data-code="${esc(code)}"
+  <div class="container salon" id="salon" data-code="${esc(code)}" data-version="${esc(INDEX.version)}"
        data-categories="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, t("type." + c)]))))}"
        data-questions="${esc(JSON.stringify(Object.fromEntries(CATEGORIES_PRESENTES.map((c) => [c, question(t, c)]))))}">
 
@@ -150,11 +150,18 @@ ${champs_reglages(t, popularite)}
           </div>
           <p id="annonce" class="visually-hidden" aria-live="assertive"></p>
           <form id="form-reponse" class="d-flex gap-2">
-            <input type="text" id="input-reponse" class="form-control form-control-lg" placeholder="${t("jeu.placeholder")}"
-                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
-                   aria-label="${t("jeu.ta_reponse")}" disabled>
+            <!-- Champ de réponse, avec des suggestions de titres pendant la saisie (assets/js/salon.js) -->
+            <div class="champ-reponse flex-grow-1">
+              <input type="text" id="input-reponse" class="form-control form-control-lg" placeholder="${t("jeu.placeholder")}"
+                     autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
+                     aria-label="${t("jeu.ta_reponse")}" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                     aria-controls="suggestions-reponse" disabled>
+              <ul class="suggestions-reponse d-none" id="suggestions-reponse" role="listbox" aria-label="${t("jeu.suggestions")}"></ul>
+            </div>
             <button type="submit" class="btn btn-primary btn-lg" data-son="aucun" disabled>${t("jeu.valider")}</button>
           </form>
+          <!-- Réponse refusée mais proche : "Presque !" / "Précise..." (quelques secondes, sans perdre de vie) -->
+          <p class="indice-reponse" id="indice-reponse" role="status" aria-live="polite"></p>
           <!-- Fin de manche : la réponse, remplie par salon.js -->
           <div id="fin-manche" class="d-none">
             <div class="card fiche-oeuvre mb-3">

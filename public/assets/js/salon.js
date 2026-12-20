@@ -520,6 +520,7 @@
 
     function ouvrir_saisie(ouverte) {
         saisie_ouverte = ouverte;
+        if (!ouverte && typeof fermer_suggestions === "function") fermer_suggestions();
         input.disabled = !ouverte;
         form.querySelector("button").disabled = !ouverte;
         // Le curseur va dans le champ de réponse, sauf si le joueur est en train d'écrire ailleurs
@@ -627,6 +628,7 @@
         input.value = "";
         chrono.maj(0);
         canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        charger_titres(new URLSearchParams(etat.filtres).get("type"));
         $("compte-rebours").classList.remove("d-none");
         texte($("chiffre-rebours"), "");
         dernier_bip = null;
@@ -710,9 +712,123 @@
         musique(autres ? "attente" : false);
     }
 
+    // ---------- Suggestions de titres pendant la saisie ----------
+    // Les titres de la catégorie (assets/titres/<catégorie>.json, du plus populaire au moins populaire) sont
+    // chargés une fois. Dès 2 lettres, les 6 premiers titres dont un mot (ou un autre nom) commence par ce qui
+    // est tapé s'affichent sous le champ. Flèches haut / bas pour choisir, Entrée ou clic pour envoyer.
+    const liste_suggestions = $("suggestions-reponse");
+    const VERSION_DONNEES = racine.dataset.version || "";
+    const titres_par_categorie = {};
+    let titres = null;           // [{ titre, cherche: ["texte nettoyé", ...], alt: ["autre nom", ...] }]
+    let choix_suggestion = -1;
+    const nettoyer = function (s) {
+        return " " + s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ")
+            .replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    };
+    function charger_titres(categorie) {
+        titres = titres_par_categorie[categorie] || null;
+        if (titres || !categorie || !window.fetch) return;
+        fetch("/assets/titres/" + encodeURIComponent(categorie) + ".json?v=" + VERSION_DONNEES)
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (liste) {
+                titres_par_categorie[categorie] = liste.map(function (l) {
+                    const alt = l[1] ? l[1].split("|") : [];
+                    return { titre: l[0], alt: alt, cherche: [l[0]].concat(alt).map(nettoyer) };
+                });
+                if (new URLSearchParams(etat.filtres).get("type") === categorie) titres = titres_par_categorie[categorie];
+            })
+            .catch(function () {});
+    }
+    function fermer_suggestions() {
+        liste_suggestions.classList.add("d-none");
+        liste_suggestions.replaceChildren();
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        choix_suggestion = -1;
+    }
+    function maj_suggestions() {
+        const q = nettoyer(input.value).trim();
+        if (!titres || !saisie_ouverte || q.length < 2) { fermer_suggestions(); return; }
+        const cle = " " + q;
+        const trouves = [];
+        for (let i = 0; i < titres.length && trouves.length < 6; i++) {
+            const t = titres[i];
+            const n = t.cherche.findIndex(function (c) { return c.indexOf(cle) !== -1; });
+            if (n !== -1) trouves.push({ titre: t.titre, via: n > 0 ? t.alt[n - 1] : null });
+        }
+        if (!trouves.length) { fermer_suggestions(); return; }
+        choix_suggestion = -1;
+        liste_suggestions.replaceChildren.apply(liste_suggestions, trouves.map(function (s, i) {
+            const li = document.createElement("li");
+            li.id = "suggestion-" + i;
+            li.setAttribute("role", "option");
+            li.className = "suggestion";
+            const titre = document.createElement("span");
+            titre.textContent = s.titre;    // texte brut
+            li.appendChild(titre);
+            if (s.via) {
+                const via = document.createElement("small");
+                via.textContent = s.via;
+                li.appendChild(via);
+            }
+            li.dataset.titre = s.titre;
+            // mousedown (avant que le champ perde le focus) : le titre est choisi et envoyé
+            li.addEventListener("mousedown", function (e) { e.preventDefault(); choisir_suggestion(s.titre); });
+            return li;
+        }));
+        liste_suggestions.classList.remove("d-none");
+        input.setAttribute("aria-expanded", "true");
+    }
+    function surligner(i) {
+        const items = liste_suggestions.children;
+        if (!items.length) return;
+        choix_suggestion = (i + items.length) % items.length;
+        Array.prototype.forEach.call(items, function (li, k) {
+            li.classList.toggle("active", k === choix_suggestion);
+            li.setAttribute("aria-selected", k === choix_suggestion ? "true" : "false");
+        });
+        input.setAttribute("aria-activedescendant", "suggestion-" + choix_suggestion);
+    }
+    function choisir_suggestion(titre) {
+        input.value = titre;
+        fermer_suggestions();
+        if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+    input.addEventListener("input", maj_suggestions);
+    input.addEventListener("keydown", function (e) {
+        if (liste_suggestions.classList.contains("d-none")) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); surligner(choix_suggestion + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); surligner(choix_suggestion - 1); }
+        else if (e.key === "Escape") { fermer_suggestions(); }
+        else if (e.key === "Enter" && choix_suggestion >= 0) {
+            e.preventDefault();
+            choisir_suggestion(liste_suggestions.children[choix_suggestion].dataset.titre);
+        }
+    });
+    input.addEventListener("blur", function () { setTimeout(fermer_suggestions, 120); });
+
     // ---------- Réponses ----------
     // On peut enchaîner les réponses : seulement 0,1 s au moins entre deux envois (le serveur fait pareil)
     const INTERVALLE_REPONSES = 100;
+    let derniere_proposition = "";
+    let minuteur_indice = null;
+    // Réponse refusée mais proche : un petit message sous le champ, et le texte revient dans le champ pour
+    // être corrigé (pas de vie perdue)
+    function montrer_indice(indice) {
+        const zone = $("indice-reponse");
+        zone.textContent = T(indice === "presque" ? "jeu.presque" : "jeu.preciser");
+        zone.classList.remove("visible");
+        void zone.offsetWidth;   // relance l'animation
+        zone.classList.add("visible");
+        clearTimeout(minuteur_indice);
+        minuteur_indice = setTimeout(function () { zone.classList.remove("visible"); }, 3000);
+        if (input.value === "" && derniere_proposition) {
+            input.value = derniere_proposition;
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
+        jouer_son("bip");
+        annoncer(zone.textContent);
+    }
     let dernier_envoi = 0;
     form.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -720,12 +836,15 @@
         const maintenant = performance.now();
         if (!saisie_ouverte || mon_tour_fini || proposition === "" || maintenant - dernier_envoi < INTERVALLE_REPONSES) return;
         dernier_envoi = maintenant;
+        derniere_proposition = proposition;
         input.value = "";
+        fermer_suggestions();
         envoyer({ type: "reponse", texte: proposition, temps: Math.round((heure_serveur() - etat.debut) / 10) / 100 });
     });
 
     function recevoir_verdict(v) {
         if (etat.phase !== "manche" || mon_tour_fini) return;
+        if (v.indice) { montrer_indice(v.indice); return; }
         if (v.bonne) {
             mon_tour_fini = true;
             ouvrir_saisie(false);

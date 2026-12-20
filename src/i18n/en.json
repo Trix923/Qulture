@@ -434,5 +434,8 @@
   "compte.nouveau_mdp_titre": "New password",
   "compte.ok.mdp_reinitialise": "New password saved: you're logged in. Your other devices have been logged out.",
   "compte.erreur.lien_invalide": "This link is no longer valid (already used, or older than one hour). Ask for a new one.",
-  "compte.erreur.email_indisponible": "Sending emails isn't available yet. If you linked Google, Discord or Twitch, log in with it."
+  "compte.erreur.email_indisponible": "Sending emails isn't available yet. If you linked Google, Discord or Twitch, log in with it.",
+  "js.jeu.presque": "Almost! Check the spelling",
+  "js.jeu.preciser": "That's it, but be a bit more precise",
+  "jeu.suggestions": "Title suggestions"
 }

@@ -3022,3 +3022,52 @@ html.changement-theme .theme-icones .theme-item {
   padding-left: clamp(1rem, 3vw, 2.25rem);
   padding-right: clamp(1rem, 3vw, 2.25rem);
 }
+/* Réponse refusée mais proche : une étiquette orange en 3D sous le champ, qui apparaît puis s'efface */
+.indice-reponse {
+  display: table;
+  margin: 0.6rem auto 0;
+  padding: 0.2rem 0.85rem;
+  border: 2px solid var(--q-encre);
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  box-shadow: 1.5px 1.5px 0 var(--q-encre), 3px 3px 0 var(--q-encre);
+  text-align: center;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.indice-reponse:empty { display: none; }
+.indice-reponse.visible { opacity: 1; transform: none; }
+.indice-reponse::before { content: "💡 "; }
+
+/* Suggestions de titres sous le champ de réponse : une vignette crème en 3D, la ligne choisie en orange */
+.champ-reponse { position: relative; min-width: 0; }
+.suggestions-reponse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 2px solid var(--q-encre);
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--q-creme);
+  color: var(--q-texte);
+  box-shadow: 2px 2px 0 var(--q-encre), 4px 4px 0 var(--q-encre);
+}
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.suggestion small { font-weight: 500; opacity: 0.7; font-size: 0.8rem; }
+.suggestion.active,
+.suggestion:hover { background-color: var(--q-orange); color: #000; }

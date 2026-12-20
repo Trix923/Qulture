@@ -225,6 +225,20 @@ for (const chemin of fichiers_assets) {
   // Chemin avec des "/" quel que soit le système : la version est la même sous Windows et Linux
   empreinte_assets.update(relative(racine, chemin).split(sep).join("/")).update(readFileSync(chemin));
 }
+// Titres de chaque catégorie, du plus populaire au moins populaire, pour les suggestions pendant la saisie
+// d'une réponse (public/assets/titres/<catégorie>.json : [titre, "autre nom|autre nom"]). Ce ne sont que des
+// noms : rien n'indique quelle œuvre est à deviner.
+mkdirSync(racine + "public/assets/titres", { recursive: true });
+for (const c of CATEGORIES) {
+  const liste = oeuvres.filter((o) => o.categorie === c).sort((a, b) => b.popularite - a.popularite)
+    .map((o) => {
+      // 3 autres noms au plus (les animés en ont parfois des dizaines) : assez pour les suggestions
+      const alts = [...new Set((o.titre_alt ?? "").split("|").map((a) => a.trim()).filter((a) => a && a !== o.titre))].slice(0, 3);
+      return alts.length ? [o.titre, alts.join("|")] : [o.titre];
+    });
+  writeFileSync(`${racine}public/assets/titres/${c}.json`, JSON.stringify(liste));
+}
+
 writeFileSync(racine + "src/generated/assets.json", JSON.stringify({ version: empreinte_assets.digest("hex").slice(0, 10) }));
 
 const sortes_presentes = [...new Set(oeuvres.map((o) => o.sorte))];

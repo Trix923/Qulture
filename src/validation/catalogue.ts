@@ -3,7 +3,7 @@
 // réutilisés pour chaque réponse.
 
 import { CATEGORIES, INDEX } from "../donnees";
-import { type AutreOeuvre, type NomPrepare, est_bonne_reponse, preparer_mots } from "./validation";
+import { type AutreOeuvre, type Indice, type NomPrepare, est_bonne_reponse, indice_reponse, preparer_mots } from "./validation";
 
 interface OeuvrePreparee extends AutreOeuvre {
   id: number;
@@ -33,6 +33,13 @@ export function verifier_reponse(id: number, reponse: string): boolean {
     for (const o of tous) if (o.id !== id) yield o;
   }
   return est_bonne_reponse(reponse, cible.noms, cible.numero, autres());
+}
+
+// Réponse refusée pour l'œuvre id : proche ("presque"), ambiguë ("preciser"), ou fausse
+export function indice_pour(id: number, reponse: string): Indice {
+  groupes ??= preparer_groupes();
+  const cible = groupes[INDEX.categorie[id - 1]].find((o) => o.id === id);
+  return cible ? indice_reponse(reponse, cible.noms) : "fausse";
 }
 
 // Prépare les noms tout de suite (appelé au démarrage, hors de la limite de temps d'une requête)

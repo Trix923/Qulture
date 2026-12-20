@@ -3,7 +3,7 @@
 // src/validation/validation.ts : titres numérotés, acronymes, fautes de frappe, noms d'autres œuvres...
 // La validation a été vérifiée identique à celle de la première version du site (PHP) sur 4 200 réponses.
 import { describe, expect, it } from "vitest";
-import { est_bonne_reponse, mots_de, preparer_mots } from "../src/validation/validation";
+import { est_bonne_reponse, indice_reponse, mots_de, preparer_mots } from "../src/validation/validation";
 
 // Œuvres de chaque catégorie ; "|" sépare les titres alternatifs
 const CATALOGUE: Record<string, string[]> = {
@@ -89,4 +89,24 @@ describe("validation des réponses", () => {
       expect(verdict(categorie, titre, reponse)).toBe(attendu);
     });
   }
+});
+
+describe("réponse refusée mais proche (indice)", () => {
+  const nom = (t: string) => preparer_mots(mots_de(t, true));
+  it("presque : un peu trop de fautes sur le nom complet", () => {
+    const cible = [nom("Interstellar")];
+    expect(est_bonne_reponse("inntersttellarr", cible, "", [])).toBe(false);
+    expect(indice_reponse("inntersttellarr", cible)).toBe("presque");
+    expect(indice_reponse("inception", cible)).toBe("fausse");
+  });
+  it("preciser : un morceau du nom, mais ambigu", () => {
+    const cible = [nom("Avatar The Way of Water")];
+    const autre = { noms: [nom("Avatar")], numero: "" };
+    expect(est_bonne_reponse("avatar", cible, "", [autre])).toBe(false);
+    expect(indice_reponse("avatar", cible)).toBe("preciser");
+  });
+  it("rien pour une réponse trop courte ou vide", () => {
+    expect(indice_reponse("ab", [nom("Abba")])).toBe("fausse");
+    expect(indice_reponse("", [nom("Abba")])).toBe("fausse");
+  });
 });

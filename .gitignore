@@ -4,6 +4,7 @@ node_modules/
 # Générés par npm run build:data (reconstruits à partir de data/*.csv.gz)
 src/generated/
 public/_d/
+public/assets/titres/
 
 # Secrets locaux et état local de Cloudflare
 .dev.vars

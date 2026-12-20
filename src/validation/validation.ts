@@ -488,3 +488,27 @@ export function est_bonne_reponse(texte: string, cible: NomPrepare[], numero_cib
   }
   return true;
 }
+
+// ---------- Réponse refusée : était-elle proche ? ----------
+// Pour aider le joueur (sans lui coûter de vie, voir salon/regles.ts) :
+//   "preciser" : la réponse correspond bien à un morceau d'un nom de l'œuvre, mais elle est ambiguë (d'autres
+//                œuvres correspondent aussi, ou mieux) : il faut être plus précis ("avatar" pour Avatar 2) ;
+//   "presque"  : la réponse ressemble à un nom complet de l'œuvre, avec un peu trop de fautes ;
+//   "fausse"   : rien de tout ça.
+export type Indice = "preciser" | "presque" | "fausse";
+export function indice_reponse(texte: string, cible: NomPrepare[]): Indice {
+  memo_mots = new Map();
+  const reponse = preparer_reponse(texte);
+  if (reponse.morceaux.length === 0 || reponse.complet.length < 3) return "fausse";
+  if (ecart_oeuvre(reponse, cible) < PAS_DE_CORRESPONDANCE) return "preciser";
+  const a = reponse.complet;
+  for (const nom of cible) {
+    const b = nom.complet;
+    if (b.length < 5 || reponse.nombres_sans_article !== nom.nombres) continue;
+    // Jusqu'à 2 fautes de plus que ce qui est accepté (et pas plus d'un tiers du nom)
+    const max = Math.min(fautes_nom_complet(b.length) + 2, Math.floor(b.length / 3));
+    if (Math.abs(a.length - b.length) > max) continue;
+    if (distance(a, b, max) <= max) return "presque";
+  }
+  return "fausse";
+}

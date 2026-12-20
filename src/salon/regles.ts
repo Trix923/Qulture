@@ -12,7 +12,7 @@
 
 import { CATEGORIES_PRESENTES, INDEX } from "../donnees";
 import { lire_reglages, texte_filtres, tirer_oeuvre } from "../tirage";
-import { verifier_reponse } from "../validation/catalogue";
+import { indice_pour, verifier_reponse } from "../validation/catalogue";
 
 // ---------- Règles d'une manche ----------
 // Réglages de la partie, choisis par l'hôte (valeurs par défaut : 10 manches de 30 s, 3 vies)
@@ -53,6 +53,7 @@ export const DELAI_DEPART = 3_000;           // compte à rebours avant chaque m
 export const PAUSE_RESULTAT = 5_000;         // affichage de la réponse avant la manche suivante (5 s)
 // Fin automatique d'une manche : une seconde de plus pour les réponses en route
 const fin_manche = (duree: number) => DELAI_DEPART + duree * 1000 + 1_000;
+export const INDICES_GRATUITS = 3;            // réponses "presque" / "à préciser" qui ne coûtent pas de vie, par manche
 const MARGE_RESEAU = 1;                      // écart toléré (s) entre le temps du navigateur et celui du serveur
 const ABANDON = 60 * 60_000;                 // salon vide depuis une heure : effacé
 export const RETOUR = 10_000;                // un joueur déconnecté en pleine manche (page rechargée, réseau)
@@ -85,6 +86,7 @@ export interface Essai {
   points: number;
   erreurs: number;
   ratees?: string[];      // ses mauvaises réponses (montrées aux autres joueurs)
+  indices?: number;       // réponses "presque" / "à préciser" déjà accordées sans perdre de vie
 }
 
 export interface MancheSalon {
@@ -335,6 +337,9 @@ export interface Verdict {
   points: number;
   temps: number | null;
   vies: number | null;    // vies restantes (null : illimitées)
+  // Réponse refusée mais proche : "presque" (un peu trop de fautes) ou "preciser" (ambiguë). Elle ne coûte
+  // pas de vie (au plus INDICES_GRATUITS fois par manche) et n'est pas montrée aux autres.
+  indice?: "presque" | "preciser";
 }
 
 // Réponse d'un joueur. temps_navigateur : secondes écoulées selon son navigateur (gardées si elles sont
@@ -360,6 +365,12 @@ export function repondre(etat: EtatSalon, jeton: string, texte: string, temps_na
     essai.points = points(temps, partie.duree);
     joueur.score += essai.points;
   } else {
+    const indice = (essai.indices ?? 0) < INDICES_GRATUITS ? indice_pour(manche.id, reponse) : "fausse";
+    if (indice !== "fausse") {
+      essai.indices = (essai.indices ?? 0) + 1;
+      etat.activite = maintenant;
+      return { ok: true, verdict: { bonne: false, points: 0, temps: null, vies: partie.vies > 0 ? partie.vies - essai.erreurs : null, indice } };
+    }
     essai.erreurs++;
     const texte = Array.from(nettoyer_message(reponse)).slice(0, LONGUEUR_RATEE).join("");
     (essai.ratees ??= []).push(texte || "?");
