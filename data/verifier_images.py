@@ -49,8 +49,10 @@ def main():
         with gzip.open(fichier, "rt", encoding="utf-8", newline="") as f:
             lecteur = csv.DictReader(f)
             colonnes, lignes = lecteur.fieldnames, list(lecteur)
-        a_verifier = [l for l in lignes if l["image"].startswith("http")]
-        with ThreadPoolExecutor(max_workers=4 if any("wikimedia.org" in l["image"] for l in a_verifier) else 16) as groupe:
+        # Images de Wikimédia (logos des clubs) : leurs adresses viennent de l'API de Wikipédia, elles existent ;
+        # les vérifier une par une fait vite refuser les requêtes (HTTP 429) et prend plus d'une heure
+        a_verifier = [l for l in lignes if l["image"].startswith("http") and "upload.wikimedia.org" not in l["image"]]
+        with ThreadPoolExecutor(max_workers=16) as groupe:
             raisons = list(groupe.map(lambda l: verifier(l["image"]), a_verifier))
         en_panne = {l["source_id"]: r for l, r in zip(a_verifier, raisons) if r}
         print(f"{os.path.basename(fichier)} : {len(a_verifier) - len(en_panne)} / {len(a_verifier)} images répondent")
