@@ -25,7 +25,7 @@ export function avatar(photo: string | null | undefined, taille: number, classe 
 // et le navigateur prend la nouvelle version au lieu de garder l'ancienne en cache
 export const v = (chemin: string) => `/assets/${chemin}?v=${assets.version}`;
 
-export type Page = "accueil" | "salon" | "faq" | "profil" | "credits" | null;
+export type Page = "accueil" | "salon" | "faq" | "profil" | "amis" | "credits" | null;
 
 export interface Cadre {
   t: Traduire;
@@ -232,16 +232,19 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
       </span>
 
           <!-- Tout à droite : bouton de connexion, ou, connecté, bouton du profil (pseudo) qui ouvre un petit
-               menu : Profil (statistiques), Mon compte, Se déconnecter -->
+               menu : Profil (statistiques), Amis, Mon compte, Se déconnecter -->
           ${joueur ? `
           <div class="dropdown entete-compte">
             <button class="btn btn-sm btn-contour bouton-profil dropdown-toggle${page === "profil" ? " active" : ""}" type="button"
                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t("nav.profil")} : ${esc(joueur.pseudo)}">
               ${avatar(joueur.photo, 24)}
               <span class="pseudo-menu">${esc(joueur.pseudo)}</span>
+              <!-- Messages d'amis pas lus, demandes d'ami (assets/js/notifs-amis.js) -->
+              <span class="pastille-compte d-none" id="pastille-amis" aria-hidden="true"></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item${page === "profil" ? " active" : ""}" href="/profil"${page === "profil" ? ' aria-current="page"' : ""}>${t("nav.profil")}</a></li>
+              <li><a class="dropdown-item d-flex align-items-center gap-2" href="/amis">${t("nav.amis")}<span class="badge pastille-non-lus ms-auto d-none" id="pastille-amis-menu"></span></a></li>
               <li><a class="dropdown-item" href="/compte">${t("nav.mon_compte")}</a></li>
               <li><hr class="dropdown-divider"></li>
               <li>
@@ -307,7 +310,9 @@ ${contenu}
   <script src="${v("js/en-ligne.js")}"></script>
   <script src="${v("js/navigation.js")}"></script>
   <script src="${v("js/superposition.js")}"></script>
-${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
+${joueur ? `  <div class="toast-container position-fixed bottom-0 end-0 p-3 notifs-amis" id="notifs-amis" aria-live="polite"></div>
+  <script src="${v("js/notifs-amis.js")}"></script>
+` : ""}${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;
 }

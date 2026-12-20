@@ -4,10 +4,12 @@
 //   Jouer : /salon  /salon/CODE (+ /ws, /image) : une partie se joue dans un salon, seul ou à plusieurs,
 //           un Durable Object par salon (voir salon/)
 //   Comptes : /connexion  /inscription  /compte... (voir comptes/routes.ts) ; jouer demande un compte
+//   Amis : /amis (voir comptes/routes_amis.ts)
 //   Les fichiers statiques (public/ : CSS, JS, images, sons) sont servis par Cloudflare avant le worker.
 
 import { Hono } from "hono";
 import { afficher } from "./afficher";
+import { routes_amis } from "./comptes/routes_amis";
 import { routes_comptes } from "./comptes/routes";
 import { type Variables, comptes, exiger_compte, meme_origine, session } from "./comptes/session";
 import { NONCE, secureHeaders } from "hono/secure-headers";
@@ -113,9 +115,9 @@ app.get("/joueur/:pseudo", async (c) => {
   const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
   if (!autre) return c.notFound();
   if (c.get("joueur")?.id === autre.id) return c.redirect("/profil");
-  const stats = await comptes(c.env).stats(autre.id);
+  const [stats, relation] = await Promise.all([comptes(c.env).stats(autre.id), comptes(c.env).relation(c.get("joueur")!.id, autre.id)]);
   return afficher(c, null, "titre.profil", (t, langue) => page_profil(t, langue, stats, autre, autre.cree, {
-    public: true, adresse_parties: `/joueur/${encodeURIComponent(autre.pseudo)}/parties`,
+    public: true, adresse_parties: `/joueur/${encodeURIComponent(autre.pseudo)}/parties`, relation,
   }), ["appel.js", "profil.js"]);
 });
 app.get("/joueur/:pseudo/parties", async (c) => {
@@ -130,6 +132,9 @@ app.get("/joueur/:pseudo/parties", async (c) => {
 
 // Anciennes adresses du jeu solo : on joue maintenant dans un salon (seul ou à plusieurs)
 for (const ancienne of ["/mode", "/jeu", "/fin"]) app.get(ancienne, (c) => c.redirect("/salon", 301));
+
+// ---------- Amis : liste, demandes, discussion, invitations (voir comptes/routes_amis.ts) ----------
+app.route("/amis", routes_amis);
 
 // ---------- Jouer : les salons (voir salon/routes.ts) ----------
 app.route("/salon", routes_salon);

@@ -1,5 +1,6 @@
 // Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
+import type { Relation } from "../comptes/amis";
 import { PARTIES_PAR_PAGE, pionnier, type Joueur, type Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
 import type { Traduire } from "../i18n";
@@ -32,7 +33,19 @@ export function lignes_parties(langue: Langue, historique: Stats["historique"]):
 
 // En-tête : photo, pseudo, date d'inscription ("Inscrit depuis décembre 2026") et badge Pionnier (comptes
 // créés pendant la bêta)
-const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null) => {
+// Profil d'un autre joueur : bouton d'ami (ajouter, demande envoyée, accepter, ou déjà amis : discuter) ;
+// assets/js/profil.js l'actionne
+const bouton_ami = (t: Traduire, joueur: Joueur, relation: Relation) => {
+  if (relation === "ami") {
+    return `<a class="btn btn-sm btn-contour bouton-ami" href="/amis?avec=${joueur.id}">✓ ${t("js.amis.deja_amis")} · ${t("js.amis.discuter")}</a>`;
+  }
+  const texte = relation === "envoyee" ? t("js.amis.demande_en_attente") : relation === "recue" ? t("js.amis.accepter_demande") : t("js.amis.ajouter_ami");
+  return `<button type="button" class="btn btn-sm btn-primary bouton-ami" data-pseudo="${esc(joueur.pseudo)}"${relation === "envoyee" ? " disabled" : ""}>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.8"/><path d="M1 14c.4-3 2.4-4.6 5-4.6s4.6 1.6 5 4.6zM13 5v5M10.5 7.5h5"/></svg>
+          <span>${texte}</span></button>`;
+};
+
+const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null, relation?: Relation) => {
   const mois = cree === null ? "" : new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
     month: "long", year: "numeric", timeZone: "Europe/Paris",
   }).format(new Date(cree));
@@ -48,6 +61,7 @@ const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null
         ${cree !== null && pionnier(cree) ? `<span class="badge-pionnier" title="${esc(t("profil.pionnier_aide"))}">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13M3.6 2.2h8.6l-2 3 2 3H3.6"/></svg>${t("profil.pionnier")}</span>` : ""}
       </div>
+      ${relation !== undefined ? `<div class="mt-2">${bouton_ami(t, joueur, relation)}</div>` : ""}
       ${cree !== null ? `<p class="text-body-secondary mb-0 mt-1 inscrit-depuis"><time datetime="${new Date(cree).toISOString()}" title="${esc(jour)}">${t("profil.inscrit_depuis", { date: mois })}</time></p>` : ""}
     </div>
   </div>`;
@@ -56,10 +70,10 @@ const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null
 // options.public : profil d'un AUTRE joueur (pas de bouton pour lancer une partie) ; options.adresse_parties :
 // où charger les parties suivantes du tableau
 export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur, cree: number | null = null,
-  options: { public?: boolean; adresse_parties?: string } = {}): string {
+  options: { public?: boolean; adresse_parties?: string; relation?: Relation } = {}): string {
   if (s.manches === 0 && s.parties === 0) {
     return `<div class="container py-5">
-  ${entete(t, langue, joueur, cree)}
+  ${entete(t, langue, joueur, cree, options.relation)}
   <div class="card text-center py-5">
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
@@ -101,7 +115,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   const reste = s.parties > s.historique.length;
 
   return `<div class="container py-5">
-  ${entete(t, langue, joueur, cree)}
+  ${entete(t, langue, joueur, cree, options.relation)}
 
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}

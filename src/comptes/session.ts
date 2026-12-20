@@ -75,12 +75,12 @@ export function retour_sur(brut: string | undefined | null): string {
 }
 
 // Pages et API réservées aux joueurs connectés (les profils des autres joueurs aussi : seuls les joueurs les voient)
-const RESERVEES = [/^\/profil/, /^\/compte/, /^\/salon/, /^\/joueur\//];
+const RESERVEES = [/^\/profil/, /^\/compte/, /^\/amis/, /^\/salon/, /^\/joueur\//];
 
 export const exiger_compte: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (c, next) => {
   const chemin = c.req.path;
   if (c.get("joueur") || !RESERVEES.some((r) => r.test(chemin))) return next();
-  if (chemin.endsWith("/ws") || chemin.endsWith("/image")) {
+  if (chemin.endsWith("/ws") || chemin.endsWith("/image") || (chemin.startsWith("/amis/") && chemin !== "/amis/")) {
     return c.json({ ok: false, erreur: "connexion" }, 401);
   }
   const url = new URL(c.req.url);

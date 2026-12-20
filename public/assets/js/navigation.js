@@ -9,7 +9,7 @@
 const QultureNavigation = (function () {
   const DOUCES = /^\/(?:faq|legal|credits|profil|compte|salon|connexion|inscription|mdp-oublie|joueur\/[^/]+)?\/?$/;
   // Scripts présents sur toutes les pages (déjà chargés) : les autres sont propres à une page
-  const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js"];
+  const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js", "notifs-amis.js"];
   const nonce = (document.querySelector("script[nonce]") || {}).nonce || "";
   const possible = Boolean(window.fetch && window.DOMParser && history.pushState);
 

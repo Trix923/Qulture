@@ -205,6 +205,8 @@
             badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13M3.6 2.2h8.6l-2 3 2 3H3.6"/></svg>';
             li.appendChild(badge);
         });
+        // Pas encore ami : petit bouton pour lui envoyer une demande d'ami
+        if (j.id !== etat.toi && relations_chargees && !relations[cle_pseudo(j.pseudo)]) li.appendChild(bouton_ajout_ami(j));
         const etiquettes = [];
         // (pas d'étiquette « hôte » ni « toi » : ta ligne est déjà surlignée)
         if (!j.connecte) etiquettes.push(T("salon.deconnecte"));
@@ -250,6 +252,109 @@
     }
     // Boutons de l'hôte sur la ligne d'un joueur. Exclure demande une confirmation (un 2e clic dans les 4 s).
     let a_exclure = null;   // { id, jusqua } : joueur dont l'exclusion attend d'être confirmée
+    // ---------- Amis ----------
+    // Pseudos de mes amis et de ceux à qui j'ai déjà demandé (pas de bouton "ajouter" pour eux)
+    let relations = {}, relations_chargees = false;
+    const cle_pseudo = function (p) { return p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+    function appel_amis(adresse, donnees) {
+        const options = { credentials: "same-origin", headers: { Accept: "application/json" } };
+        if (donnees) {
+            options.method = "POST";
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(donnees);
+        }
+        return fetch(adresse, options).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
+    }
+    function charger_relations() {
+        return appel_amis("/amis/liste").then(function (d) {
+            if (!d || !d.amis) return d;
+            relations = {};
+            d.amis.concat(d.envoyees || []).forEach(function (a) { relations[cle_pseudo(a.pseudo)] = true; });
+            relations_chargees = true;
+            if (etat) afficher_etat();
+            return d;
+        });
+    }
+    charger_relations();
+    setInterval(function () { if (!document.hidden) charger_relations(); }, 60000);
+
+    function bouton_ajout_ami(j) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm btn-contour btn-joueur btn-ajout-ami";
+        b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.8"/><path d="M1 14c.4-3 2.4-4.6 5-4.6s4.6 1.6 5 4.6zM13 5v5M10.5 7.5h5"/></svg>';
+        b.title = T("amis.ajouter_ami") + " : " + j.pseudo;
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("click", function () {
+            b.disabled = true;
+            appel_amis("/amis/demander", { pseudo: j.pseudo }).then(function (r) {
+                if (r.ok || r.erreur === "deja_ami" || r.erreur === "deja_demande") {
+                    relations[cle_pseudo(j.pseudo)] = true;
+                    b.textContent = "✓";
+                    b.title = r.relation === "ami" ? T("amis.maintenant_amis", { pseudo: j.pseudo }) : T("amis.ajout_envoye");
+                    if (typeof QultureNotifsAmis !== "undefined") QultureNotifsAmis.maj();
+                } else {
+                    b.disabled = false;
+                }
+            });
+        });
+        return b;
+    }
+
+    // Inviter des amis : la liste s'ouvre sous le bouton, chaque ami a son bouton "Inviter"
+    const liste_inviter = $("liste-inviter");
+    const bouton_inviter = $("bouton-inviter");
+    if (bouton_inviter) bouton_inviter.parentElement.addEventListener("show.bs.dropdown", function () {
+        const message = function (cle) {
+            const p = document.createElement("p");
+            p.className = "dropdown-item-text small text-body-secondary mb-0";
+            p.textContent = T(cle);
+            return p;
+        };
+        liste_inviter.replaceChildren(message("amis.inviter_chargement"));
+        charger_relations().then(function (d) {
+            if (!d || !d.amis) { liste_inviter.replaceChildren(message("amis.erreur_reseau")); return; }
+            if (!d.amis.length) { liste_inviter.replaceChildren(message("amis.inviter_aucun")); return; }
+            // En ligne d'abord
+            const rang = function (a) { return a.statut === "en_ligne" ? 0 : a.statut === "en_partie" ? 1 : 2; };
+            const amis = d.amis.slice().sort(function (x, y) { return rang(x) - rang(y); });
+            liste_inviter.replaceChildren.apply(liste_inviter, amis.map(function (a) {
+                const ligne = document.createElement("div");
+                ligne.className = "dropdown-item-text d-flex align-items-center gap-2 ligne-inviter";
+                const zone = document.createElement("span");
+                zone.className = "position-relative";
+                zone.appendChild(avatar(a.photo));
+                const point = document.createElement("span");
+                point.className = "point-statut " + (a.statut || "hors_ligne");
+                zone.appendChild(point);
+                const nom = document.createElement("div");
+                nom.className = "min-w-0 flex-grow-1";
+                const pseudo = document.createElement("div");
+                pseudo.className = "fw-bold text-truncate";
+                pseudo.textContent = a.pseudo;
+                const statut = document.createElement("div");
+                statut.className = "small statut-ami";
+                const ici = a.statut === "en_partie" && a.salon === CODE;
+                statut.textContent = ici ? T("amis.deja_la") : T(a.statut === "en_partie" ? "amis.en_partie" : a.statut === "en_ligne" ? "amis.en_ligne" : "amis.hors_ligne");
+                nom.append(pseudo, statut);
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn btn-sm btn-primary";
+                b.textContent = T("amis.inviter_un");
+                b.disabled = ici;
+                b.addEventListener("click", function () {
+                    b.disabled = true;
+                    appel_amis("/amis/inviter", { avec: a.id, salon: CODE }).then(function (r) {
+                        b.textContent = r.ok ? T("amis.invite") : T("amis.erreur_reseau");
+                        if (!r.ok) setTimeout(function () { b.disabled = false; b.textContent = T("amis.inviter_un"); }, 2000);
+                    });
+                });
+                ligne.append(zone, nom, b);
+                return ligne;
+            }));
+        });
+    });
+
     function actions_joueur(j) {
         const zone = document.createElement("span");
         zone.className = "joueur-actions";
@@ -520,14 +625,7 @@
         demander_confirmation("/salon", f);
     }, true);
 
-    // Rafraîchir (F5) ou fermer l'onglet : le navigateur affiche sa propre fenêtre "Quitter le site ?" (une page
-    // ne peut pas la remplacer par la sienne)
-    window.addEventListener("beforeunload", function (e) {
-        if (!etat || depart_confirme || !document.body.contains(racine)) return;
-        if (document.documentElement.dataset.changementLangue === "1") return;   // même salon, dans l'autre langue
-        e.preventDefault();
-        e.returnValue = "";
-    });
+    // Rafraîchir (F5) ou changer de langue : pas de fenêtre "Quitter le site ?" (on revient dans le même salon)
 
     // Retour / avant du navigateur : une "garde" (même adresse) est posée au-dessus du salon. Reculer revient
     // sur le salon : on remet la garde et on ouvre la fenêtre de confirmation ; "Quitter" recule pour de bon.

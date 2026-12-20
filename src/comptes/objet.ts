@@ -4,17 +4,21 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env";
+import { Amis } from "./amis";
 import { Comptes, type Fournisseur, type Valeur } from "./logique";
 
 export class ComptesDO extends DurableObject<Env> {
   private c: Comptes;
+  private a: Amis;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
     // Les images sont passées à SQLite en ArrayBuffer (BLOB)
     const brut = (v: Valeur) => (v instanceof Uint8Array ? v.slice().buffer : v);
-    this.c = new Comptes((requete, ...valeurs) => sql.exec(requete, ...valeurs.map(brut)).toArray() as Record<string, unknown>[]);
+    const executer = (requete: string, ...valeurs: Valeur[]) => sql.exec(requete, ...valeurs.map(brut)).toArray() as Record<string, unknown>[];
+    this.c = new Comptes(executer);
+    this.a = new Amis(executer, (pseudo) => this.c.par_pseudo(pseudo));
     // Arrivée des e-mails (dès que Brevo est configuré) : tout le monde est déconnecté une fois, pour recevoir
     // l'e-mail de bienvenue à la reconnexion
     if (env.BREVO_CLE && env.BREVO_EXPEDITEUR) this.c.deconnecter_tout_le_monde_une_fois("deconnexion-emails-2026-12");
@@ -57,7 +61,7 @@ export class ComptesDO extends DurableObject<Env> {
   lien_valable(jeton: string) { return this.c.lien_valable(jeton); }
   reinitialiser(jeton: string, mdp: string) { return this.c.reinitialiser(jeton, mdp); }
   popularite(depuis: number) { return this.c.popularite(depuis); }
-  supprimer(compte: number) { this.c.supprimer(compte); }
+  supprimer(compte: number) { this.a.supprimer(compte); this.c.supprimer(compte); }
   ouvrir_session(compte: number) { return this.c.ouvrir_session(compte); }
   session(jeton: string) { return this.c.session(jeton); }
   fermer_session(jeton: string) { return this.c.fermer_session(jeton); }
@@ -70,4 +74,15 @@ export class ComptesDO extends DurableObject<Env> {
   }
   stats(compte: number) { return this.c.stats(compte); }
   historique(compte: number, depuis: number) { return this.c.historique(compte, depuis); }
+
+  // Amis (voir amis.ts)
+  relation(moi: number, autre: number) { return this.a.relation(moi, autre); }
+  demander_ami(moi: number, pseudo: string) { return this.a.demander(moi, pseudo); }
+  repondre_ami(moi: number, autre: number, accepter: boolean) { return this.a.repondre(moi, autre, accepter); }
+  retirer_ami(moi: number, autre: number) { return this.a.retirer(moi, autre); }
+  amis(moi: number) { return this.a.liste(moi); }
+  envoyer_ami(moi: number, autre: number, texte: string, salon: string | null) { return this.a.envoyer(moi, autre, texte, salon); }
+  messages_ami(moi: number, autre: number, apres: number) { return this.a.messages(moi, autre, apres); }
+  invitation_vue(moi: number, id: number) { this.a.marquer_lu(moi, id); }
+  notifications_amis(moi: number) { return this.a.notifications(moi); }
 }

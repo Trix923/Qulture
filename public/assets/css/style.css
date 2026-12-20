@@ -3145,3 +3145,138 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 }
 .recap-resultat.trouve { background-color: #1f8a4c; }
 .recap-resultat.rate { background-color: #c0392b; }
+
+/* ---------- Amis ---------- */
+/* Icône "personne +" des boutons d'ami (inviter, ajouter) */
+.bouton-inviter,
+.bouton-ami {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.bouton-inviter svg,
+.bouton-ami svg,
+.btn-ajout-ami svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.btn-ajout-ami svg { width: 0.85rem; height: 0.85rem; }
+.vignette-code { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 575.98px) {
+  .bouton-inviter span { display: none; }   /* l'icône seule */
+}
+/* Liste d'amis à inviter (sous le bouton du salon) */
+.liste-inviter {
+  width: min(20rem, 90vw);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.liste-inviter .avatar { width: 28px; height: 28px; }
+
+/* Pastille du bouton du profil (messages pas lus, demandes) et nombre dans son menu */
+.bouton-profil { position: relative; }
+.pastille-compte {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #d63a2f;
+  border: 2px solid var(--q-encre);
+}
+.pastille-non-lus {
+  background-color: #d63a2f;
+  color: #fff;
+  border: 2px solid #111;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  min-width: 1.5rem;
+}
+
+/* Point de statut sur la photo d'un ami : vert en ligne, orange dans un salon, gris absent */
+.point-statut {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #111;
+  background-color: #9a948b;
+}
+.point-statut.en_ligne { background-color: #2fbf5b; }
+.point-statut.en_partie { background-color: var(--q-orange); }
+.statut-ami .point-statut { position: static; display: inline-block; vertical-align: -1px; }
+.statut-ami { color: #3b3127; line-height: 1.2; }
+.min-w-0 { min-width: 0; }
+
+/* Fenêtre Amis : liste à gauche, discussion à droite (téléphone : l'une ou l'autre) */
+.liste-amis .list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ligne-ami { cursor: pointer; }
+.ligne-ami:hover { background-color: rgba(255, 255, 255, 0.25) !important; }
+.ligne-ami:focus-visible { outline: 3px solid #111; outline-offset: -3px; }
+.liste-amis .joueur-pseudo { overflow-wrap: anywhere; }
+.message-ajout:empty { display: none; }
+.discussion-ami { min-height: 24rem; display: flex; flex-direction: column; }
+.discussion-ami #discussion { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.discussion-ami #discussion.d-none { display: none !important; }
+.entete-discussion {
+  padding: 0.25rem 0.25rem 0.6rem;
+  border-bottom: 2px solid #111;
+}
+.entete-discussion .avatar { width: 40px; height: 40px; }
+.messages-ami {
+  flex: 1;
+  height: 22rem;
+  max-height: none;
+  padding: 0.5rem 0.25rem;
+}
+.message-ami { display: flex; margin: 0.25rem 0; }
+.message-moi { justify-content: flex-end; }
+.bulle-ami {
+  max-width: 80%;
+  padding: 0.35rem 0.65rem 0.25rem;
+  border: 2px solid #111;
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
+  background-color: #fff8ec;
+  color: #111;
+  box-shadow: 0 2px 0 #111;
+}
+.message-moi .bulle-ami {
+  border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
+  background-color: #ecd8b5;
+}
+.bulle-invitation { background-color: #fff3c4 !important; font-weight: 600; }
+.heure-message {
+  display: block;
+  font-size: 0.68rem;
+  opacity: 0.65;
+  text-align: right;
+  margin-top: 0.1rem;
+}
+@media (max-width: 767.98px) {
+  .page-amis .colonne-discussion { display: none; }
+  .page-amis.discussion-ouverte .colonne-discussion { display: block; }
+  .page-amis.discussion-ouverte .colonne-amis { display: none; }
+  .messages-ami { height: 55vh; }
+}
+
+/* Invitation d'un ami (en bas à droite) */
+.notifs-amis { z-index: 1090; }
+.carte-invitation {
+  border: 2px solid #111 !important;
+  border-radius: var(--bs-border-radius-lg) !important;
+  background-color: var(--q-orange) !important;
+  color: #000;
+  box-shadow: 4px 4px 0 #111;
+}

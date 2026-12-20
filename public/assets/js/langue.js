@@ -39,8 +39,6 @@
       lien.classList.add("tourne");   // petit rebond de la pastille
 
       setTimeout(function () {
-        // (même page dans l'autre langue : le salon ne demande pas "Quitter le site ?", on y reste)
-        document.documentElement.dataset.changementLangue = "1";
         window.location.href = lien.href;
       }, duree);
     });

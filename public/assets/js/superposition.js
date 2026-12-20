@@ -6,8 +6,8 @@
 // envoyés aussi. Un lien vers une autre page ferme la fenêtre et suit son cours normal.
 
 const QultureSuperposition = (function () {
-  const SECONDAIRES = /^\/(?:profil|compte|faq|legal|credits|mdp-oublie|joueur\/[^/]+)\/?$/;
-  const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js"];
+  const SECONDAIRES = /^\/(?:profil|compte|amis|faq|legal|credits|mdp-oublie|joueur\/[^/]+)\/?$/;
+  const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js", "notifs-amis.js"];
   const modale = document.getElementById("superposition");
   const corps = document.getElementById("superposition-corps");   // le corps de la fenêtre (c'est lui qui défile)
   const titre = document.getElementById("titre-superposition");
@@ -113,7 +113,8 @@ const QultureSuperposition = (function () {
   // Formulaires de la fenêtre (pseudo, mot de passe, adresse...) : envoyés sans quitter la page
   document.addEventListener("submit", function (e) {
     const f = e.target;
-    if (!modale.contains(f)) return;
+    // (formulaires gérés par le script de leur page, comme ceux de la fenêtre Amis : data-js)
+    if (!modale.contains(f) || f.hasAttribute("data-js")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (typeof QultureSons !== "undefined") QultureSons.jouer("clic");

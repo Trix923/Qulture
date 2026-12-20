@@ -18,6 +18,8 @@ interface Vu {
   joueur: Joueur | null;   // null : visiteur pas connecté
 }
 
+export interface StatutAmi { etat: "en_ligne" | "en_partie"; salon?: string }
+
 export interface ListeEnLigne {
   joueurs: { pseudo: string; photo: string | null }[];   // joueurs connectés (une fois chacun), par pseudo
   visiteurs: number;                                     // personnes pas connectées
@@ -137,6 +139,19 @@ export class PresenceDO extends DurableObject<Env> {
     this.enregistrer(maintenant);
     const { joueurs, visiteurs } = this.en_ligne(maintenant);
     return joueurs.size + visiteurs;
+  }
+
+  // Où en sont ces joueurs (les amis d'un joueur) : dans un salon (avec son code), en ligne, ou absents
+  statuts(ids: number[], maintenant = Date.now()): Record<number, StatutAmi> {
+    this.oublier(maintenant);
+    const res: Record<number, StatutAmi> = {};
+    const voulus = new Set(ids);
+    for (const vu of this.vus.values()) if (vu.joueur && voulus.has(vu.joueur.id)) res[vu.joueur.id] = { etat: "en_ligne" };
+    for (const [code, s] of this.salons) {
+      if (maintenant - s.maj > SALON_OUBLI) continue;
+      for (const j of s.joueurs) if (voulus.has(j.id)) res[j.id] = { etat: "en_partie", salon: code };
+    }
+    return res;
   }
 
   liste(maintenant = Date.now()): ListeEnLigne {

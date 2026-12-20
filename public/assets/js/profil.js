@@ -1,3 +1,27 @@
+// Profil d'un autre joueur : bouton "Ajouter en ami" (ou "Accepter sa demande") -> demande envoyée.
+(function () {
+    const bouton = document.querySelector(".bouton-ami[data-pseudo]");
+    if (!bouton || !window.fetch) return;
+    bouton.addEventListener("click", function () {
+        bouton.disabled = true;
+        fetch("/amis/demander", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pseudo: bouton.dataset.pseudo }),
+        }).then(function (r) { return r.json(); }).then(function (r) {
+            const texte = bouton.querySelector("span");
+            if (r.ok && r.relation === "ami") {
+                texte.textContent = "✓ " + T("amis.deja_amis");
+            } else if (r.ok || r.erreur === "deja_demande") {
+                texte.textContent = T("amis.demande_en_attente");
+            } else {
+                texte.textContent = T("amis.erreur_" + r.erreur) !== "amis.erreur_" + r.erreur ? T("amis.erreur_" + r.erreur) : T("amis.erreur_reseau");
+                bouton.disabled = false;
+            }
+            if (typeof QultureNotifsAmis !== "undefined") QultureNotifsAmis.maj();
+        }).catch(function () { bouton.disabled = false; });
+    });
+})();
+
 // Profil : le tableau des dernières parties défile. En arrivant près du bas, les 10 parties suivantes
 // (plus anciennes) se chargent toutes seules, données par le serveur (/profil/parties?depuis=N), jusqu'à
 // ce que tout soit affiché.

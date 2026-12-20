@@ -114,6 +114,15 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
               <li><button class="dropdown-item" type="button" data-copier="lien">${t("salon.copier_lien")}</button></li>
             </ul>
           </div>
+          <!-- Inviter des amis : leur liste, un bouton "Inviter" chacun (assets/js/salon.js) -->
+          <div class="dropdown">
+            <button class="btn btn-primary bouton-inviter dropdown-toggle" type="button" id="bouton-inviter"
+                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.8"/><path d="M1 14c.4-3 2.4-4.6 5-4.6s4.6 1.6 5 4.6zM13 5v5M10.5 7.5h5"/></svg>
+              <span>${t("js.amis.inviter")}</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end liste-inviter" id="liste-inviter"></div>
+          </div>
         </div>
       </div>
       <div class="row g-4">
