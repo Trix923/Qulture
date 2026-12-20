@@ -301,6 +301,13 @@ export function verrouiller(etat: EtatSalon, jeton: string, ferme: boolean): Res
   return { ok: true };
 }
 
+// Salon verrouillé : l'hôte qui invite un ami lui ouvre la porte (son jeton rejoint ceux qui peuvent entrer)
+export function admettre(etat: EtatSalon, jeton_hote: string, jeton: string): Resultat {
+  if (!est_hote(etat, jeton_hote)) return { ok: false, erreur: "pas_hote" };
+  if (etat.admis && !etat.admis.includes(jeton)) etat.admis.push(jeton);
+  return { ok: true };
+}
+
 // L'hôte change les réglages pendant l'attente (vérifiés par lire_reglages)
 export function changer_reglages(etat: EtatSalon, jeton: string, filtres: string): Resultat {
   if (!est_hote(etat, jeton)) return { ok: false, erreur: "pas_hote" };

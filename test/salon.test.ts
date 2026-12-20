@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { INDEX } from "../src/donnees";
 import {
-  ecrire, exclure, lire_partie, nommer_hote, verrouiller, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
+  admettre, ecrire, exclure, lire_partie, nommer_hote, verrouiller, LONGUEUR_MESSAGE, LONGUEUR_RATEE, MESSAGES_GARDES, NB_MANCHES, T_TOTAL, VIES, points, DELAI_DEPART, MAX_JOUEURS, PAUSE_RESULTAT, RETOUR, abandonne, arriver, avancer, changer_reglages, creer_salon,
   lancer, manche_actuelle, mettre_a_jour, nettoyer_pseudo, partir, passer, remplacer_oeuvre, repondre, retour_attente, vue, DEPART_PUBLIC, FIN_PUBLIC,
 } from "../src/salon/regles";
 
@@ -327,6 +327,15 @@ describe("discussion de la salle d'attente", () => {
 });
 
 describe("pouvoirs de l'hôte", () => {
+  it("salon verrouillé : l'ami invité par l'hôte peut entrer, pas les autres", () => {
+    const etat = salon_avec(2, 0);
+    verrouiller(etat, jeton(1), true);
+    expect(arriver(etat, jeton(3), "Joueur 3", 100)).toEqual({ ok: false, erreur: "verrouille" });
+    expect(admettre(etat, jeton(2), jeton(3)).ok).toBe(false);   // seul l'hôte ouvre la porte
+    expect(admettre(etat, jeton(1), jeton(3)).ok).toBe(true);
+    expect(arriver(etat, jeton(3), "Joueur 3", 200).ok).toBe(true);
+    expect(arriver(etat, jeton(4), "Joueur 4", 300)).toEqual({ ok: false, erreur: "verrouille" });
+  });
   it("exclure : le joueur part et ne peut plus revenir ; seul l'hôte peut exclure, pas lui-même", () => {
     const etat = salon_avec(3, 0);
     const bob = vue(etat, jeton(2)).toi!;

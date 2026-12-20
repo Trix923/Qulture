@@ -99,8 +99,14 @@ routes_amis.post("/inviter", async (c) => {
   const salon = typeof d.salon === "string" ? d.salon : "";
   if (!avec || !/^[A-Z]{4}$/.test(salon)) return c.json({ ok: false, erreur: "id" }, 400);
   if (!(await comptes(c.env).limiter("amis-invitation:" + moi(c), 30, 600_000))) return c.json({ ok: false, erreur: "trop_vite" }, 429);
-  if (!(await c.env.SALONS.get(c.env.SALONS.idFromName(salon)).existe())) return c.json({ ok: false, erreur: "salon" }, 404);
-  return c.json(await comptes(c.env).envoyer_ami(moi(c), avec, "", salon));
+  const objet = c.env.SALONS.get(c.env.SALONS.idFromName(salon));
+  if (!(await objet.existe())) return c.json({ ok: false, erreur: "salon" }, 404);
+  const r = await comptes(c.env).envoyer_ami(moi(c), avec, "", salon);
+  // Salon verrouillé par celui qui invite (l'hôte) : l'ami invité peut quand même entrer
+  // (jeton d'un joueur dans un salon : "compte-<numéro>", voir salon/routes.ts)
+  const jeton = (id: number) => "compte-" + String(id).padStart(12, "0");
+  if (r.ok) await objet.admettre(jeton(moi(c)), jeton(avec));
+  return c.json(r);
 });
 
 routes_amis.post("/vu", async (c) => {

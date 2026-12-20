@@ -534,5 +534,6 @@
   "js.salon.nouveau_record": "New personal best!",
   "mode.etape_sorte": "Movies, TV series or both",
   "salon.code_montrer": "Show the code",
-  "salon.code_cacher": "Blur the code"
+  "salon.code_cacher": "Blur the code",
+  "salon.code_indice": "Click to see the code"
 }

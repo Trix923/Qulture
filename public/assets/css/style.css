@@ -3342,3 +3342,25 @@ button.code-salon:focus-visible { outline: 3px solid var(--q-encre); outline-off
   filter: blur(0.35em);
   user-select: none;
 }
+/* Sur le code flouté : "Clique pour afficher le code" */
+button.code-salon { position: relative; }
+.code-indice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+  color: #111;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  white-space: normal;
+  pointer-events: none;
+}
+.code-salon:not(.floute) .code-indice { display: none; }

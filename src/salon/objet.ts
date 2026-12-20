@@ -30,7 +30,7 @@ import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, 
 import { CATEGORIES, INDEX } from "../donnees";
 import type { DetailOeuvre, Langue } from "../types";
 import {
-  type EtatSalon, a_participe, abandonne, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
+  type EtatSalon, a_participe, abandonne, admettre, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
   partir, passer, prochain_reveil, remplacer_oeuvre, repondre, retour_attente, vue,
 } from "./regles";
 
@@ -102,6 +102,12 @@ export class SalonDO extends DurableObject<Env> {
 
   async existe(): Promise<boolean> {
     return this.etat !== null && !abandonne(this.etat, Date.now());
+  }
+
+  // Invitation d'un ami (src/comptes/routes_amis.ts) : si l'hôte invite dans son salon verrouillé, l'ami peut entrer
+  async admettre(jeton_hote: string, jeton: string): Promise<void> {
+    if (!this.etat || !this.etat.admis || admettre(this.etat, jeton_hote, jeton).ok === false) return;
+    await this.sauver();
   }
 
   // Adresse d'origine de l'image de la manche numero (relayée par le worker, jamais donnée au navigateur)

@@ -105,7 +105,7 @@ export function page_salon(t: Traduire, code: string, popularite: Record<string,
           <!-- Code flouté par défaut (on peut jouer en direct sans le montrer) : un clic l'affiche ou le cache -->
           <h1 class="mb-0"><button type="button" class="code-salon floute" id="code-salon-visible" aria-pressed="false"
               title="${t("salon.code_montrer")}" data-montrer="${t("salon.code_montrer")}" data-cacher="${t("salon.code_cacher")}">
-            <span class="visually-hidden">${t("salon.code")} : </span><span class="code-texte">${esc(code)}</span></button></h1>
+            <span class="visually-hidden">${t("salon.code")} : </span><span class="code-texte">${esc(code)}</span><span class="code-indice" aria-hidden="true">${t("salon.code_indice")}</span></button></h1>
           <div class="dropdown">
             <button class="btn btn-primary bouton-copier dropdown-toggle" type="button" id="bouton-copier"
                     data-bs-toggle="dropdown" aria-expanded="false" data-copie="${esc(t("salon.copie"))}">
