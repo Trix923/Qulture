@@ -34,6 +34,7 @@ interface Config {
   jeton: string;
   portee: string;
   basic?: boolean;   // clés envoyées dans l'en-tête Authorization (X) plutôt que dans le corps
+  pkce?: boolean;    // PKCE obligatoire (X) ; les autres services restent comme avant
   profil: (acces: string, client_id: string) => Promise<Profil | null>;
 }
 
@@ -85,6 +86,7 @@ const CONFIGS: Record<Fournisseur, Config> = {
     jeton: "https://api.x.com/2/oauth2/token",
     portee: "users.read tweet.read",
     basic: true,
+    pkce: true,
     profil: async (acces) => {
       const p = await json("https://api.x.com/2/users/me?user.fields=profile_image_url", { Authorization: "Bearer " + acces });
       const u = p?.data as Record<string, unknown> | undefined;
@@ -124,8 +126,10 @@ export async function url_autorisation(env: Env, f: Fournisseur, origine: string
   const params = new URLSearchParams({
     client_id: k.id, redirect_uri: adresse_retour(origine, f), response_type: "code", state: etat, scope: CONFIGS[f].portee,
   });
-  params.set("code_challenge", await defi(verifieur));
-  params.set("code_challenge_method", "S256");
+  if (CONFIGS[f].pkce) {
+    params.set("code_challenge", await defi(verifieur));
+    params.set("code_challenge_method", "S256");
+  }
   if (f === "google") params.set("prompt", "select_account");
   return CONFIGS[f].autorisation + "?" + params.toString();
 }
@@ -142,7 +146,7 @@ export async function profil_fournisseur(env: Env, f: Fournisseur, code: string,
     },
     body: new URLSearchParams({
       client_id: k.id, ...(CONFIGS[f].basic ? {} : { client_secret: k.secret }), code, grant_type: "authorization_code",
-      redirect_uri: adresse_retour(origine, f), code_verifier: verifieur,
+      redirect_uri: adresse_retour(origine, f), ...(CONFIGS[f].pkce ? { code_verifier: verifieur } : {}),
     }),
   });
   if (!r.ok) return null;
