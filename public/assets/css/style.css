@@ -267,7 +267,7 @@ body::before {
   pointer-events: none;
   /* Dégradé entre les deux beiges du site : le beige clair des pages en haut à gauche, le sable de
      l'en-tête et du pied en bas à droite (en sombre : du noir au brun du sable) */
-  background: linear-gradient(155deg, var(--bs-body-bg) 0%, var(--bs-body-bg) 15%, var(--q-sable) 100%);
+  background: linear-gradient(170deg, var(--bs-body-bg) 0%, color-mix(in srgb, var(--bs-body-bg) 55%, var(--q-sable)) 55%, var(--q-sable) 100%);
 }
 
 /* ---------- Fond animé de l'accueil ----------
@@ -2983,3 +2983,31 @@ html.changement-theme .theme-icones .theme-item {
 }
 .pied-marque:active { --q-decalage: 0px; }
 .pied-marque:focus-visible { outline: 3px solid var(--q-orange); outline-offset: 3px; }
+
+/* Fond : par-dessus le dégradé de base (body::before), de grandes taches de lumière douces qui dérivent
+   lentement — crème en haut, sable et une pointe d'orange en bas. Une seule couche, animée en "transform"
+   (léger), derrière les pixels. */
+.fond-pixels::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(38% 32% at 22% 18%, color-mix(in srgb, var(--q-creme) 85%, transparent), transparent 70%),
+    radial-gradient(34% 30% at 78% 30%, color-mix(in srgb, var(--q-orange) 10%, transparent), transparent 70%),
+    radial-gradient(40% 34% at 30% 82%, color-mix(in srgb, var(--q-sable) 90%, transparent), transparent 70%),
+    radial-gradient(32% 28% at 82% 78%, color-mix(in srgb, var(--q-orange) 13%, transparent), transparent 70%);
+  animation: fond-derive 48s ease-in-out infinite alternate;
+  will-change: transform;
+}
+[data-bs-theme=dark] .fond-pixels::before {
+  background:
+    radial-gradient(38% 32% at 22% 18%, color-mix(in srgb, var(--q-sable) 70%, transparent), transparent 70%),
+    radial-gradient(34% 30% at 78% 30%, color-mix(in srgb, var(--q-orange) 9%, transparent), transparent 70%),
+    radial-gradient(40% 34% at 30% 82%, color-mix(in srgb, var(--q-sable) 80%, transparent), transparent 70%),
+    radial-gradient(32% 28% at 82% 78%, color-mix(in srgb, var(--q-orange) 12%, transparent), transparent 70%);
+}
+@keyframes fond-derive {
+  0%   { transform: translate3d(-5%, -3%, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(4%, 2%, 0) rotate(6deg) scale(1.06); }
+  100% { transform: translate3d(-2%, 5%, 0) rotate(-4deg) scale(1.02); }
+}
