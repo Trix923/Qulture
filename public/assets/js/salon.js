@@ -411,6 +411,52 @@
         envoyer({ type: "lancer" });
     });
 
+    // Quitter le salon par un autre chemin (logo, menu, Jouer, profil, pied de page, déconnexion...) : la même
+    // fenêtre de confirmation que le bouton "Quitter le salon" ; "Quitter" mène alors là où on voulait aller
+    const modale_quitter = $("modale-quitter");
+    const confirmer_quitter = $("confirmer-quitter");
+    let envoi_confirme = null;   // formulaire à envoyer après confirmation (déconnexion)
+    function demander_confirmation(destination, formulaire) {
+        if (!modale_quitter || !window.bootstrap) return false;
+        confirmer_quitter.setAttribute("href", destination || "/salon");
+        envoi_confirme = formulaire || null;
+        bootstrap.Modal.getOrCreateInstance(modale_quitter).show();
+        return true;
+    }
+    if (modale_quitter) {
+        modale_quitter.addEventListener("hidden.bs.modal", function () {
+            confirmer_quitter.setAttribute("href", "/salon");
+            envoi_confirme = null;
+        });
+        confirmer_quitter.addEventListener("click", function (e) {
+            if (!envoi_confirme) return;
+            e.preventDefault();
+            const f = envoi_confirme;
+            f.dataset.confirme = "1";
+            HTMLFormElement.prototype.submit.call(f);
+        });
+    }
+    // (phase de capture : avant le son du clic et la navigation sans rechargement, qui changeraient de page)
+    document.addEventListener("click", function (e) {
+        if (!etat || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const lien = e.target.closest && e.target.closest("a[href]");
+        if (!lien || lien === confirmer_quitter || lien.target === "_blank" || lien.hasAttribute("download")) return;
+        if (lien.classList.contains("lien-langue")) return;   // même salon, dans l'autre langue
+        const url = new URL(lien.href, location.href);
+        if (url.origin !== location.origin || url.pathname === location.pathname) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        jouer_son("clic");
+        demander_confirmation(url.href);
+    }, true);
+    document.addEventListener("submit", function (e) {
+        const f = e.target;
+        if (!etat || !f.closest(".navbar") || f.dataset.confirme === "1") return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        demander_confirmation("/salon", f);
+    }, true);
+
     // Copier le code du salon, ou le lien pour le rejoindre (menu du bouton à côté du code)
     racine.querySelectorAll("[data-copier]").forEach(function (choix) {
         choix.addEventListener("click", function () {
