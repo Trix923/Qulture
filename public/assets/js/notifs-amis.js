@@ -5,11 +5,16 @@ const QultureNotifsAmis = (function () {
     const zone = document.getElementById("notifs-amis");
     if (!zone || !window.fetch) return { maj: function () {} };
     let compte = 0;              // messages pas lus + demandes reçues
+    let precedent = null;        // ce nombre au dernier passage (un son quand il augmente)
+    function son() { if (typeof QultureSons !== "undefined") QultureSons.jouer("message"); }
     const montrees = {};         // invitations déjà affichées (par numéro)
 
     // L'en-tête du compte est remplacé à chaque changement de page (navigation.js) : on le recherche à chaque fois
     function appliquer() {
         const texte = compte > 99 ? "99+" : String(compte);
+        // (téléphone : le menu replié montre aussi le point)
+        const hamburger = document.querySelector(".bouton-menu");
+        if (hamburger) hamburger.classList.toggle("a-notif", compte > 0);
         const point = document.getElementById("pastille-amis");
         if (point) point.classList.toggle("d-none", compte === 0);
         const menu = document.getElementById("pastille-amis-menu");
@@ -57,7 +62,7 @@ const QultureNotifsAmis = (function () {
         corps.append(titre, actions);
         toast.appendChild(corps);
         zone.appendChild(toast);
-        if (typeof jouer_son === "function") jouer_son("message");
+        son();
         if (window.bootstrap) {
             toast.addEventListener("hidden.bs.toast", function () { toast.remove(); });
             bootstrap.Toast.getOrCreateInstance(toast, { autohide: false }).show();
@@ -72,6 +77,8 @@ const QultureNotifsAmis = (function () {
             .then(function (d) {
                 if (!d) return;
                 compte = (d.non_lus || 0) + (d.demandes || 0);
+                if (precedent !== null && compte > precedent && !(d.invitations || []).some(function (i) { return !montrees[i.id]; })) son();
+                precedent = compte;
                 appliquer();
                 (d.invitations || []).forEach(invitation);
             })

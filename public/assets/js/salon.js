@@ -206,7 +206,10 @@
             li.appendChild(badge);
         });
         // Pas encore ami : petit bouton pour lui envoyer une demande d'ami
-        if (j.id !== etat.toi && relations_chargees && !relations[cle_pseudo(j.pseudo)]) li.appendChild(bouton_ajout_ami(j));
+        // (salle d'attente et fin de partie : pendant les manches, le classement reste sobre)
+        if (j.id !== etat.toi && relations_chargees && !relations[cle_pseudo(j.pseudo)] && (etat.phase === "attente" || etat.phase === "fin")) {
+            li.appendChild(bouton_ajout_ami(j));
+        }
         const etiquettes = [];
         // (pas d'étiquette « hôte » ni « toi » : ta ligne est déjà surlignée)
         if (!j.connecte) etiquettes.push(T("salon.deconnecte"));

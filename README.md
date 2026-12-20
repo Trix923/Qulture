@@ -10,6 +10,8 @@ A web quiz where movie, TV series, video game and anime covers slowly depixelate
 - Player accounts (email and password with email confirmation codes, or Google / Discord / Twitch, X ready) with a profile picture (uploaded, or taken from the service): stats follow the player on every device, public profiles for other players
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones (can be added to the home screen)
+- Friends: add a player by username, from their profile or from a room; a Friends window (profile menu) shows who is online or in a room, with a private chat; invite friends to your room (they get a "Join" pop-up)
+- Profile stats: average score per round (out of 1,000), overall and per category, average time to find, past games
 - Number of people online in the menu (click it to see who), legal notice and privacy page
 
 Started as a school project at Polytech Paris-Saclay.
@@ -50,6 +52,8 @@ test/              tests (answer checking, game rules, accounts)
 - **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
   per-page nonce), and images only come from the site and the three data sources.
 - **Player stats** (Profile page) are recorded by the server on the account.
+- **Friends** (requests, private chats, room invitations) are stored in the same accounts database; the pages
+  ask for news every few seconds (no extra connection), and the presence object tells who is online or in a room.
 - **Rooms** are [Durable Objects](https://developers.cloudflare.com/durable-objects/) (one small
   instance per room code, free plan): they keep the room state and the players' WebSocket connections, run the
   rounds on the server clock (everyone sees the same image at the same time), check the answers and count the

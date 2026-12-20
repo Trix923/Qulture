@@ -39,6 +39,9 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           points, scores).</li>
           <li><strong>Les salons</strong> : les pseudos et photos des joueurs, les réponses et les messages de la
           discussion, le temps que le salon existe (il est effacé une heure après le départ du dernier joueur).</li>
+          <li><strong>Tes amis</strong> : tes demandes d'ami et tes amis, les messages échangés avec chacun (les 300
+          derniers par discussion) et tes invitations dans un salon. Seuls toi et l'ami concerné voient une discussion ;
+          tes amis voient si tu es en ligne ou dans un salon (et lequel). Retirer un ami efface votre discussion.</li>
           <li><strong>Ta connexion</strong> : un cookie « session » qui te garde connecté (30 jours après ta dernière
           visite), et des cookies temporaires (15 minutes) pendant une connexion avec Google, Discord, Twitch ou X.
           Ce sont des cookies nécessaires au fonctionnement du site : ils ne demandent pas de consentement.</li>
@@ -74,7 +77,7 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
         <ul>
           <li>changer ton pseudo, ta photo ou ton mot de passe (page <a href="/compte">Mon compte</a>) ;</li>
           <li><strong>supprimer ton compte</strong> (page <a href="/compte">Mon compte</a>) : tout est effacé
-          aussitôt (compte, photo, statistiques, connexions).</li>
+          aussitôt (compte, photo, statistiques, amis et discussions, connexions).</li>
         </ul>`,
     },
     {
@@ -125,6 +128,9 @@ const EN: typeof FR = {
           <li><strong>Your stats</strong>: the rounds and games you play (images found, times, points, scores).</li>
           <li><strong>Rooms</strong>: players' nicknames and pictures, answers and chat messages, for as long as the
           room exists (it is deleted one hour after the last player leaves).</li>
+          <li><strong>Your friends</strong>: your friend requests and friends, the messages exchanged with each of them
+          (the last 300 per chat) and your room invitations. Only you and that friend see a chat; your friends see
+          whether you are online or in a room (and which one). Removing a friend erases your chat.</li>
           <li><strong>Your login</strong>: a "session" cookie that keeps you logged in (30 days after your last visit),
           and temporary cookies (15 minutes) while logging in with Google, Discord, Twitch or X. These cookies are
           needed for the site to work: they don't require consent.</li>
@@ -159,7 +165,7 @@ const EN: typeof FR = {
         <ul>
           <li>change your nickname, picture or password (<a href="/compte">My account</a> page);</li>
           <li><strong>delete your account</strong> (<a href="/compte">My account</a> page): everything is erased
-          right away (account, picture, stats, logins).</li>
+          right away (account, picture, stats, friends and chats, logins).</li>
         </ul>`,
     },
     {

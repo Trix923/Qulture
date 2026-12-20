@@ -15,7 +15,7 @@ export function source_oeuvre(t: Traduire, o: DetailOeuvre, langue: Langue): str
   if (o.source === "admin") return t("jeu.source_admin");
   if (!resume_oeuvre(o, langue)) return "";   // pas de résumé (livres) : pas de source à citer
   const noms: Record<string, string> = { tmdb: "TMDB", steam: "Steam", tgdb: "TheGamesDB", igdb: "IGDB", anilist: "AniList", mal: "MyAnimeList",
-    pays: "world-countries", logo: "football-logos", rollingstone: "Rolling Stone", goodreads: "Goodreads" };
+    pays: "world-countries", logo: "Wikipédia", rollingstone: "Rolling Stone", goodreads: "Goodreads" };
   // "Résumé traduit automatiquement de l'anglais" seulement s'il l'a vraiment été : pas pour le résumé
   // d'origine, ni pour les résumés écrits directement en français (drapeaux, clubs, albums, livres)
   const ecrit_en_francais = ["pays", "logo", "rollingstone", "goodreads"].includes(o.source);
