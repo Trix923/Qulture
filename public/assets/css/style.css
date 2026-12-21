@@ -3196,7 +3196,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   min-width: 1.5rem;
 }
 
-/* Point de statut sur la photo d'un ami : vert en ligne, orange dans un salon, gris absent */
+/* Point de statut sur la photo d'un ami : vert en ligne (ou dans un salon), jaune absent, gris hors ligne */
 .point-statut {
   position: absolute;
   right: -2px;
@@ -3208,7 +3208,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   background-color: #9a948b;
 }
 .point-statut.en_ligne { background-color: #2fbf5b; }
-.point-statut.en_partie { background-color: var(--q-orange); }
+.point-statut.en_partie { background-color: #2fbf5b; }   /* dans un salon : en ligne aussi (vert) */
 .point-statut.absent { background-color: #f5c518; }
 /* Sur la photo d'un profil (80 px) : un point plus gros */
 .point-statut.point-profil { width: 22px; height: 22px; border-width: 3px; right: 1px; bottom: 1px; }
