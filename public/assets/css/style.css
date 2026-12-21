@@ -651,13 +651,6 @@ input[type=number]::-webkit-outer-spin-button {
   font-size: 1rem;
   margin-bottom: 0.5rem;
 }
-.credit-logo {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-}
-.credit-logo img {
-  display: block;
-}
 .credit a {
   color: var(--q-orange-texte);
 }

@@ -18,12 +18,12 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
       </form>
       <p class="small mb-3 message-ajout" id="message-ajout" role="status"></p>
 
-      <section class="d-none mb-4" id="bloc-recues">
+      <section class="d-none mt-4" id="bloc-recues">
         <h2 class="h5 fw-bold mb-2">${t("js.amis.recues")}</h2>
         <ul class="list-group liste-joueurs liste-amis" id="liste-recues"></ul>
       </section>
 
-      <h2 class="h5 fw-bold mb-2">${t("js.amis.mes_amis")} <span id="nombre-amis"></span></h2>
+      <h2 class="h5 fw-bold mb-2 mt-4">${t("js.amis.mes_amis")} <span id="nombre-amis"></span></h2>
       <ul class="list-group liste-joueurs liste-amis" id="liste-amis"></ul>
       <p class="small text-body-secondary d-none" id="aucun-ami">${t("js.amis.aucun")}</p>
 
