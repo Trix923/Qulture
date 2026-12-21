@@ -132,7 +132,10 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}
     ${carte_stat(t("profil.score_moyen"), String(moyenne), t("profil.bonnes_sur", { taux, n: s.trouvees, total: s.manches }))}
-    ${carte_stat(t("profil.meilleur"), String(s.meilleur))}
+    ${carte_stat(t("profil.meilleur"), String(s.meilleur), s.rang_meilleur && s.joueurs_classes > 1
+      ? t(s.rang_meilleur === 1 ? "profil.rang_meilleur_premier" : "profil.rang_meilleur", {
+        rang: s.rang_meilleur, joueurs: s.joueurs_classes, top: Math.max(1, Math.ceil((100 * s.rang_meilleur) / s.joueurs_classes)) })
+      : "")}
     ${carte_stat(t("profil.temps"), temps)}
   </div>
 

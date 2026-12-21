@@ -239,13 +239,17 @@ describe("pseudo, statistiques, suppression", () => {
     expect(s.historique.map((p) => p.deroule)).toEqual([true, false]);
     expect(comptes.partie(s.historique[0].id)).toEqual(DEROULE);
     expect(comptes.partie(s.historique[1].id)).toBeNull();
-    expect(comptes.stats(b.joueur.id)).toMatchObject({ parties: 0, manches: 0, temps_moyen: null });
+    expect(comptes.stats(b.joueur.id)).toMatchObject({ parties: 0, manches: 0, temps_moyen: null, rang_meilleur: null });
+    expect(s).toMatchObject({ rang_meilleur: 1, joueurs_classes: 1 });
     // Dernières parties : 10 à la fois, de la plus récente à la plus ancienne
     for (let i = 1; i <= 23; i++) comptes.enregistrer_partie(b.joueur.id, i, 0, 10, false, null, 100 + i);
     expect(comptes.stats(b.joueur.id).historique.map((p) => p.score)).toEqual([23, 22, 21, 20, 19, 18, 17, 16, 15, 14]);
     expect(comptes.historique(b.joueur.id, 10).map((p) => p.score)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4]);
     expect(comptes.historique(b.joueur.id, 20).map((p) => p.score)).toEqual([3, 2, 1]);
     expect(comptes.historique(b.joueur.id, 30)).toEqual([]);
+    // Place du meilleur score parmi tous les joueurs : Léa (1900) devant Bob (23)
+    expect(comptes.stats(a.joueur.id)).toMatchObject({ rang_meilleur: 1, joueurs_classes: 2 });
+    expect(comptes.stats(b.joueur.id)).toMatchObject({ rang_meilleur: 2, joueurs_classes: 2 });
 
     comptes.supprimer(a.joueur.id);
     expect(comptes.joueur(a.joueur.id)).toBeNull();

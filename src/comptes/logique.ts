@@ -706,9 +706,15 @@ export class Comptes {
       categories[String(l.categorie)] = { manches: Number(l.manches), trouvees: Number(l.trouvees ?? 0), points: Number(l.points ?? 0) };
     }
     const historique = this.historique(compte);
+    // Place du meilleur score parmi les meilleurs scores de tous les joueurs (ex aequo : même place)
+    const meilleur = parties.meilleur ?? 0;
+    const classement = parties.parties > 0 ? this.un<{ devant: number; joueurs: number }>(
+      `SELECT SUM(m > ?) AS devant, COUNT(*) AS joueurs FROM (SELECT MAX(score) AS m FROM parties GROUP BY compte)`, meilleur)! : null;
     return {
       parties: parties.parties,
-      meilleur: parties.meilleur ?? 0,
+      meilleur,
+      rang_meilleur: classement ? Number(classement.devant ?? 0) + 1 : null,
+      joueurs_classes: classement ? Number(classement.joueurs) : 0,
       manches: total.manches,
       trouvees: total.trouvees ?? 0,
       points: total.points ?? 0,
@@ -733,6 +739,8 @@ export interface InfosCompte {
 export interface Stats {
   parties: number;
   meilleur: number;
+  rang_meilleur: number | null;   // place du meilleur score parmi tous les joueurs (null : aucune partie)
+  joueurs_classes: number;        // joueurs qui ont fini au moins une partie
   manches: number;
   trouvees: number;
   points: number;                 // total des points de ses manches (score moyen par manche : points / manches)
