@@ -339,5 +339,5 @@
         }
         if (a) ouvrir(a);
     });
-    minuteur_liste = setInterval(function () { if (!document.hidden) charger(); }, 10000);
+    minuteur_liste = setInterval(function () { if (!document.hidden) charger(); }, 5000);
 })();

@@ -84,7 +84,8 @@ app.post("/en-ligne", async (c) => {
   // inactif : secondes depuis la dernière fois que la personne a touché au site (statut « absent » de ses amis)
   const inactif = Number(c.req.query("inactif") ?? 0);
   const ms = Number.isFinite(inactif) ? Math.min(Math.max(Math.round(inactif), 0), 86_400) * 1000 : 0;
-  return c.json({ n: await presence(c).signaler(id, c.get("joueur") ?? null, Date.now(), ms) });
+  return c.json({ n: await presence(c).signaler(id, c.get("joueur") ?? null, Date.now(), ms,
+    c.req.query("cache") === "1") });
 });
 app.get("/en-ligne/liste", async (c) => {
   c.header("Cache-Control", "no-store");

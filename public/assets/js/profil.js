@@ -1,4 +1,4 @@
-// Point de statut sur le profil d'un autre joueur : remis à jour toutes les 30 s (vert, jaune absent, gris)
+// Point de statut sur le profil d'un autre joueur : remis à jour toutes les 5 s (vert, jaune absent, gris)
 (function () {
     const point = document.getElementById("statut-profil");
     if (!point || !window.fetch) return;
@@ -15,7 +15,7 @@
                 point.setAttribute("aria-label", texte);
             })
             .catch(function () { /* hors ligne : on réessaiera */ });
-    }, 30000);
+    }, 5000);
 })();
 
 // Profil d'un autre joueur : bouton "Ajouter en ami" (ou "Accepter sa demande") -> demande envoyée.

@@ -1,6 +1,6 @@
 // Amis, sur toutes les pages (joueur connecté) : pastille sur le bouton du profil et sur "Amis" dans son menu
 // (messages pas lus, demandes d'ami reçues), et petite fenêtre en bas à droite quand un ami t'invite dans son
-// salon (Rejoindre / Plus tard). Le serveur est interrogé toutes les 15 s (src/comptes/routes_amis.ts).
+// salon (Rejoindre / Plus tard). Le serveur est interrogé toutes les 5 s (src/comptes/routes_amis.ts).
 const QultureNotifsAmis = (function () {
     const zone = document.getElementById("notifs-amis");
     if (!zone || !window.fetch) return { maj: function () {} };
@@ -90,7 +90,7 @@ const QultureNotifsAmis = (function () {
             .catch(function () {});
     }
     maj();
-    const minuteur = setInterval(function () { if (!document.hidden) maj(); }, 15000);
+    const minuteur = setInterval(function () { if (!document.hidden) maj(); }, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) maj(); });
     return { maj: maj };
 })();

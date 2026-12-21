@@ -1,23 +1,27 @@
 // Personnes sur le site en ce moment (menu, voir assets/js/en-ligne.js).
-// Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 45 s ;
-// quelqu'un est compté s'il s'est signalé dans les 2 dernières minutes. Pour un joueur connecté, on garde
+// Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 5 s ;
+// quelqu'un est compté s'il s'est signalé dans les 15 dernières secondes (90 s si son onglet est caché : le
+// navigateur y ralentit les minuteries, jusqu'à une fois par minute). Pour un joueur connecté, on garde
 // aussi son pseudo et sa photo : les joueurs connectés peuvent voir qui est en ligne (clic sur le compteur).
 // Un seul Durable Object, qui garde tout en mémoire, avec une copie enregistrée (voir COPIE_INTERVALLE) : quand
 // l'objet redémarre (déchargé faute de requêtes, nouvelle version du site...), la liste repart de cette copie
-// au lieu de repartir de zéro (sinon, pendant 45 s, seuls ceux qui venaient de se signaler étaient comptés).
+// au lieu de repartir de zéro (sinon, seuls ceux qui venaient de se signaler étaient comptés).
 
 import { DurableObject } from "cloudflare:workers";
 import type { Joueur } from "./comptes/logique";
 import type { Env } from "./env";
 
-export const PRESENCE_DUREE = 120_000;   // ms
+export const PRESENCE_DUREE = 15_000;          // ms, onglet affiché (il se signale toutes les 5 s)
+export const PRESENCE_DUREE_CACHE = 90_000;     // ms, onglet caché
 const MAX_VUS = 5000;
 
 interface Vu {
   quand: number;
   joueur: Joueur | null;   // null : visiteur pas connecté
   actif?: number;          // dernière fois que la personne a touché à la page (souris, clavier, écran)
+  cache?: boolean;         // onglet caché quand il s'est signalé : gardé plus longtemps
 }
+const expire = (vu: Vu, maintenant: number) => maintenant - vu.quand > (vu.cache ? PRESENCE_DUREE_CACHE : PRESENCE_DUREE);
 
 // Absent (point jaune) : la page est ouverte mais personne n'y a touché depuis 15 min
 export const ABSENT_APRES = 15 * 60_000;   // ms
@@ -51,7 +55,7 @@ const SALON_OUBLI = 3 * 3600_000;
 
 // L'objet peut être déchargé de la mémoire à tout moment (quelques dizaines de secondes sans requête suffisent) :
 // les salons sont enregistrés à chaque changement (c'est rare), les pages qui se signalent au plus toutes les
-// 15 s (elles se resignalent de toute façon toutes les 45 s)
+// 15 s (elles se resignalent de toute façon toutes les 5 s)
 const COPIE_INTERVALLE = 15_000;
 const COPIE_MAX = 2000;   // personnes gardées dans la copie (les plus récentes)
 
@@ -66,7 +70,7 @@ export class PresenceDO extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       const copie = await ctx.storage.get<[string, Vu][]>("vus");
       const maintenant = Date.now();
-      for (const [id, vu] of copie ?? []) if (maintenant - vu.quand <= PRESENCE_DUREE) this.vus.set(id, vu);
+      for (const [id, vu] of copie ?? []) if (!expire(vu, maintenant)) this.vus.set(id, vu);
       const salons = await ctx.storage.get<[string, { joueurs: JoueurSalon[]; maj: number }][]>("salons");
       for (const [code, s] of salons ?? []) if (maintenant - s.maj <= SALON_OUBLI) this.salons.set(code, s);
       const publics = await ctx.storage.get<[string, SalonPublic][]>("publics");
@@ -132,15 +136,15 @@ export class PresenceDO extends DurableObject<Env> {
   }
 
   private oublier(maintenant: number) {
-    for (const [id, vu] of this.vus) if (maintenant - vu.quand > PRESENCE_DUREE) this.vus.delete(id);
+    for (const [id, vu] of this.vus) if (expire(vu, maintenant)) this.vus.delete(id);
   }
 
   // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois).
   // inactif : depuis combien de ms personne n'a touché à la page (pour le statut « absent »)
-  signaler(id: string, joueur: Joueur | null, maintenant = Date.now(), inactif = 0): number {
+  signaler(id: string, joueur: Joueur | null, maintenant = Date.now(), inactif = 0, cache = false): number {
     this.oublier(maintenant);
     // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
-    if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur, actif: maintenant - inactif });
+    if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur, actif: maintenant - inactif, ...(cache ? { cache } : {}) });
     this.enregistrer(maintenant);
     const { joueurs, visiteurs } = this.en_ligne(maintenant);
     return joueurs.size + visiteurs;
