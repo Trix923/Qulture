@@ -326,9 +326,6 @@ export const page_credits = (t: Traduire) => `
           <div class="col-md-6 col-lg-3">
             <section class="credit h-100">
               <h2 class="credit-titre">${t("pied.credits_films_titre")}</h2>
-              <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="credit-logo">
-                <img src="${v("img/tmdb.svg")}" alt="TMDB" width="110" height="14">
-              </a>
               <p>${t("pied.credits_films")}</p>
             </section>
           </div>
