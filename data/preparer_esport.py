@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from urllib.parse import quote
 
 import requests
@@ -58,7 +59,7 @@ EQUIPES = [
     ("Heroic", "Heroic (esports)", "CV", ""),
     ("BIG", "BIG (esports)", "C", "Berlin International Gaming"),
     ("Virtus.pro", "Virtus.pro", "CD", "VP|Virtus pro"),
-    ("Team Spirit", "Team Spirit", "CD", "Spirit"),
+    ("Team Spirit", "Team Spirit (esports)", "CD", "Spirit"),
     ("Complexity Gaming", "Complexity Gaming", "C", "Complexity|coL"),
     ("TSM", "TSM (esports)", "LCVA", "Team SoloMid|Team Solo Mid"),
     ("Counter Logic Gaming", "Counter Logic Gaming", "L", "CLG"),
@@ -135,7 +136,7 @@ EQUIPES = [
     ("ahq e-Sports Club", "Ahq e-Sports Club", "L", "AHQ e-Sports"),
     ("Samsung Galaxy", "Samsung Galaxy (esports)", "L", "SSG Galaxy"),
     ("Kingzone DragonX", None, "L", "KZ|Kingzone"),
-    ("Afreeca Freecs", "Kwangdong Freecs", "L", "AF|Kwangdong Freecs|KDF"),
+    ("Kwangdong Freecs", None, "L", "AF|Afreeca Freecs|KDF|DN Freecs"),
     ("Nongshim RedForce", "Nongshim RedForce", "L", "NS|Nongshim"),
     ("OKSavingsBank BRION", "BRION (esports)", "L", "BRO|BRION|Fredit BRION"),
     ("Oh My God", "Oh My God (esports)", "L", "OMG"),
@@ -191,7 +192,7 @@ EQUIPES = [
     ("GameWard", "GameWard", "L", ""),
     ("w7m esports", "W7M Esports", "S", "w7m"),
     ("Wolves Esports", None, "S", "Wolves"),
-    ("Oxygen Esports", "Oxygen Esports", "SK", "Oxygen"),
+    ("Oxygen Esports", None, "SK", "Oxygen"),
     ("Team Empire", None, "S", ""),
     ("Fluxo", None, "F", ""),
     ("Guild Esports", "Guild Esports", "RF", "Guild"),
@@ -240,17 +241,46 @@ def wiki(url, params):
     return {}
 
 
-def article_cherche(nom):
-    """Article Wikipédia d'une équipe dont l'article n'est pas donné : recherche, puis vérification (catégories esport)."""
+def articles_cherches(nom):
+    """Articles Wikipédia possibles d'une équipe (recherche), vérifiés par leurs catégories (esport)."""
     r = wiki("https://en.wikipedia.org/w/api.php", {"action": "query", "list": "search", "srsearch": f"{nom} esports team",
              "srlimit": 3})
+    trouves = []
     for res in r.get("query", {}).get("search", []):
         titre = res["title"]
         c = wiki("https://en.wikipedia.org/w/api.php", {"action": "query", "prop": "categories", "titles": titre, "cllimit": 50})
         cats = " ".join(x["title"] for p in c.get("query", {}).get("pages", {}).values() for x in p.get("categories", []))
         if re.search(r"esports? (teams|organi[sz]ations|clubs)|esports teams", cats, re.I):
-            return titre
-    return None
+            trouves.append(titre)
+    return trouves
+
+
+GENERIQUES = {"esports", "esport", "sports", "gaming", "team", "club", "the", "gg"}
+
+
+def mots(texte):
+    """Mots significatifs d'un nom (sans accents, sans "esports", "gaming", "team"...)."""
+    texte = unicodedata.normalize("NFD", texte.lower())
+    texte = "".join(c for c in texte if unicodedata.category(c) != "Mn")
+    return {m for m in re.findall(r"[a-z0-9]+", texte) if len(m) >= 3 and m not in GENERIQUES}
+
+
+def sans_precision(titre):
+    """Titre d'article sans sa précision : "T1 (esports)" -> "T1"."""
+    return re.sub(r"\s*\([^)]*\)$", "", titre).strip()
+
+
+def nom_et_autres(nom, autres, final):
+    """Nom affiché et autres noms : si l'article est celui d'une équipe renommée depuis ("Toronto Ultra" ->
+    "Toronto KOI"), le nom de l'article (celui du logo), l'ancien nom restant accepté. None : ce n'est pas
+    la même équipe (la recherche ou un renvoi a mené ailleurs)."""
+    noms = [nom] + [a for a in autres.split("|") if a]
+    court = sans_precision(final)
+    if any(n.lower() == court.lower() for n in noms):
+        return nom, autres
+    if not any(mots(n) & mots(court) for n in noms):
+        return None
+    return court, "|".join(dict.fromkeys(a for a in noms if a.lower() != court.lower()))
 
 
 def vues(langue, titre, debut, fin):
@@ -271,15 +301,11 @@ def vues(langue, titre, debut, fin):
 
 
 def main():
-    # 1. Article de chaque équipe (donné, ou cherché)
-    titres = {}
-    for nom, article, _, _ in EQUIPES:
-        titre = article or article_cherche(nom)
-        if titre:
-            titres[nom] = titre
+    # 1. Articles possibles de chaque équipe : celui donné, puis ceux de la recherche
+    candidats = {nom: list(dict.fromkeys(([article] if article else []) + articles_cherches(nom))) for nom, article, _, _ in EQUIPES}
     # 2. Logo (image principale de l'article, y compris les logos non libres), article final et article français
     infos = {}
-    liste = list(dict.fromkeys(titres.values()))
+    liste = list(dict.fromkeys(t for c in candidats.values() for t in c))
     for i in range(0, len(liste), 50):
         r = wiki("https://en.wikipedia.org/w/api.php", {"action": "query", "prop": "pageimages|langlinks", "piprop": "thumbnail|name",
                  "pilicense": "any", "pithumbsize": LARGEUR, "lllang": "fr", "lllimit": 500,
@@ -289,33 +315,42 @@ def main():
         pages = {p.get("title"): p for p in q.get("pages", {}).values()}
         for titre in liste[i:i + 50]:
             final = titre
-            while final in renvois and renvois[final] != final:
-                final = renvois[final]
+            for _ in range(3):
+                final = renvois.get(final, final)
             p = pages.get(final)
             if not p or "missing" in p or not p.get("thumbnail") or PAS_LOGO.search(p.get("pageimage", "")):
                 continue
             fr = (p.get("langlinks") or [{}])[0].get("*")
             infos[titre] = {"final": final, "image": p["thumbnail"]["source"], "fr": fr}
+    # Pour chaque équipe : le premier article qui a un logo ET qui est bien le sien
+    choisis = {}
+    for nom, _, _, autres in EQUIPES:
+        for titre in candidats[nom]:
+            info = infos.get(titre)
+            noms = info and nom_et_autres(nom, autres, info["final"])
+            if noms:
+                choisis[nom] = {**info, "nom": noms[0], "autres": noms[1]}
+                break
     # 3. Popularité : lectures des articles (anglais + français) sur les 12 derniers mois complets
     aujourd_hui = datetime.date.today().replace(day=1)
     fin = (aujourd_hui - datetime.timedelta(days=1)).strftime("%Y%m%d")
     debut = aujourd_hui.replace(year=aujourd_hui.year - 1).strftime("%Y%m01")
     lignes, vus = [], set()
-    for nom, _, jeux, autres in EQUIPES:
-        info = infos.get(titres.get(nom, ""))
+    for nom, _, jeux, _ in EQUIPES:
+        info = choisis.get(nom)
         if not info or info["final"] in vus:
-            print(f"  {nom} -> " + ("pas d'article" if nom not in titres else "pas de logo" if not info else "doublon"))
+            print(f"  {nom} -> " + ("pas d'article sûr avec un logo" if not info else "doublon"))
             continue
         vus.add(info["final"])
         populaire = vues("en", info["final"], debut, fin) + (vues("fr", info["fr"], debut, fin) if info["fr"] else 0)
         noms_jeux = [JEUX[j] for j in jeux]
-        print(f"  {nom} -> {info['final']} : {info['image'].rsplit('/', 1)[-1][:60]} ({populaire} lectures)")
+        print(f"  {nom} -> {info['nom']} [{info['final']}] : {info['image'].rsplit('/', 1)[-1][:60]} ({populaire} lectures)")
         lignes.append({
             "source": "logo",
             "source_id": "esport/" + info["final"],
             "categorie": "esport",
-            "titre": nom,
-            "titre_alt": autres,
+            "titre": info["nom"],
+            "titre_alt": info["autres"],
             "annee": "",
             "resume": "Équipe esport : " + ", ".join(noms_jeux) + ".",
             "createurs": "",
