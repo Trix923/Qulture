@@ -333,7 +333,7 @@ const QultureSons = (function () {
   // (y compris les grandes cartes Film / Jeu / Anime du choix du mode et les liens du pied de page).
   // Un bouton avec data-son="aucun" garde le son de survol mais pas celui du clic
   // (ex. : le bouton "Commencer" du jeu, qui a son propre son).
-  const SELECTEUR = "button, .btn, [role='button'], input[type='submit'], input[type='button'], .nav-link, .navbar-brand, .lien-langue, .carte-choix, footer a";
+  const SELECTEUR = "button, .btn, [role='button'], input[type='submit'], input[type='button'], .nav-link, .navbar-brand, .lien-langue, .carte-choix, a.recap-oeuvre, footer a";
   const survolPossible = window.matchMedia("(hover: hover)").matches;   // pas de survol sur téléphone
 
   // Survol : un seul son quand la souris ENTRE sur un bouton, rien à la sortie.
