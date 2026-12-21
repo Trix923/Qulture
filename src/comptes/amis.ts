@@ -163,7 +163,8 @@ export class Amis {
       `SELECT id, de, texte, salon, quand FROM messages_amis
        WHERE ((de = ? AND a = ?) OR (de = ? AND a = ?)) AND id > ? ORDER BY id DESC LIMIT ?`,
       moi, autre, autre, moi, apres, MESSAGES_PAR_PAGE);
-    this.sql("UPDATE messages_amis SET lu = 1 WHERE de = ? AND a = ? AND lu = 0", autre, moi);
+    // (les invitations restent "pas vues" : la fenêtre "Rejoindre" s'affiche quand même, jusqu'à ce qu'on y réponde)
+    this.sql("UPDATE messages_amis SET lu = 1 WHERE de = ? AND a = ? AND lu = 0 AND salon IS NULL", autre, moi);
     return {
       ok: true,
       messages: lignes.reverse().map((l) => ({

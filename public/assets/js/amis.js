@@ -233,6 +233,8 @@
                     a.className = "btn btn-sm btn-primary mt-1";
                     a.href = "/salon/" + m.salon;
                     a.textContent = T("amis.rejoindre");
+                    // Rejointe d'ici : la fenêtre d'invitation ne s'affichera pas en plus
+                    a.addEventListener("click", function () { appel("/amis/vu", { id: m.id }); });
                     bulle.appendChild(a);
                 }
             } else {

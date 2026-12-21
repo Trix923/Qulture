@@ -99,6 +99,8 @@ describe("discussion entre amis", () => {
     const n = amis.notifications(bob, 3000);
     expect(n.invitations.map((i) => [i.de.pseudo, i.salon])).toEqual([["Léa", "ABCD"]]);
     expect(amis.notifications(bob, 2000 + INVITATION_DUREE + 1).invitations).toEqual([]);   // trop ancienne
+    amis.messages(bob, lea);   // lire la discussion ne fait pas disparaître l'invitation
+    expect(amis.notifications(bob, 3000).invitations).toHaveLength(1);
     amis.marquer_lu(bob, n.invitations[0].id);
     expect(amis.notifications(bob, 3000).invitations).toEqual([]);
     expect(amis.envoyer(lea, bob, "", "pas un code").ok).toBe(false);

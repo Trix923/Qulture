@@ -3292,6 +3292,10 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 .pied-resultat.solo { justify-content: center; }
 .pied-resultat.solo #texte-suivante { display: none; }
 .pied-resultat.solo #bouton-passer {
+  /* toute la largeur, comme le cadre de l'œuvre au-dessus (décalé du relief : sa face s'aligne sur le cadre) */
+  flex: 1 1 100%;
+  position: relative;
+  left: var(--q-relief, 5px);
   margin-left: 0 !important;
   --bs-btn-padding-y: 0.5rem;
   --bs-btn-padding-x: 2.5rem;

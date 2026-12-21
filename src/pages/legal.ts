@@ -14,7 +14,7 @@ interface Section {
 
 const FR: { titre: string; maj: string; sections: Section[] } = {
   titre: "Mentions légales et confidentialité",
-  maj: "Dernière mise à jour : 20 décembre 2026",
+  maj: "Dernière mise à jour : 21 décembre 2026",
   sections: [
     {
       titre: "Qui édite le site",
@@ -36,7 +36,8 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           compte Google, Discord, Twitch ou X si tu te connectes avec, et l'adresse de sa photo ; ta photo de profil si tu
           en ajoutes une.</li>
           <li><strong>Tes statistiques</strong> : les manches et les parties que tu joues (images trouvées, temps,
-          points, scores).</li>
+          points, scores), et pour tes 200 dernières parties leurs œuvres, dans l'ordre, avec ton temps sur chacune
+          (historique du profil).</li>
           <li><strong>Les salons</strong> : les pseudos et photos des joueurs, les réponses et les messages de la
           discussion, le temps que le salon existe (il est effacé une heure après le départ du dernier joueur).</li>
           <li><strong>Tes amis</strong> : tes demandes d'ami et tes amis, les messages échangés avec chacun (les 300
@@ -90,7 +91,7 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
     },
     {
       titre: "Images et informations des œuvres",
-      contenu: `<p>Les affiches, jaquettes et informations des œuvres viennent de TMDB, MyAnimeList, IGDB et Wikidata
+      contenu: `<p>Les affiches, jaquettes, logos et informations des œuvres viennent de TMDB, MyAnimeList, IGDB, Wikipédia, Wikidata, Rolling Stone et Goodreads
         (voir les crédits en bas de page) et appartiennent à leurs ayants droit ; elles servent ici seulement
         d'illustration, sans but commercial. Les images sont relayées par le site : ces services ne voient pas ton adresse IP.</p>`,
     },
@@ -104,7 +105,7 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
 
 const EN: typeof FR = {
   titre: "Legal notice and privacy",
-  maj: "Last updated: December 20, 2026",
+  maj: "Last updated: December 21, 2026",
   sections: [
     {
       titre: "Who publishes the site",
@@ -125,7 +126,7 @@ const EN: typeof FR = {
           (the password is never stored in plain text, only an encrypted fingerprint); your Google, Discord, Twitch or X
           account identifier if you log in with it, and the address of its picture; your profile picture if you add
           one.</li>
-          <li><strong>Your stats</strong>: the rounds and games you play (images found, times, points, scores).</li>
+          <li><strong>Your stats</strong>: the rounds and games you play (images found, times, points, scores), and for your last 200 games their works, in order, with your time on each (game history).</li>
           <li><strong>Rooms</strong>: players' nicknames and pictures, answers and chat messages, for as long as the
           room exists (it is deleted one hour after the last player leaves).</li>
           <li><strong>Your friends</strong>: your friend requests and friends, the messages exchanged with each of them
@@ -179,7 +180,7 @@ const EN: typeof FR = {
     },
     {
       titre: "Pictures and information about the works",
-      contenu: `<p>Posters, covers and information about the works come from TMDB, MyAnimeList, IGDB and Wikidata (see
+      contenu: `<p>Posters, covers, logos and information about the works come from TMDB, MyAnimeList, IGDB, Wikipedia, Wikidata, Rolling Stone and Goodreads (see
         the credits at the bottom of the page) and belong to their rights holders; they are only used here as
         illustrations, for no commercial purpose. Images are relayed by the site: these services don't see your IP address.</p>`,
     },
