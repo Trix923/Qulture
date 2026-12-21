@@ -1223,7 +1223,7 @@
         // Seul : pas de classement ni de "Tu gagnes la partie", mais ton score, tes images trouvées et ton record
         const solo = etat.joueurs.length <= 1;
         $("classement-final").classList.toggle("d-none", solo);
-        texte($("titre-fin"), solo ? T("salon.fin_solo") : T("salon.fin_titre"));
+        texte($("titre-fin"), solo ? T("salon.fin_solo") : $("titre-fin").dataset.multi);
         const record = $("texte-record");
         if (solo) {
             const temps = etat.mes_temps || [];

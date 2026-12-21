@@ -527,7 +527,6 @@
   "js.amis.refuser": "Decline",
   "js.amis.rejoindre": "Join",
   "js.amis.retirer": "Remove",
-  "js.amis.retirer_confirmer": "Sure? Remove",
   "js.amis.retour": "Back to the list",
   "js.amis.inviter": "Invite friends",
   "js.amis.invite": "Invited ✓",
@@ -556,5 +555,7 @@
   "profil.rang_meilleur": "#{rang} of {joueurs} players · Top {top}%",
   "profil.rang_meilleur_premier": "#1 of {joueurs} players · Top 1%",
   "profil.reseaux": "Linked accounts",
-  "profil.reseau_lie": "{service} account linked"
+  "profil.reseau_lie": "{service} account linked",
+  "js.amis.retirer_titre": "Remove {pseudo} from your friends?",
+  "js.amis.retirer_texte": "Your chat will be deleted. You can send them a request again later."
 }

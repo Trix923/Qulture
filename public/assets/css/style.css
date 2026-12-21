@@ -3464,3 +3464,31 @@ button.code-salon { position: relative; }
 /* Vie perdue : sa place reste, le même cœur (même taille) en pointillés, sans contour ni relief */
 #vies img.coeur-vide { filter: none; }
 [data-bs-theme=dark] #vies img.coeur-vide { filter: invert(1); }
+
+/* Fenêtre Amis : confirmation avant de retirer un ami, par-dessus toute la fenêtre */
+.page-amis { position: relative; }
+.bouton-retirer-ami { flex-shrink: 0; margin-left: auto; }
+.pastille-non-lus + .bouton-retirer-ami { margin-left: 0.25rem; }
+.confirmer-retrait {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(20, 15, 10, 0.45);
+  border-radius: inherit;
+}
+.confirmer-retrait.d-none { display: none !important; }
+.carte-retrait {
+  width: min(22rem, 100%);
+  padding: 1rem 1.1rem;
+  border: 2px solid #111;
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--q-creme);
+  box-shadow: 4px 4px 0 #111;
+  animation: deroule-ouvre 0.18s ease-out;
+}
+/* Discussion encore vide : le message "dis bonjour" prend la place des messages, centré */
+.discussion-ami .chat-vide { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 12rem; text-align: center; }

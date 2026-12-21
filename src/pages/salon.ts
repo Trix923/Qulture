@@ -244,7 +244,7 @@ ${reglages.plus}
     <!-- Classement final -->
     <div id="ecran-fin" class="ecran d-none">
       <div class="text-center mb-4">
-        <h1 class="display-6 fw-bold mb-2" id="titre-fin">${t("salon.fin_titre")}</h1>
+        <h1 class="display-6 fw-bold mb-2" id="titre-fin" data-multi="${t("salon.fin_titre")}">${t("salon.fin_titre")}</h1>
         <p class="fs-5 mb-0" id="texte-gagnant"></p>
         <!-- Seul : ton record (meilleur score), et "Nouveau record !" s'il est battu -->
         <p class="mb-0 mt-2 d-none" id="texte-record"></p>

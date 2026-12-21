@@ -102,6 +102,15 @@
                 n.setAttribute("aria-label", T("amis.non_lus", { n: a.non_lus }));
                 li.appendChild(n);
             }
+            // Bouton rouge pour retirer cet ami (demande confirmation)
+            const retirer = document.createElement("button");
+            retirer.type = "button";
+            retirer.className = "btn btn-sm btn-danger bouton-retirer-ami";
+            retirer.textContent = T("amis.retirer");
+            retirer.setAttribute("aria-label", T("amis.retirer_titre", { pseudo: a.pseudo }));
+            retirer.addEventListener("click", function (e) { e.stopPropagation(); demander_retrait(a, retirer); });
+            retirer.addEventListener("keydown", function (e) { e.stopPropagation(); });
+            li.appendChild(retirer);
             li.addEventListener("click", function () { ouvrir(a); });
             li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(a); } });
             return li;
@@ -189,8 +198,6 @@
         discussion.classList.remove("d-none");
         racine.classList.add("discussion-ouverte");   // téléphone : la discussion prend la place de la liste
         $("erreur-message-ami").classList.add("d-none");
-        retirer.textContent = T("amis.retirer");
-        retirer.dataset.confirmer = "";
         entete();
         liste_amis.querySelectorAll(".ligne-ami").forEach(function (li, i) { li.classList.toggle("joueur-moi", amis[i] && amis[i].id === a.id); });
         charger_messages().then(function () { if (window.matchMedia("(min-width: 768px)").matches) champ.focus({ preventScroll: true }); });
@@ -291,20 +298,34 @@
         });
     });
 
-    // Retirer un ami : un 2e clic confirme
-    const retirer = $("retirer-ami");
-    let minuteur_retirer = null;
-    retirer.addEventListener("click", function () {
-        if (!ouvert) return;
-        if (retirer.dataset.confirmer !== "1") {
-            retirer.dataset.confirmer = "1";
-            retirer.textContent = T("amis.retirer_confirmer");
-            clearTimeout(minuteur_retirer);
-            minuteur_retirer = setTimeout(function () { retirer.dataset.confirmer = ""; retirer.textContent = T("amis.retirer"); }, 4000);
-            return;
-        }
-        retirer.dataset.confirmer = "";
-        appel("/amis/retirer", { id: ouvert.id }).then(function () { fermer(); charger(); });
+    // Retirer un ami : une fenêtre demande de confirmer
+    const confirmer = $("confirmer-retrait");
+    let a_retirer = null, retour_focus = null;
+    function demander_retrait(a, bouton) {
+        a_retirer = a; retour_focus = bouton;
+        $("titre-retrait").textContent = T("amis.retirer_titre", { pseudo: a.pseudo });
+        confirmer.classList.remove("d-none");
+        $("annuler-retrait").focus({ preventScroll: true });
+    }
+    function fermer_confirmation() {
+        confirmer.classList.add("d-none");
+        a_retirer = null;
+        if (retour_focus && retour_focus.isConnected) retour_focus.focus({ preventScroll: true });
+    }
+    $("annuler-retrait").addEventListener("click", fermer_confirmation);
+    confirmer.addEventListener("click", function (e) { if (e.target === confirmer) fermer_confirmation(); });
+    confirmer.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); fermer_confirmation(); } });
+    $("valider-retrait").addEventListener("click", function () {
+        if (!a_retirer) return;
+        const bouton = $("valider-retrait"), cible = a_retirer;
+        bouton.disabled = true;
+        appel("/amis/retirer", { id: cible.id }).then(function () {
+            bouton.disabled = false;
+            confirmer.classList.add("d-none");
+            a_retirer = null;
+            if (ouvert && ouvert.id === cible.id) fermer();
+            charger();
+        });
     });
 
     charger().then(function () {

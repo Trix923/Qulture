@@ -45,7 +45,6 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
               <div class="small statut-ami" id="discussion-statut"></div>
             </div>
             <a class="btn btn-sm btn-primary d-none" id="discussion-rejoindre" href="#">${t("js.amis.rejoindre")}</a>
-            <button type="button" class="btn btn-sm btn-contour" id="retirer-ami">${t("js.amis.retirer")}</button>
           </div>
           <ol class="list-unstyled chat-messages messages-ami mb-0" id="messages-ami" aria-live="polite"></ol>
           <p class="chat-vide small text-body-secondary mb-0" id="messages-vide">${t("js.amis.discussion_vide")}</p>
@@ -56,6 +55,17 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
           </form>
           <p class="small text-danger mb-0 mt-1 d-none" id="erreur-message-ami" role="alert"></p>
         </div>
+      </div>
+    </div>
+  </div>
+  <!-- Confirmation avant de retirer un ami (par-dessus toute la fenêtre) -->
+  <div class="confirmer-retrait d-none" id="confirmer-retrait" role="alertdialog" aria-modal="true" aria-labelledby="titre-retrait">
+    <div class="carte-retrait">
+      <h2 class="h5 fw-bold mb-2" id="titre-retrait"></h2>
+      <p class="small text-body-secondary mb-3">${t("js.amis.retirer_texte")}</p>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-contour" id="annuler-retrait">${t("js.amis.annuler")}</button>
+        <button type="button" class="btn btn-sm btn-danger" id="valider-retrait">${t("js.amis.retirer")}</button>
       </div>
     </div>
   </div>
