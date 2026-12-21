@@ -41,6 +41,17 @@ const QultureSuperposition = (function () {
     return l ? l.getAttribute("href") : "";
   }
 
+  function nouveau_style(d) {
+    const ancien = document.querySelector('link[href*="/assets/css/style.css"]');
+    const lien = d.querySelector('link[href*="/assets/css/style.css"]');
+    if (!ancien || !lien) return;
+    const nouveau = document.createElement("link");
+    nouveau.rel = "stylesheet";
+    nouveau.href = lien.getAttribute("href");
+    nouveau.onload = function () { ancien.remove(); };   // l'ancienne reste jusque-là : pas de page sans style
+    ancien.after(nouveau);
+  }
+
   let numero = 0;
   function ouvrir(href, options) {
     const n = ++numero;
@@ -56,9 +67,10 @@ const QultureSuperposition = (function () {
           if (n !== numero) return;
           const doc = new DOMParser().parseFromString(html, "text/html");
           const contenu = doc.getElementById("contenu");
-          // Pas de contenu, ou site mis à jour depuis l'ouverture de cette page (autre version du style et des
-          // scripts) : la page s'ouvre normalement, avec la nouvelle version
-          if (!contenu || version(doc) !== version(document)) { location.href = finale.href; return; }
+                  if (!contenu) { location.href = finale.href; return; }
+          // Site mis à jour depuis l'ouverture de la page : la nouvelle feuille de style remplace l'ancienne
+          // (la fenêtre s'ouvre quand même par-dessus la page, avec le bon style)
+          if (version(doc) !== version(document)) nouveau_style(doc);
           corps.replaceChildren.apply(corps, Array.from(contenu.childNodes).map(function (noeud) { return document.adoptNode(noeud); }));
           titre.textContent = doc.title;
           // Page faite d'une seule colonne étroite (FAQ, mentions légales, mot de passe oublié...) : une fenêtre

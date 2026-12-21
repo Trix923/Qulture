@@ -43,6 +43,19 @@ const QultureNavigation = (function () {
       });
   }
 
+  // Feuille de style de la page téléchargée, si elle a changé (site mis à jour) : elle remplace l'ancienne,
+  // gardée jusqu'à ce que la nouvelle soit chargée (pas de page sans style entre les deux)
+  function nouveau_style(d) {
+    const ancien = document.querySelector('link[href*="/assets/css/style.css"]');
+    const lien = d.querySelector('link[href*="/assets/css/style.css"]');
+    if (!ancien || !lien || ancien.getAttribute("href") === lien.getAttribute("href")) return;
+    const nouveau = document.createElement("link");
+    nouveau.rel = "stylesheet";
+    nouveau.href = lien.getAttribute("href");
+    nouveau.onload = function () { ancien.remove(); };
+    ancien.after(nouveau);
+  }
+
   let enCours = 0;   // numéro de la dernière navigation demandée (un clic rapide annule la précédente)
 
   // Fenêtre (modale) de la page quittée encore ouverte (ex. : "Quitter le salon ?" confirmé par le retour
@@ -76,10 +89,9 @@ const QultureNavigation = (function () {
         const doc = new DOMParser().parseFromString(res.html, "text/html");
         const contenu = doc.getElementById("contenu");
         if (!contenu || doc.documentElement.lang !== document.documentElement.lang) throw new Error("page");
-        // Site mis à jour depuis l'ouverture de la page (autre version du style et des scripts) : chargement
-        // normal, pour avoir la nouvelle version (sinon la nouvelle page s'afficherait avec l'ancien style)
-        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
-        if (style(doc) !== style(document)) throw new Error("version");
+        // Site mis à jour depuis l'ouverture de la page : la nouvelle feuille de style remplace l'ancienne
+        // (sinon la nouvelle page s'afficherait avec l'ancien style), la musique continue
+        nouveau_style(doc);
 
         // En-tête : seuls changent le bouton Jouer, le profil (actif ou non), le logo (page actuelle) et le
         // lien de la langue (vers la même page dans l'autre langue)
@@ -207,8 +219,8 @@ const QultureNavigation = (function () {
         if (!res || numero !== enCours) return;
         const doc = new DOMParser().parseFromString(res.html, "text/html");
         const contenu = doc.getElementById("contenu");
-        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
-        if (!contenu || style(doc) !== style(document) || typeof QultureManche !== "undefined") { location.href = res.finale.href; return; }
+        if (!contenu || typeof QultureManche !== "undefined") { location.href = res.finale.href; return; }
+        nouveau_style(doc);
         [".entete-jouer", ".entete-compte"].forEach(function (sel) {
           const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
           if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
@@ -283,9 +295,9 @@ const QultureNavigation = (function () {
         if (numero !== enCours) return;
         const doc = new DOMParser().parseFromString(res.html, "text/html");
         const contenu = doc.getElementById("contenu");
-        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
         const textes = /const QULTURE_TEXTES = (\{[\s\S]*?\});\n/.exec(Array.from(doc.querySelectorAll("script:not([src])")).map(function (sc) { return sc.textContent; }).join("\n"));
-        if (!contenu || !textes || style(doc) !== style(document)) throw new Error("page");
+        if (!contenu || !textes) throw new Error("page");
+        nouveau_style(doc);
         // Textes des scripts : l'objet est gardé (les scripts le lisent), son contenu change
         const nouveaux = JSON.parse(textes[1]);
         Object.keys(QULTURE_TEXTES).forEach(function (k) { delete QULTURE_TEXTES[k]; });
