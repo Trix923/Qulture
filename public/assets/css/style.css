@@ -3502,3 +3502,16 @@ button.code-salon { position: relative; }
   position: relative;
   left: var(--q-relief);
 }
+/* Fenêtre Amis sur grand écran : la colonne de gauche ne dépasse pas la discussion (c'est elle qui donne
+   la hauteur) ; les listes défilent dans leur zone */
+@media (min-width: 768px) {
+  .page-amis .colonne-amis { contain: size; display: flex; flex-direction: column; }
+  .page-amis .defile-amis {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0 8px 8px 0;   /* place pour le relief des cartes (ombre en bas à droite) */
+  }
+}

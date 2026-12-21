@@ -18,6 +18,8 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
       </form>
       <p class="small mb-3 message-ajout" id="message-ajout" role="status"></p>
 
+      <!-- Demandes et amis : défilent ici, sans descendre plus bas que la discussion à droite -->
+      <div class="defile-amis">
       <section class="d-none mt-4" id="bloc-recues">
         <h2 class="h5 fw-bold mb-2">${t("js.amis.recues")}</h2>
         <ul class="list-group liste-joueurs liste-amis" id="liste-recues"></ul>
@@ -31,6 +33,7 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
         <h2 class="h5 fw-bold mb-2">${t("js.amis.envoyees")}</h2>
         <ul class="list-group liste-joueurs liste-amis" id="liste-envoyees"></ul>
       </section>
+      </div>
     </div>
 
     <div class="col-md-7 colonne-discussion">
