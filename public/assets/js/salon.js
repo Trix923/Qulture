@@ -126,7 +126,7 @@
             noter_heure(message.maintenant);
         } else if (message.type === "chat") {
             // Petit son quand quelqu'un d'autre écrit
-            if (etat && message.message && message.message.joueur !== etat.toi && message.message.numero > dernier_message) jouer_son("clic");   // même son qu'un message qu'on envoie
+            if (etat && message.message && message.message.joueur !== etat.toi && message.message.numero > dernier_message) jouer_son("message");   // même son qu'un message qu'on envoie
             ajouter_messages([message.message]);
         } else if (message.type === "verdict") {
             recevoir_verdict(message);
@@ -522,6 +522,7 @@
         const texte = champ.value.trim();
         if (!texte) return;
         envoyer({ type: "chat", texte: texte });
+        jouer_son("message");
         champ.value = "";
         champ.focus();
     });
