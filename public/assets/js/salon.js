@@ -749,7 +749,10 @@
             zone_vies.setAttribute("aria-label", T("salon.vies_illimitees"));
             return;
         }
-        zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies));
+        // Vies perdues : leur place reste, un cœur en pointillés
+        const perdues = Math.max(0, ((etat && etat.vies_max) || 0) - Math.max(0, vies));
+        zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies))
+            + '<svg class="coeur-vide" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.2-4.4-9.4-9A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.4 5.2c-2.2 4.6-9.4 9-9.4 9z"/></svg>'.repeat(perdues);
         zone_vies.setAttribute("aria-label", T(vies > 1 ? "jeu.vies_restantes" : "jeu.vie_restante", { n: vies }));
     }
     function annoncer(message) { texte($("annonce"), message); }
