@@ -95,7 +95,9 @@ export const page_mdp_oublie = (t: Traduire, { email, envoye, erreur }: { email:
         <form method="post" action="/mdp-oublie">
           <label class="form-label fw-bold" for="email">${t("compte.email")}</label>
           <input type="email" class="form-control form-control-lg mb-4" id="email" name="email" value="${esc(email)}" autocomplete="email" required>
-          <button type="submit" class="btn btn-primary btn-lg w-100">${t(envoye ? "compte.mdp_oublie_renvoyer" : "compte.mdp_oublie_envoyer")}</button>
+          <!-- Lien envoyé : "Renvoyer un lien" grisé 15 s, avec le décompte (assets/js/code.js) -->
+          <button type="submit" class="btn btn-primary btn-lg w-100${envoye ? ` bouton-renvoyer" data-attente="15"
+                  data-texte="${esc(t("compte.mdp_oublie_renvoyer"))}" data-decompte="${esc(t("compte.mdp_renvoyer_dans"))}` : ""}">${t(envoye ? "compte.mdp_oublie_renvoyer" : "compte.mdp_oublie_envoyer")}</button>
         </form>`}
         <p class="text-center mt-4 mb-0"><a href="/connexion">${t("compte.retour_connexion")}</a></p>`);
 

@@ -117,7 +117,7 @@ routes_comptes.post("/mdp-oublie", async (c) => {
     avertir(c, email.trim(), demande.pseudo, (l) => emails.mdp_oublie(l, demande.pseudo, lien));
   }
   // Même message dans tous les cas : on ne révèle pas quelles adresses ont un compte
-  return afficher(c, null, "titre.mdp_oublie", (t) => page_mdp_oublie(t, { email, envoye: true, erreur: null }));
+  return afficher(c, null, "titre.mdp_oublie", (t) => page_mdp_oublie(t, { email, envoye: true, erreur: null }), ["code.js"]);
 });
 
 routes_comptes.get("/mdp-oublie/:jeton", async (c) => {

@@ -1,4 +1,4 @@
-// Bouton "Renvoyer le code" : grisé pendant 15 secondes après l'arrivée sur la page (le temps que l'e-mail
+// Boutons "Renvoyer le code" et "Renvoyer un lien" (mot de passe oublié) : grisés pendant 15 secondes après l'arrivée sur la page (le temps que l'e-mail
 // arrive), avec le décompte dans le bouton, puis cliquable
 (function () {
     document.querySelectorAll(".bouton-renvoyer[data-attente]").forEach(function (bouton) {

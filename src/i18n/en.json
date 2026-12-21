@@ -481,6 +481,7 @@
   "compte.erreur.code_trop_essais": "Too many attempts with this code. Start again to get a new one.",
   "compte.renvoyer_code_bouton": "Send the code again",
   "compte.renvoyer_dans": "Send again ({n} s)",
+  "compte.mdp_renvoyer_dans": "Send another link ({n} s)",
   "compte.code_pas_recu_court": "Nothing received? Check your spam folder, or send the code again.",
   "compte.bientot": "Coming soon",
   "profil.vide_autre": "{pseudo} hasn't played a game yet.",
