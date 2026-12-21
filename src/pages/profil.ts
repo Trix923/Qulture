@@ -3,7 +3,7 @@
 import type { Relation } from "../comptes/amis";
 import { PARTIES_PAR_PAGE, pionnier, type Joueur, type Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
-import type { Traduire } from "../i18n";
+import { traducteur, type Traduire } from "../i18n";
 import type { Langue } from "../types";
 import { avatar, esc } from "./layout";
 
@@ -20,15 +20,18 @@ const carte_stat = (libelle: string, valeur: string, detail = "") => `
 
 // Lignes du tableau des dernières parties (aussi envoyées par /profil/parties, 10 de plus à la fois)
 export function lignes_parties(langue: Langue, historique: Stats["historique"]): string {
+  const t = traducteur(langue);
   const date = new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
   });
   // Une partie dont le déroulé est gardé se déplie d'un clic (ses œuvres, comme à la fin de la partie)
   return historique.map((p) => `
               <tr${p.deroule ? ` class="ligne-partie" data-partie="${p.id}" tabindex="0" role="button" aria-expanded="false"` : ""}>
-                <td>${p.deroule ? `<span class="chevron-partie" aria-hidden="true"></span>` : ""}${date.format(new Date(p.quand))}</td>
+                <td>${p.deroule ? `<span class="chevron-partie" aria-hidden="true"></span>` : ""}${p.categories.length
+                  ? `<span class="nom-partie">${p.categories.map((c) => t("type." + c)).join(" · ")}</span><span class="date-partie">${
+                    p.mode ? `<span class="mode-partie mode-${p.mode}">${t("profil.mode_" + p.mode, { n: p.joueurs })}</span>` : ""}${date.format(new Date(p.quand))}</span>`
+                  : date.format(new Date(p.quand))}</td>
                 <td>${p.score}</td>
-                <td>${p.trouvees} / ${p.manches}</td>
               </tr>`).join("");
 }
 
@@ -134,16 +137,14 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
     </div>
 
     <div class="col-lg-7">
-      <h2 class="h4 fw-bold mb-1">${t("profil.dernieres")}</h2>
-      <p class="small text-body-secondary mb-2">${t("profil.deplier")}</p>
+      <h2 class="h4 fw-bold mb-3">${t("profil.dernieres")}</h2>
       <div class="table-responsive defilement-parties" id="zone-parties" tabindex="0" aria-label="${t("profil.dernieres")}"
            data-depuis="${s.historique.length}" data-total="${s.parties}" data-adresse="${esc(options.adresse_parties ?? "/profil/parties")}">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th scope="col">${t("profil.date")}</th>
+              <th scope="col">${t("profil.partie")}</th>
               <th scope="col">${t("profil.score")}</th>
-              <th scope="col">${t("profil.images_trouvees")}</th>
             </tr>
           </thead>
           <tbody id="lignes-parties">${lignes}
@@ -151,6 +152,8 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
         </table>
         ${reste ? `<p class="text-center text-body-secondary small py-2 mb-0" id="suite-parties">${t("profil.chargement")}</p>` : ""}
       </div>
+      <!-- (sous le tableau : les deux colonnes de la page gardent le même haut) -->
+      <p class="small text-body-secondary mt-2 mb-0">${t("profil.deplier")}</p>
     </div>
   </div>
 </div>

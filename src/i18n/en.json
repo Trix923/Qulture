@@ -192,9 +192,7 @@
   "profil.temps": "Average time to find",
   "profil.par_categorie": "By category",
   "profil.dernieres": "Recent games",
-  "profil.date": "Date",
   "profil.score": "Score",
-  "profil.images_trouvees": "Images found",
   "js.profil.aucune_partie": "No games finished yet.",
   "js.son.activer": "Turn on sound",
   "js.theme.clair": "Switch to light theme",
@@ -550,5 +548,9 @@
   "js.profil.partie_indisponible": "This game couldn't be loaded.",
   "js.profil.rang": "#{rang} of {joueurs} players",
   "js.profil.rang_premier": "1st of {joueurs} players",
-  "profil.deplier": "Click a game to see its works"
+  "profil.deplier": "Click a game to see its works",
+  "profil.partie": "Game",
+  "profil.mode_solo": "Solo",
+  "profil.mode_prive": "Private room · {n} players",
+  "profil.mode_public": "Public game · {n} players"
 }

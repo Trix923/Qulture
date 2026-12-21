@@ -192,9 +192,7 @@
   "profil.temps": "Temps moyen pour trouver",
   "profil.par_categorie": "Par catégorie",
   "profil.dernieres": "Dernières parties",
-  "profil.date": "Date",
   "profil.score": "Score",
-  "profil.images_trouvees": "Images trouvées",
   "js.profil.aucune_partie": "Aucune partie terminée pour l'instant.",
   "js.son.activer": "Activer le son",
   "js.theme.clair": "Passer au thème clair",
@@ -550,5 +548,9 @@
   "js.profil.partie_indisponible": "Cette partie n'a pas pu être chargée.",
   "js.profil.rang": "{rang}e sur {joueurs} joueurs",
   "js.profil.rang_premier": "1er sur {joueurs} joueurs",
-  "profil.deplier": "Clique sur une partie pour voir ses œuvres"
+  "profil.deplier": "Clique sur une partie pour voir ses œuvres",
+  "profil.partie": "Partie",
+  "profil.mode_solo": "Solo",
+  "profil.mode_prive": "Salon privé · {n} joueurs",
+  "profil.mode_public": "Partie publique · {n} joueurs"
 }

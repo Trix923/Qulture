@@ -1,5 +1,5 @@
 // Sons de Qulture.
-//  - Sur tout le site : un son au survol et au clic des boutons et des liens du menu.
+//  - Sur tout le site : un son au survol et au clic de tout ce qui se clique (boutons, liens, cases...).
 //  - Dans le jeu : QultureSons.jouer("debut" | "bonne-reponse" | "vie-perdue" | "fin" | "autre-trouve")
 //  - Musique de manche (30 s, comme la manche) : QultureSons.musique(true) / QultureSons.musique(false)
 //  - Musique d'attente (en boucle, quand on a fini sa manche avant les autres) : QultureSons.musique("attente")
@@ -333,7 +333,14 @@ const QultureSons = (function () {
   // (y compris les grandes cartes Film / Jeu / Anime du choix du mode et les liens du pied de page).
   // Un bouton avec data-son="aucun" garde le son de survol mais pas celui du clic
   // (ex. : le bouton "Commencer" du jeu, qui a son propre son).
-  const SELECTEUR = "button, .btn, [role='button'], input[type='submit'], input[type='button'], .nav-link, .navbar-brand, .lien-langue, .carte-choix, a.recap-oeuvre, footer a";
+  // Tout ce qui se clique : boutons, liens, cases à cocher, listes déroulantes, lignes cliquables (role="button")...
+  // (les cases cachées sous un bouton, .btn-check, ne comptent pas : c'est leur étiquette .btn qui sonne)
+  const SELECTEUR = "button, .btn, [role='button'], a[href], label[for], summary, select, input[type='submit'], input[type='button'], "
+    + "input[type='checkbox']:not(.btn-check), input[type='radio']:not(.btn-check), input[type='range'], .carte-choix";
+  // Liens dont le changement de page attend la fin du son du clic (sinon coupé net) ; les autres liens sont
+  // déjà pris en charge par la page (fenêtre par-dessus, nouvel onglet...)
+  const LIENS_ATTENDUS = ".btn, .nav-link, .navbar-brand, .lien-langue, footer a, .dropdown-item";
+  const inactif = (el) => el.disabled || el.getAttribute("aria-disabled") === "true" || el.classList.contains("disabled");
   const survolPossible = window.matchMedia("(hover: hover)").matches;   // pas de survol sur téléphone
 
   // Survol : un seul son quand la souris ENTRE sur un bouton, rien à la sortie.
@@ -362,7 +369,7 @@ const QultureSons = (function () {
       }
       if (!element || element === elementSurvole) return;
       elementSurvole = element;
-      if (!element.disabled) jouer("survol");
+      if (!inactif(element)) jouer("survol");
     });
 
     document.addEventListener("pointerout", function (e) {
@@ -377,12 +384,16 @@ const QultureSons = (function () {
   // de clic soit joué avant de changer de page (sinon il est coupé net).
   const DUREE_CLIC = 160;   // ms : durée utile de button-click.mp3
 
+  // Un clic sur une étiquette clique aussi sa case : un seul son pour les deux
+  let dernierClic = 0;
   document.addEventListener("click", function (e) {
     const element = cibleSonore(e.target);
-    if (!element || element.dataset.son === "aucun") return;
-    jouer("clic");
+    if (!element || element.dataset.son === "aucun" || inactif(element)) return;
+    if (performance.now() - dernierClic > 80) jouer("clic");
+    dernierClic = performance.now();
 
     const lien = element.closest("a[href]");
+    if (lien && !lien.matches(LIENS_ATTENDUS)) return;
     if (!lien || !sonActive() || e.defaultPrevented) return;
     const href = lien.getAttribute("href");
     const nouvelOnglet = lien.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0;

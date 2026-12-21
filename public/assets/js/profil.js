@@ -22,44 +22,55 @@
     });
 })();
 
-// Profil : le tableau des dernières parties défile. En arrivant près du bas, les 10 parties suivantes
-// (plus anciennes) se chargent toutes seules, données par le serveur (/profil/parties?depuis=N), jusqu'à
-// ce que tout soit affiché.
+// Profil : le tableau des dernières parties défile. Les 10 parties suivantes (plus anciennes) sont chargées
+// D'AVANCE, sans les afficher : en arrivant près du bas, elles apparaissent tout de suite, et les 10 d'après se
+// chargent à leur tour (/profil/parties?depuis=N), jusqu'à ce que tout soit affiché.
 (function () {
     const zone = document.getElementById("zone-parties");
     const corps = document.getElementById("lignes-parties");
     const suite = document.getElementById("suite-parties");
     if (!zone || !corps || !suite || !window.fetch) return;
 
-    let chargement = false;
-    function charger() {
-        if (chargement || !suite.isConnected) return;
+    let prochaines = null;      // promesse des 10 parties suivantes, chargées d'avance
+    let affichage = false;
+    function precharger() {
         const depuis = Number(zone.dataset.depuis);
-        if (depuis >= Number(zone.dataset.total)) { suite.remove(); return; }
-        chargement = true;
-        fetch((zone.dataset.adresse || "/profil/parties") + "?depuis=" + depuis, { credentials: "same-origin" })
+        if (prochaines || depuis >= Number(zone.dataset.total)) return;
+        prochaines = fetch((zone.dataset.adresse || "/profil/parties") + "?depuis=" + depuis, { credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-            .then(function (d) {
-                corps.insertAdjacentHTML("beforeend", d.lignes);   // HTML fait par le serveur (dates, nombres)
-                const suivant = depuis + d.n;
-                zone.dataset.depuis = String(suivant);
-                if (d.n === 0 || suivant >= Number(zone.dataset.total)) suite.remove();
-            })
-            .catch(function () { /* réseau : on réessaiera au prochain défilement */ })
-            .finally(function () {
-                chargement = false;
-                // Le bas est encore visible (lignes courtes) : on continue
-                if (suite.isConnected && suite.getBoundingClientRect().top < zone.getBoundingClientRect().bottom) charger();
-            });
+            .then(function (d) { return { depuis: depuis, lignes: d.lignes, n: d.n }; });
+        prochaines.catch(function () { prochaines = null; });   // réseau : on réessaiera au prochain défilement
     }
 
+    function afficher_suite() {
+        if (affichage || !suite.isConnected) return;
+        if (Number(zone.dataset.depuis) >= Number(zone.dataset.total)) { suite.remove(); return; }
+        precharger();
+        if (!prochaines) return;
+        affichage = true;
+        prochaines.then(function (d) {
+            prochaines = null;
+            corps.insertAdjacentHTML("beforeend", d.lignes);   // HTML fait par le serveur (dates, nombres)
+            const suivant = d.depuis + d.n;
+            zone.dataset.depuis = String(suivant);
+            if (d.n === 0 || suivant >= Number(zone.dataset.total)) suite.remove();
+            else precharger();   // les 10 d'après, d'avance
+            document.dispatchEvent(new CustomEvent("qulture:parties"));
+        }).catch(function () {}).finally(function () {
+            affichage = false;
+            // Le bas est encore visible (lignes courtes) : on continue
+            if (suite.isConnected && suite.getBoundingClientRect().top < zone.getBoundingClientRect().bottom) afficher_suite();
+        });
+    }
+
+    precharger();
     if ("IntersectionObserver" in window) {
         new IntersectionObserver(function (entrees) {
-            if (entrees.some(function (e) { return e.isIntersecting; })) charger();
-        }, { root: zone, rootMargin: "0px 0px 120px 0px" }).observe(suite);
+            if (entrees.some(function (e) { return e.isIntersecting; })) afficher_suite();
+        }, { root: zone, rootMargin: "0px 0px 200px 0px" }).observe(suite);
     } else {
         zone.addEventListener("scroll", function () {
-            if (zone.scrollTop + zone.clientHeight > zone.scrollHeight - 150) charger();
+            if (zone.scrollTop + zone.clientHeight > zone.scrollHeight - 250) afficher_suite();
         });
     }
 })();
@@ -72,6 +83,22 @@
     if (!corps || !window.fetch) return;
 
     function nombre(x) { return String(x).replace(".", T("decimal")); }
+
+    // Déroulés chargés d'avance (ceux des parties affichées) : un clic les montre sans attendre
+    const deroules = {};
+    function deroule(id) {
+        if (!deroules[id]) {
+            deroules[id] = fetch("/profil/partie/" + id, { credentials: "same-origin", headers: { Accept: "application/json" } })
+                .then(function (r) { return r.ok ? r.json() : Promise.reject(); });
+            deroules[id].catch(function () { delete deroules[id]; });
+        }
+        return deroules[id];
+    }
+    function precharger_deroules() {
+        corps.querySelectorAll(".ligne-partie[data-partie]").forEach(function (l) { deroule(l.dataset.partie); });
+    }
+    precharger_deroules();
+    document.addEventListener("qulture:parties", precharger_deroules);
 
     function carte(o, i) {
         const col = document.createElement("div");
@@ -100,10 +127,6 @@
         titre.className = "recap-titre";
         titre.textContent = o.titre + (o.annee ? " (" + o.annee + ")" : "");
         lien.appendChild(titre);
-        const cat = document.createElement("div");
-        cat.className = "small text-body-secondary";
-        cat.textContent = o.categorie;
-        lien.appendChild(cat);
         col.appendChild(lien);
         const res = document.createElement("div");
         res.className = "recap-resultat " + (o.temps !== null ? "trouve" : "rate");
@@ -126,15 +149,14 @@
         const detail = document.createElement("tr");
         detail.className = "detail-partie";
         const cellule = document.createElement("td");
-        cellule.colSpan = 3;
+        cellule.colSpan = 2;
         const zone = document.createElement("div");
         zone.className = "deroule-partie";
         zone.textContent = T("profil.chargement_partie");
         cellule.appendChild(zone);
         detail.appendChild(cellule);
         ligne.after(detail);
-        fetch("/profil/partie/" + ligne.dataset.partie, { credentials: "same-origin", headers: { Accept: "application/json" } })
-            .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        deroule(ligne.dataset.partie)
             .then(function (d) {
                 zone.replaceChildren();
                 if (d.joueurs > 1) {

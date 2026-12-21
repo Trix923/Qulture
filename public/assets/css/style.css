@@ -3411,3 +3411,21 @@ button.code-salon { position: relative; }
 @media (prefers-reduced-motion: reduce) {
   .deroule-oeuvre, .deroule-partie { animation: none; opacity: 1; }
 }
+/* Historique : nom de la partie (ses catégories), puis sa sorte (solo, salon privé, publique) et sa date */
+.nom-partie { font-weight: 800; }
+.date-partie { display: block; font-size: 0.8rem; font-weight: 500; opacity: 0.8; }
+.ligne-partie .nom-partie, .ligne-partie .date-partie { margin-left: 0; }
+.mode-partie {
+  display: inline-block;
+  margin-right: 0.45rem;
+  padding: 0 0.45rem;
+  border: 2px solid #111;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #000;
+  background-color: var(--q-sable);
+}
+.mode-partie.mode-prive { background-color: #f2c14e; }
+.mode-partie.mode-public { background-color: var(--q-orange); }
+.ligne-partie .date-partie { padding-left: 1.05em; }   /* sous le nom, après la flèche */

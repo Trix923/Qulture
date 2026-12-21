@@ -671,11 +671,29 @@ export class Comptes {
 
   // Parties du compte, de la plus récente à la plus ancienne : PARTIES_PAR_PAGE à partir de la n° "depuis"
   historique(compte: number, depuis = 0): Stats["historique"] {
-    return this.sql(`SELECT rowid AS id, score, trouvees, manches, multi, quand, deroule IS NOT NULL AS deroule
+    return this.sql(`SELECT rowid AS id, score, trouvees, manches, multi, quand, deroule
                       FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ? OFFSET ?`,
       compte, PARTIES_PAR_PAGE, Math.max(0, Math.floor(depuis)))
-      .map((l) => ({ id: Number(l.id), score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1,
-        quand: Number(l.quand), deroule: Number(l.deroule) === 1 }));
+      .map((l) => {
+        // Catégories de la partie (celles de ses œuvres, dans l'ordre), quand son déroulé est gardé
+        // Catégories de la partie (celles de ses œuvres, dans l'ordre) et sa sorte (seul, salon privé à plusieurs,
+        // partie publique), quand son déroulé est gardé
+        let categories: string[] = [];
+        let mode: "solo" | "prive" | "public" | null = null;
+        let joueurs = 0;
+        if (typeof l.deroule === "string") {
+          try {
+            const d = JSON.parse(l.deroule) as Deroule;
+            categories = [...new Set(d.oeuvres.map((o) => o.categorie))];
+            joueurs = d.joueurs;
+            mode = d.publique ? "public" : d.joueurs > 1 ? "prive" : "solo";
+          } catch {
+            // déroulé illisible : rien de plus
+          }
+        }
+        return { id: Number(l.id), score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1,
+          quand: Number(l.quand), deroule: typeof l.deroule === "string", categories, mode, joueurs };
+      });
   }
 
   stats(compte: number): Stats {
@@ -720,12 +738,13 @@ export interface Stats {
   points: number;                 // total des points de ses manches (score moyen par manche : points / manches)
   temps_moyen: number | null;
   categories: Record<string, { manches: number; trouvees: number; points: number }>;
-  historique: { id: number; score: number; trouvees: number; manches: number; multi: boolean; quand: number; deroule: boolean }[];
+  historique: { id: number; score: number; trouvees: number; manches: number; multi: boolean; quand: number; deroule: boolean; categories: string[]; mode: "solo" | "prive" | "public" | null; joueurs: number }[];
 }
 
 // Déroulé d'une partie (historique du profil) : ses œuvres dans l'ordre, et pour ce joueur son temps et ses points
 export interface Deroule {
   rang: number;      // sa place (1 : premier)
   joueurs: number;   // nombre de joueurs de la partie
+  publique?: boolean; // partie publique (joueurs au hasard)
   oeuvres: { titre: string; annee: number | null; categorie: string; image: string | null; page: string | null; temps: number | null; points: number }[];
 }

@@ -52,7 +52,8 @@
     const liste_chat = $("chat-messages");
     function jouer_son(nom, vitesse) { if (typeof QultureSons !== "undefined") QultureSons.jouer(nom, null, vitesse); }
     function musique(lancer) { if (typeof QultureSons !== "undefined") QultureSons.musique(lancer); }
-    // Musique d'ambiance : "salon" (en attendant la partie), "site" (fin de partie), false (pendant les manches)
+    // Musique d'ambiance : "salon" (partie publique, en attendant des joueurs), "site" (salle d'attente d'un
+    // salon privé, fin de partie), false (pendant les manches)
     function ambiance(mode) { if (typeof QultureSons !== "undefined" && QultureSons.ambiance) QultureSons.ambiance(mode); }
 
     // ---------- Connexion ----------
@@ -110,7 +111,8 @@
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
     }
     // Garde la connexion ouverte (certains réseaux coupent une connexion silencieuse)
-    setInterval(function () { envoyer({ type: "ping" }); }, 30000);
+    const minuteurs = [];   // arrêtés en quittant le salon sans recharger la page (fermer_salon)
+    minuteurs.push(setInterval(function () { envoyer({ type: "ping" }); }, 30000));
 
     const ERREURS_DEFINITIVES = ["introuvable", "plein", "autre_onglet", "jeton", "pseudo", "exclu", "verrouille"];
     function recevoir(message) {
@@ -279,7 +281,7 @@
         });
     }
     charger_relations();
-    setInterval(function () { if (!document.hidden) charger_relations(); }, 60000);
+    minuteurs.push(setInterval(function () { if (!document.hidden) charger_relations(); }, 60000));
 
     function bouton_ajout_ami(j) {
         const b = document.createElement("button");
@@ -422,7 +424,9 @@
         arreter_manche();
         manche_affichee = 0;
         montrer("ecran-attente");
-        ambiance("salon");
+        // Musique d'attente seulement en partie publique (on attend des joueurs) ; sinon la playlist du site,
+        // qui continue alors sans coupure en quittant le salon
+        ambiance(etat.publique ? "salon" : "site");
         afficher_joueurs("liste-attente", false);
         // Joueurs présents / places du salon
         texte($("nombre-joueurs"), "(" + etat.joueurs.filter(function (j) { return j.connecte; }).length + "/" + (racine.dataset.max || 10) + ")");
@@ -453,7 +457,7 @@
             texte($("attente-hote-fin"), reste !== null ? T("salon.public_nouvelle", { n: reste }) : "");
         }
     }
-    setInterval(maj_textes_public, 500);
+    minuteurs.push(setInterval(maj_textes_public, 500));
 
     $("bouton-verrou").addEventListener("click", function () {
         envoyer({ type: "verrou", ferme: !etat.verrouille });
@@ -603,7 +607,20 @@
                 setTimeout(function () { if (document.body.contains(racine)) location.href = "/salon"; }, 600);
                 return;
             }
-            if (!envoi_confirme) return;
+            if (!envoi_confirme) {
+                // Lien vers une page simple du site, avec la playlist qui joue : on quitte sans recharger la page,
+                // la musique continue (navigation.js)
+                const cible = confirmer_quitter.href;
+                if (typeof QultureNavigation === "undefined" || !QultureNavigation.peut_quitter || !QultureNavigation.peut_quitter(cible)) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                modale_quitter.addEventListener("hidden.bs.modal", function () {
+                    fermer_salon();
+                    if (!QultureNavigation.quitter(cible)) location.href = cible;
+                }, { once: true });
+                bootstrap.Modal.getOrCreateInstance(modale_quitter).hide();
+                return;
+            }
             e.preventDefault();
             const f = envoi_confirme;
             f.dataset.confirme = "1";
@@ -630,6 +647,16 @@
         e.stopImmediatePropagation();
         demander_confirmation("/salon", f);
     }, true);
+
+    // On quitte le salon sans recharger la page : connexion fermée (sans se reconnecter), minuteurs arrêtés
+    function fermer_salon() {
+        arret = true;
+        arreter_manche();
+        saisie_ouverte = false;
+        etat = null;
+        minuteurs.forEach(clearInterval);
+        if (ws) { try { ws.close(); } catch (err) { /* déjà fermée */ } }
+    }
 
     // Rafraîchir (F5) ou changer de langue : pas de fenêtre "Quitter le site ?" (on revient dans le même salon)
 

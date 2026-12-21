@@ -130,10 +130,21 @@ const QultureNavigation = (function () {
     });
   }
 
+  // Quitter un salon (page qui n'est pas "simple") vers une page simple, la playlist du site jouant : sans recharger
+  function peut_quitter(href) {
+    return possible && musiqueEnCours() && douce(new URL(href, location.href));
+  }
+
   // sons.js : suivre(lien) renvoie true si la page s'ouvre sans recharger
   return {
     suivre: function (href) {
       if (!accepte(href)) return false;
+      aller(href, true);
+      return true;
+    },
+    peut_quitter: peut_quitter,
+    quitter: function (href) {
+      if (!peut_quitter(href)) return false;
       aller(href, true);
       return true;
     },

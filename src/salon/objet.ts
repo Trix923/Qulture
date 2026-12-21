@@ -365,6 +365,7 @@ export class SalonDO extends DurableObject<Env> {
         const deroule = {
           rang: 1 + scores.filter((s) => s > j.score).length,
           joueurs: scores.length,
+          publique: etat.publique,
           oeuvres: manches.map((m) => {
             const o = fiches.get(m.id);
             const e = m.essais[j.id];
