@@ -126,7 +126,7 @@
             noter_heure(message.maintenant);
         } else if (message.type === "chat") {
             // Petit son quand quelqu'un d'autre écrit
-            if (etat && message.message && message.message.joueur !== etat.toi && message.message.numero > dernier_message) jouer_son("message");
+            if (etat && message.message && message.message.joueur !== etat.toi && message.message.numero > dernier_message) jouer_son("clic");   // même son qu'un message qu'on envoie
             ajouter_messages([message.message]);
         } else if (message.type === "verdict") {
             recevoir_verdict(message);
@@ -899,7 +899,7 @@
         // Retour dans une manche déjà jouée (page rechargée, connexion revenue) : où on en était
         const j = moi();
         const deja_trouve = Boolean(j && j.statut === "trouve");
-        trouve_moi = deja_trouve;   // page rechargée après avoir trouvé : l'image s'affiche nette
+        trouve_moi = deja_trouve && etat.joueurs.length <= 1;   // page rechargée après avoir trouvé (seul) : l'image s'affiche nette
         if (etat.phase === "manche" && j && (j.statut === "trouve" || j.statut === "perdu")) {
             mon_tour_fini = true;
             titre_manche.textContent = T(deja_trouve ? "jeu.bien_joue" : "jeu.perdu");
@@ -1111,9 +1111,10 @@
             ouvrir_saisie(false);
             musique_attente();
             jouer_son(v.points === QultureManche.PTS_MAX ? "parfait" : "bonne-reponse");
-            // Trouvé : l'image devient nette tout de suite pour lui (les autres cherchent toujours sur la leur)
-            trouve_moi = true;
-            if (image_prete) reveler_image();
+            // Trouvé : seul, l'image devient nette tout de suite ; à plusieurs, elle continue de se
+            // dépixelliser comme chez les autres (on voit où ils en sont), et devient nette à la fin de la manche
+            trouve_moi = etat.joueurs.length <= 1;
+            if (image_prete && trouve_moi) reveler_image();
             titre_manche.textContent = T("jeu.bien_joue");
             // (à plusieurs, le temps est déjà dans le classement à droite : seulement "en attente des autres")
             texte(sous_titre, etat.joueurs.length > 1 ? T("salon.attente_autres")

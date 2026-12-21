@@ -3495,3 +3495,8 @@ button.code-salon { position: relative; }
 }
 /* Discussion encore vide : le message "dis bonjour" prend la place des messages, centré */
 .discussion-ami .chat-vide { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 12rem; text-align: center; }
+/* Fin de partie : le dessus des boutons 3D (Rejouer, Modifier, Quitter) aligné sur le classement au-dessus */
+#ecran-fin .d-grid > .btn {
+  position: relative;
+  left: var(--q-relief);
+}
