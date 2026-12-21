@@ -172,7 +172,9 @@ def logos_wikipedia(clubs):
         print(f"  {club} ({dossier.split(' - ')[0]}) -> " + (f"{trouves[club]['titre']} : {adresses[club].rsplit('/', 1)[-1]}"
               if club in adresses else "logo du dépôt (" + ("pas trouvé sur Wikidata" if club not in trouves else "pas d'image") + ")"))
     print(f"Logos en grand : {len(adresses)}/{len(clubs)} clubs (les autres gardent le logo du dépôt)")
-    return adresses
+    # Page Wikipédia de chaque club trouvé (lien des vignettes de fin de partie)
+    pages = {c: "https://en.wikipedia.org/wiki/" + quote(e["titre"].replace(" ", "_")) for c, e in trouves.items()}
+    return adresses, pages
 
 
 
@@ -199,7 +201,7 @@ def main():
         chemins = fichiers_du_depot(version)
     rang = {dossier: i for i, (dossier, _, _) in enumerate(CHAMPIONNATS)}
     infos = {dossier: (pays, nom) for dossier, pays, nom in CHAMPIONNATS}
-    grands = {} if "--sans-wikipedia" in sys.argv else logos_wikipedia(
+    grands, pages = ({}, {}) if "--sans-wikipedia" in sys.argv else logos_wikipedia(
         [(c.split("/")[2][:-4], c.split("/")[1]) for c in chemins if c.split("/")[1] in rang])
     lignes = []
     for chemin in chemins:
@@ -216,7 +218,7 @@ def main():
             "resume": f"Club de {championnat} ({pays}), saison 2026-2027.", "createurs": "",
             "image": grands.get(club) or f"https://raw.githubusercontent.com/{DEPOT}/{version}/{quote(chemin)}",
             "popularite": popularite, "note": "", "genres": pays,
-            "resume_en": f"{championnat} club ({dossier.split(' - ')[0]}), 2026-2027 season.", "page": "",
+            "resume_en": f"{championnat} club ({dossier.split(' - ')[0]}), 2026-2027 season.", "page": pages.get(club, ""),
         })
     lignes.sort(key=lambda l: (-l["popularite"], l["titre"]))
     with gzip.open(FICHIER, "wt", encoding="utf-8", newline="") as f:

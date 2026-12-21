@@ -39,7 +39,7 @@ const RANGS = [100, 250, 500];
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..") + sep;
 // Version des données : empreinte des fichiers et de FORMAT (à augmenter quand ce script change la façon de
 // numéroter ou de classer les œuvres : les parties en cours, gardées dans un cookie, sont alors abandonnées)
-const FORMAT = 6;   // 4 : page de l'œuvre (lien des vignettes) ; 5 : films ou séries seulement ; 6 : nouvelles catégories
+const FORMAT = 7;   // 4 : page de l'œuvre (lien des vignettes) ; 5 : films ou séries seulement ; 6 : nouvelles catégories ; 7 : liens Wikipédia (albums, clubs)
 const hash = createHash("sha256").update(`format ${FORMAT}`);
 
 interface Ligne {
@@ -68,6 +68,11 @@ function page_source(l: Ligne, sorte: string): string | null {
   if (l.source === "tmdb") return `https://www.themoviedb.org/${sorte === "serie" ? "tv" : "movie"}/${id}`;
   if (l.source === "tgdb") return `https://thegamesdb.net/game.php?id=${id}`;
   if (l.source === "anilist") return `https://anilist.co/anime/${id}`;
+  // Sans page connue (albums, anciens clubs) : la recherche de Wikipédia, qui ouvre directement l'article
+  // quand il n'y en a qu'un qui correspond
+  const recherche = (q: string) => `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(q)}`;
+  if (l.source === "rollingstone") return recherche(`${l.titre} ${l.createurs} album`);
+  if (l.source === "logo" && l.categorie === "club") return recherche(`${l.titre} football club`);
   return null;
 }
 
