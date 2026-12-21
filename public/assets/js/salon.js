@@ -25,7 +25,8 @@
         placer_chat(id);
     }
 
-    // La discussion suit l'écran visible, et n'apparaît qu'à plusieurs
+    // La discussion suit l'écran visible, et n'apparaît qu'à plusieurs (toujours dans un salon public : d'autres
+    // joueurs peuvent arriver à tout moment)
     function placer_chat(id) {
         const bloc = $("bloc-chat");
         const place = racine.querySelector('.place-chat[data-ecran="' + id + '"]');
@@ -42,7 +43,7 @@
                 champ.setSelectionRange(debut, fin);
             }
         }
-        const plusieurs = etat && etat.joueurs.filter(function (j) { return j.connecte; }).length > 1;
+        const plusieurs = etat && (etat.publique || etat.joueurs.filter(function (j) { return j.connecte; }).length > 1);
         const cache_avant = bloc.classList.contains("d-none");
         bloc.classList.toggle("d-none", !place || !plusieurs);
         // La discussion apparaît (page chargée ou rechargée, 2e joueur arrivé) : on montre les derniers messages
@@ -806,9 +807,9 @@
         montrer("ecran-jeu");
         lire_record();
         ambiance(false);
-        // Seul dans le salon : pas de classement à côté de l'image
+        // Seul dans un salon privé : pas de classement à côté de l'image (en public : classement et discussion)
         const seul = etat.joueurs.length <= 1;
-        $("colonne-classement").classList.toggle("d-none", seul);
+        $("colonne-classement").classList.toggle("d-none", seul && !etat.publique);
         if (cle_manche() !== manche_affichee) nouvelle_manche();
         afficher_joueurs("classement", true);
         sons_trouves();

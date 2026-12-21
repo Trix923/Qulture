@@ -6,7 +6,12 @@ const QultureNotifsAmis = (function () {
     if (!zone || !window.fetch) return { maj: function () {} };
     let compte = 0;              // messages pas lus + demandes reçues
     let precedent = null;        // ce nombre au dernier passage (un son quand il augmente)
-    function son() { if (typeof QultureSons !== "undefined") QultureSons.jouer("notif"); }
+    // (pas deux fois pour le même message : la discussion ouverte vient peut-être de sonner pour lui, voir amis.js)
+    function son() {
+        if (typeof QultureSons === "undefined" || Date.now() - (window.qulture_son_message || 0) < 6000) return;
+        window.qulture_son_message = Date.now();
+        QultureSons.jouer("notif");
+    }
     const montrees = {};         // invitations déjà affichées (par numéro)
 
     // L'en-tête du compte est remplacé à chaque changement de page (navigation.js) : on le recherche à chaque fois

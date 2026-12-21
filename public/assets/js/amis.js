@@ -11,6 +11,7 @@
     let amis = [];
     let ouvert = null;          // ami dont la discussion est ouverte
     let dernier = 0;            // dernier message affiché
+    let deja_charge = false;    // la discussion ouverte a déjà été chargée une fois (ses nouveaux messages sonnent)
     let minuteur_liste = null, minuteur_messages = null;
 
     function actif() {
@@ -194,6 +195,7 @@
     function ouvrir(a) {
         ouvert = a;
         dernier = 0;
+        deja_charge = false;
         messages.replaceChildren();
         $("discussion-vide").classList.add("d-none");
         discussion.classList.remove("d-none");
@@ -224,6 +226,13 @@
     function ajouter(liste) {
         const nouveaux = liste.filter(function (m) { return m.id > dernier; });
         if (!nouveaux.length) return;
+        // Nouveau message de l'ami dans la discussion ouverte : le même son que dans la discussion d'un salon
+        // (pas au chargement de la discussion ; pas deux fois si la notification vient de sonner pour lui)
+        if (deja_charge && nouveaux.some(function (m) { return !m.moi; }) && typeof QultureSons !== "undefined"
+            && Date.now() - (window.qulture_son_message || 0) > 6000) {
+            window.qulture_son_message = Date.now();
+            QultureSons.jouer("clic");
+        }
         const en_bas = dernier === 0 || messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
         nouveaux.forEach(function (m) {
             const li = document.createElement("li");
@@ -271,6 +280,7 @@
             if (!ouvert || ouvert.id !== avec) return;
             if (r.ok) {
                 ajouter(r.messages);
+                deja_charge = true;
                 $("messages-vide").classList.toggle("d-none", messages.children.length > 0);
                 // Ses messages sont lus : la pastille de son nom (et celle du menu) disparaît
                 const a = amis.find(function (x) { return x.id === avec; });
