@@ -140,7 +140,8 @@
         if (ERREURS_DEFINITIVES.indexOf(erreur) !== -1) {
             arret = true;
             arreter_manche();
-            texte($("texte-erreur"), T("salon.erreur." + erreur));
+            const cle = "salon.erreur." + erreur;
+            texte($("texte-erreur"), T(cle) !== cle ? T(cle) : T("salon.erreur.inconnue"));
             montrer("ecran-erreur");
         } else if (erreur === "trop_vite" || erreur === "reponse_chat") {
             const zone = $("chat-erreur");

@@ -38,7 +38,7 @@ export function page_amis(t: Traduire, avec: number | null = null): string {
 
     <div class="col-md-7 colonne-discussion">
       <div class="carte-chat discussion-ami">
-        <p class="text-center text-body-secondary my-5 px-3" id="discussion-vide">${t("js.amis.choisir")}</p>
+        <p class="text-center text-body-secondary my-auto py-5 px-3" id="discussion-vide">${t("js.amis.choisir")}</p>
         <div class="d-none" id="discussion">
           <div class="d-flex align-items-center gap-2 entete-discussion">
             <button type="button" class="btn btn-sm btn-contour d-md-none" id="retour-amis" aria-label="${t("js.amis.retour")}">←</button>

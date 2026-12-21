@@ -1,4 +1,4 @@
-// Nombre de personnes sur le site, dans le menu : le navigateur se signale toutes les 5 s (avec un identifiant
+// Nombre de personnes sur le site, dans le menu : le navigateur se signale toutes les 5 s (20 s en arrière-plan) (avec un identifiant
 // au hasard, gardé dans le navigateur pour qu'un même navigateur avec plusieurs onglets ne compte qu'une fois)
 // et affiche le nombre que renvoie le serveur (src/presence.ts). Un clic dessus ouvre la liste des pseudos
 // (pour les joueurs connectés).
@@ -63,14 +63,21 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
+                // Joueur connecté : ses notifications d'amis arrivent avec (notifs-amis.js les affiche)
+                // (rien : pas connecté, ou plus connecté)
+                document.dispatchEvent(new CustomEvent("qulture:notifs", { detail: d.notifs || null }));
                 afficher_nombre(d.n);
                 zone.classList.remove("d-none");
                 try { localStorage.setItem("en-ligne", JSON.stringify({ n: d.n, quand: Date.now() })); } catch (e) {}
             })
             .catch(function () { /* hors ligne : on réessaiera */ });
     }
-    signaler();
-    setInterval(signaler, 5000);
+    // Toutes les 5 s ; onglet en arrière-plan : toutes les 20 s (moins de requêtes ; le serveur garde alors
+    // la personne 90 s, voir src/presence.ts)
+    (function boucle() {
+        signaler();
+        setTimeout(boucle, document.hidden ? 20000 : 5000);
+    })();
     // De retour sur l'onglet : le nombre est remis à jour tout de suite
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) return;

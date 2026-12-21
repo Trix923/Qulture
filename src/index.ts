@@ -84,8 +84,13 @@ app.post("/en-ligne", async (c) => {
   // inactif : secondes depuis la dernière fois que la personne a touché au site (statut « absent » de ses amis)
   const inactif = Number(c.req.query("inactif") ?? 0);
   const ms = Number.isFinite(inactif) ? Math.min(Math.max(Math.round(inactif), 0), 86_400) * 1000 : 0;
-  return c.json({ n: await presence(c).signaler(id, c.get("joueur") ?? null, Date.now(), ms,
-    c.req.query("cache") === "1") });
+  // Joueur connecté : ses notifications d'amis viennent avec (une seule requête toutes les 5 s, voir notifs-amis.js)
+  const joueur = c.get("joueur") ?? null;
+  const [n, notifs] = await Promise.all([
+    presence(c).signaler(id, joueur, Date.now(), ms, c.req.query("cache") === "1"),
+    joueur ? comptes(c.env).notifications_amis(joueur.id).catch(() => null) : null,
+  ]);
+  return c.json(notifs ? { n, notifs } : { n });
 });
 app.get("/en-ligne/liste", async (c) => {
   c.header("Cache-Control", "no-store");

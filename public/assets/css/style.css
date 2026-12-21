@@ -3515,3 +3515,7 @@ button.code-salon { position: relative; }
     padding: 0 8px 8px 0;   /* place pour le relief des cartes (ombre en bas à droite) */
   }
 }
+/* Partie publique sur téléphone : l'attente (« En attente d'un autre joueur… ») d'abord, puis joueurs et discussion */
+@media (max-width: 991.98px) {
+  #ecran-attente .row:has(#carte-public:not(.d-none)) > .col-lg-8 { order: -1; }
+}

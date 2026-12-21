@@ -1,5 +1,5 @@
 // Personnes sur le site en ce moment (menu, voir assets/js/en-ligne.js).
-// Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 5 s ;
+// Chaque navigateur a un identifiant au hasard (gardé dans le navigateur) et le signale toutes les 5 s (20 s en arrière-plan) ;
 // quelqu'un est compté s'il s'est signalé dans les 15 dernières secondes (90 s si son onglet est caché : le
 // navigateur y ralentit les minuteries, jusqu'à une fois par minute). Pour un joueur connecté, on garde
 // aussi son pseudo et sa photo : les joueurs connectés peuvent voir qui est en ligne (clic sur le compteur).

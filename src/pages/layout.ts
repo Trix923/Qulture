@@ -311,8 +311,9 @@ ${contenu}
   <script src="${v("js/navigation.js")}"></script>
   <script src="${v("js/superposition.js")}"></script>
 ${joueur ? `  <div class="toast-container position-fixed bottom-0 end-0 p-3 notifs-amis" id="notifs-amis" aria-live="polite"></div>
+` : ""}  <!-- (même pas connecté : on peut se connecter sans recharger la page, voir navigation.js) -->
   <script src="${v("js/notifs-amis.js")}"></script>
-` : ""}${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
+${scripts.map((s) => `  <script src="${v("js/" + s)}"></script>`).join("\n")}
 </body>
 </html>`;
 }

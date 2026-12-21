@@ -52,9 +52,11 @@ const FR: { titre: string; maj: string; sections: Section[] } = {
           (pas l'adresse elle-même) sert à limiter le nombre de comptes créés par heure ; elle est effacée au bout
           d'un jour.</li>
           <li><strong>Le compteur « en ligne »</strong> : un identifiant au hasard, gardé dans ton navigateur et sans
-          lien avec ton compte, envoyé toutes les 5 secondes pour compter les personnes sur le site ; le serveur
-          l'oublie 15 secondes après ton départ (90 secondes si l'onglet était en arrière-plan). Si tu es connecté, ton pseudo et ta photo apparaissent pendant ce temps
-          dans la liste « en ligne », que seuls les joueurs connectés peuvent voir.</li>
+          lien avec ton compte, envoyé toutes les 5 secondes (20 en arrière-plan) pour compter les personnes sur le site ; le serveur
+          l'oublie 15 secondes après ton départ (90 secondes si l'onglet était en arrière-plan). Si tu es connecté, ton
+          pseudo et ta photo apparaissent pendant ce temps dans la liste « en ligne », que seuls les joueurs connectés
+          peuvent voir. Le même envoi dit depuis combien de temps tu n'as pas touché au site (souris, clavier, écran) :
+          les autres joueurs te voient « absent » au bout de 15 minutes ; rien d'autre n'est enregistré.</li>
           <li><strong>Ton profil public</strong> : ton pseudo, ta photo, ta date d'inscription, tes statistiques et tes
           dernières parties sont visibles par les autres joueurs (page de profil ouverte depuis un salon, la discussion
           ou la liste « en ligne »). Ton adresse e-mail ne l'est jamais.</li>
@@ -141,9 +143,11 @@ const EN: typeof FR = {
           (not the address itself) is used to limit how many accounts are created per hour; it is erased after one
           day.</li>
           <li><strong>The "online" counter</strong>: a random identifier, kept in your browser and not linked to your
-          account, sent every 5 seconds to count the people on the site; the server forgets it 15 seconds after you
-          leave (90 seconds if the tab was in the background). If you are logged in, your nickname and picture appear during that time in the "online" list, which
-          only logged-in players can see.</li>
+          account, sent every 5 seconds (20 in the background) to count the people on the site; the server forgets it 15 seconds after you
+          leave (90 seconds if the tab was in the background). If you are logged in, your nickname and picture appear
+          during that time in the "online" list, which only logged-in players can see. The same message says how long
+          it has been since you last touched the site (mouse, keyboard, screen): other players see you as "away" after
+          15 minutes; nothing else is recorded.</li>
           <li><strong>Your public profile</strong>: your nickname, picture, sign-up date, stats and latest games can be
           seen by other players (profile page opened from a room, the chat or the "online" list). Your email address
           never is.</li>
