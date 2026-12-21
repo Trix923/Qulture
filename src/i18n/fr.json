@@ -554,5 +554,7 @@
   "profil.mode_prive": "Salon privé · {n} joueurs",
   "profil.mode_public": "Partie publique · {n} joueurs",
   "profil.rang_meilleur": "{rang}e sur {joueurs} joueurs · Top {top} %",
-  "profil.rang_meilleur_premier": "1er sur {joueurs} joueurs · Top 1 %"
+  "profil.rang_meilleur_premier": "1er sur {joueurs} joueurs · Top 1 %",
+  "profil.reseaux": "Comptes associés",
+  "profil.reseau_lie": "Compte {service} associé"
 }

@@ -554,5 +554,7 @@
   "profil.mode_prive": "Private room · {n} players",
   "profil.mode_public": "Public game · {n} players",
   "profil.rang_meilleur": "#{rang} of {joueurs} players · Top {top}%",
-  "profil.rang_meilleur_premier": "#1 of {joueurs} players · Top 1%"
+  "profil.rang_meilleur_premier": "#1 of {joueurs} players · Top 1%",
+  "profil.reseaux": "Linked accounts",
+  "profil.reseau_lie": "{service} account linked"
 }

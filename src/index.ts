@@ -96,8 +96,9 @@ app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_l
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;
-  const [stats, cree] = await Promise.all([comptes(c.env).stats(joueur.id), comptes(c.env).inscription(joueur.id)]);
-  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, cree), ["appel.js", "profil.js"]);
+  const [stats, cree, infos] = await Promise.all([comptes(c.env).stats(joueur.id), comptes(c.env).inscription(joueur.id), comptes(c.env).infos(joueur.id)]);
+  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, cree, { reseaux: infos?.fournisseurs ?? [] }),
+    ["appel.js", "profil.js"]);
 });
 
 // Meilleur score (écran de fin d'une partie en solo : "Ton record", "Nouveau record !")

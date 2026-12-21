@@ -1,6 +1,9 @@
 // Page Profil : les statistiques du compte, enregistrées par le serveur
 // (src/comptes/logique.ts) : elles suivent le joueur sur tous ses appareils.
 import type { Relation } from "../comptes/amis";
+import { nom_fournisseur } from "../comptes/oauth";
+import type { Fournisseur } from "../comptes/logique";
+import { LOGOS } from "./comptes";
 import { PARTIES_PAR_PAGE, pionnier, type Joueur, type Stats } from "../comptes/logique";
 import { CATEGORIES_PRESENTES } from "../donnees";
 import { traducteur, type Traduire } from "../i18n";
@@ -57,7 +60,16 @@ const bouton_ami = (t: Traduire, joueur: Joueur, relation: Relation) => {
           <span>${texte}</span></button>`;
 };
 
-const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null, relation?: Relation) => {
+// Ton profil : les comptes associés (Google, Discord, Twitch, X), en haut à droite
+const reseaux_profil = (t: Traduire, reseaux: Fournisseur[]) => reseaux.length === 0 ? "" : `
+    <div class="reseaux-profil ms-md-auto" aria-label="${esc(t("profil.reseaux"))}">
+      <span class="small text-body-secondary">${t("profil.reseaux")}</span>
+      <div class="d-flex flex-wrap gap-2">${reseaux.map((f) => `
+        <span class="reseau" title="${esc(t("profil.reseau_lie", { service: nom_fournisseur(f) }))}">${LOGOS[f]}${nom_fournisseur(f)}</span>`).join("")}
+      </div>
+    </div>`;
+
+const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null, relation?: Relation, reseaux: Fournisseur[] = []) => {
   const mois = cree === null ? "" : new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
     month: "long", year: "numeric", timeZone: "Europe/Paris",
   }).format(new Date(cree));
@@ -65,7 +77,7 @@ const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris",
   }).format(new Date(cree));
   return `
-  <div class="d-flex align-items-center gap-3 mb-4 entete-profil">
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-4 entete-profil">
     ${avatar(joueur.photo, 80)}
     <div class="min-w-0">
       <div class="d-flex flex-wrap align-items-center gap-2">
@@ -75,17 +87,17 @@ const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null
       </div>
       ${relation !== undefined ? `<div class="mt-2">${bouton_ami(t, joueur, relation)}</div>` : ""}
       ${cree !== null ? `<p class="text-body-secondary mb-0 mt-1 inscrit-depuis"><time datetime="${new Date(cree).toISOString()}" title="${esc(jour)}">${t("profil.inscrit_depuis", { date: mois })}</time></p>` : ""}
-    </div>
+    </div>${reseaux_profil(t, reseaux)}
   </div>`;
 };
 
 // options.public : profil d'un AUTRE joueur (pas de bouton pour lancer une partie) ; options.adresse_parties :
 // où charger les parties suivantes du tableau
 export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueur, cree: number | null = null,
-  options: { public?: boolean; adresse_parties?: string; relation?: Relation } = {}): string {
+  options: { public?: boolean; adresse_parties?: string; relation?: Relation; reseaux?: Fournisseur[] } = {}): string {
   if (s.manches === 0 && s.parties === 0) {
     return `<div class="container py-5">
-  ${entete(t, langue, joueur, cree, options.relation)}
+  ${entete(t, langue, joueur, cree, options.relation, options.reseaux)}
   <div class="card text-center py-5">
     <div class="card-body">
       <h2 class="h4 mb-3">${t("profil.vide_titre")}</h2>
@@ -127,7 +139,7 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
   const reste = s.parties > s.historique.length;
 
   return `<div class="container py-5">
-  ${entete(t, langue, joueur, cree, options.relation)}
+  ${entete(t, langue, joueur, cree, options.relation, options.reseaux)}
 
   <div class="row g-3 mb-5">
     ${carte_stat(t("profil.parties"), String(s.parties))}
