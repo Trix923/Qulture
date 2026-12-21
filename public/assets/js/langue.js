@@ -39,6 +39,8 @@
       lien.classList.add("tourne");   // petit rebond de la pastille
 
       setTimeout(function () {
+        // Page simple avec la musique qui joue : la langue change sans recharger (navigation.js)
+        if (typeof QultureNavigation !== "undefined" && QultureNavigation.langue && QultureNavigation.langue(lien.href)) return;
         window.location.href = lien.href;
       }, duree);
     });

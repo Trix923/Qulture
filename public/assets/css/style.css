@@ -3108,7 +3108,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
   pointer-events: none;
 }
 /* Mon compte : "Mot de passe oublié" en bas du cadre du mot de passe, séparé par un trait */
-.bloc-mdp-oublie { padding-top: 1rem; margin-top: 1.25rem; border-top: 1.5px dashed var(--q-encre, #000); }
+.bloc-mdp-oublie { margin-top: 0.75rem; }
 /* Page Jouer : les deux façons de jouer, avec une petite liste à puces orange */
 .liste-mode { list-style: none; padding-left: 0; display: grid; gap: 0.35rem; }
 .liste-mode li { position: relative; padding-left: 1.3rem; font-weight: 600; }

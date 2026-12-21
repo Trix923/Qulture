@@ -60,10 +60,11 @@ const QultureNavigation = (function () {
     document.body.style.removeProperty("padding-right");
   }
 
-  function aller(href, ajouter) {
+  // options : requête autre qu'une simple lecture (se déconnecter : POST) ; secours : où aller si ça échoue
+  function aller(href, ajouter, options, secours) {
     const numero = ++enCours;
     const url = new URL(href, location.href);
-    return fetch(url.href, { credentials: "same-origin", headers: { Accept: "text/html" } })
+    return fetch(url.href, Object.assign({ credentials: "same-origin", headers: { Accept: "text/html" } }, options || {}))
       .then(function (r) {
         if (!r.ok || !(r.headers.get("Content-Type") || "").includes("text/html")) throw new Error("page");
         const finale = new URL(r.url);
@@ -120,9 +121,20 @@ const QultureNavigation = (function () {
       })
       .catch(function () {
         // Quelque chose a échoué : chargement normal de la page
-        if (numero === enCours) location.href = url.href;
+        if (numero === enCours) location.href = secours || url.href;
       });
   }
+
+  // Se déconnecter (menu du compte) depuis une page simple : sans recharger, la musique continue
+  document.addEventListener("submit", function (e) {
+    const f = e.target;
+    if (e.defaultPrevented || !f.closest(".entete-compte") || new URL(f.action, location.href).pathname !== "/deconnexion") return;
+    if (!possible || !musiqueEnCours() || !douce(new URL(location.href))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (typeof QultureSons !== "undefined") QultureSons.jouer("clic");
+    aller(f.action, true, { method: "POST", body: new FormData(f) }, "/");
+  }, true);
 
   // Clics sur les liens qui ne font pas de bruit (les autres passent par sons.js, qui appelle suivre())
   document.addEventListener("click", function (e) {
@@ -165,7 +177,9 @@ const QultureNavigation = (function () {
   // deux fois ; la fois suivante, chargement normal.
   const SALLE = /^\/salon\/[A-Z]{4}\/?$/;
   function peut_entrer() {
-    return possible && musiqueEnCours() && douce(new URL(location.href)) && typeof QultureManche === "undefined";
+    // (après un changement de langue sans rechargement, QULTURE_LANGUE, lue par le salon, n'est plus la bonne)
+    return possible && musiqueEnCours() && douce(new URL(location.href)) && typeof QultureManche === "undefined"
+      && document.documentElement.lang === QULTURE_LANGUE;
   }
   function charger_script(src) {
     return new Promise(function (ok, erreur) {
@@ -237,6 +251,70 @@ const QultureNavigation = (function () {
     }
   }, true);
 
+  // ---------- Changer de langue sans recharger (la musique continue) ----------
+  // La même page dans l'autre langue est téléchargée : son contenu remplace celui de la page ; dans l'en-tête et le
+  // pied de page, seuls les textes (et les infobulles, liens...) changent, éléments par éléments, sans toucher à ce
+  // que les scripts y ont mis (morceau en cours, personnes en ligne...) ; les textes des scripts (T) aussi.
+  const ATTRIBUTS = ["title", "aria-label", "placeholder", "alt", "href", "hreflang", "lang", "data-invite"];
+  const VIVANTS = ".musique-en-cours, #en-ligne-texte, #liste-en-ligne, .pastille-non-lus, .pastille-compte";
+  function traduire_arbre(ancien, nouveau) {
+    if (ancien.nodeType === 3) { if (ancien.nodeValue !== nouveau.nodeValue) ancien.nodeValue = nouveau.nodeValue; return; }
+    if (ancien.nodeType !== 1 || ancien.tagName !== nouveau.tagName || (ancien.matches && ancien.matches(VIVANTS))) return;
+    ATTRIBUTS.forEach(function (a) {
+      const v = nouveau.getAttribute(a);
+      if (v !== null && ancien.getAttribute(a) !== null && v !== ancien.getAttribute(a)) ancien.setAttribute(a, v);
+    });
+    const a = ancien.childNodes, n = nouveau.childNodes;
+    if (a.length !== n.length) return;   // contenu changé par un script : on n'y touche pas
+    for (let i = 0; i < a.length; i++) if (a[i].nodeType === n[i].nodeType) traduire_arbre(a[i], n[i]);
+  }
+  function peut_changer_langue() {
+    return possible && musiqueEnCours() && douce(new URL(location.href));
+  }
+  function changer_langue(href) {
+    const numero = ++enCours;
+    return fetch(href, { credentials: "same-origin", headers: { Accept: "text/html" } })
+      .then(function (r) {
+        const finale = new URL(r.url || href, location.href);
+        if (!r.ok || !douce(finale) || !(r.headers.get("Content-Type") || "").includes("text/html")) throw new Error("page");
+        return r.text().then(function (html) { return { html: html, finale: finale }; });
+      })
+      .then(function (res) {
+        if (numero !== enCours) return;
+        const doc = new DOMParser().parseFromString(res.html, "text/html");
+        const contenu = doc.getElementById("contenu");
+        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
+        const textes = /const QULTURE_TEXTES = (\{[\s\S]*?\});\n/.exec(Array.from(doc.querySelectorAll("script:not([src])")).map(function (sc) { return sc.textContent; }).join("\n"));
+        if (!contenu || !textes || style(doc) !== style(document)) throw new Error("page");
+        // Textes des scripts : l'objet est gardé (les scripts le lisent), son contenu change
+        const nouveaux = JSON.parse(textes[1]);
+        Object.keys(QULTURE_TEXTES).forEach(function (k) { delete QULTURE_TEXTES[k]; });
+        Object.assign(QULTURE_TEXTES, nouveaux);
+        document.documentElement.lang = doc.documentElement.lang;
+        document.title = doc.title;
+        [["nav.navbar", "nav.navbar"], ["footer", "footer"]].forEach(function (paire) {
+          const a = document.querySelector(paire[0]), n = doc.querySelector(paire[1]);
+          if (a && n) traduire_arbre(a, n);
+        });
+        // Le bouton Jouer et le compte : remplacés (leurs textes et menus)
+        [".entete-jouer", ".entete-compte"].forEach(function (sel) {
+          const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
+          if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
+        });
+        const y = window.scrollY;
+        document.dispatchEvent(new CustomEvent("qulture:quitte-page"));
+        fermer_modales();
+        document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
+        history.replaceState({ douce: true }, "", sansMessage(res.finale.href));
+        window.scrollTo({ top: y, behavior: "instant" });
+        const scripts = Array.from(doc.querySelectorAll("body script[src]"))
+          .map(function (sc) { return sc.getAttribute("src"); })
+          .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
+        return scripts.reduce(function (suite, src) { return suite.then(function () { return executer(src); }); }, Promise.resolve());
+      })
+      .catch(function () { if (numero === enCours) location.href = href; });
+  }
+
   // Quitter un salon (page qui n'est pas "simple") vers une page simple, la playlist du site jouant : sans recharger
   function peut_quitter(href) {
     return possible && musiqueEnCours() && douce(new URL(href, location.href));
@@ -252,6 +330,11 @@ const QultureNavigation = (function () {
       return true;
     },
     peut_quitter: peut_quitter,
+    langue: function (href) {
+      if (!peut_changer_langue()) return false;
+      changer_langue(href);
+      return true;
+    },
     quitter: function (href) {
       if (!peut_quitter(href)) return false;
       aller(href, true);

@@ -74,7 +74,11 @@ const QultureNotifsAmis = (function () {
 
     function maj() {
         return fetch("/amis/notifs", { credentials: "same-origin", headers: { Accept: "application/json" } })
-            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (r) {
+                // Déconnecté (sans recharger la page) : plus rien à demander
+                if (r.status === 401) { clearInterval(minuteur); compte = 0; appliquer(); }
+                return r.ok ? r.json() : null;
+            })
             .then(function (d) {
                 if (!d) return;
                 compte = (d.non_lus || 0) + (d.demandes || 0);
@@ -86,7 +90,7 @@ const QultureNotifsAmis = (function () {
             .catch(function () {});
     }
     maj();
-    setInterval(function () { if (!document.hidden) maj(); }, 15000);
+    const minuteur = setInterval(function () { if (!document.hidden) maj(); }, 15000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) maj(); });
     return { maj: maj };
 })();

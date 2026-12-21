@@ -656,6 +656,9 @@
         etat = null;
         minuteurs.forEach(clearInterval);
         if (ws) { try { ws.close(); } catch (err) { /* déjà fermée */ } }
+        // Plus de musique du salon (attente d'une partie publique, musique de la manche) : la playlist du site
+        musique(false);
+        ambiance("site");
     }
 
     // Autre page ouverte sans recharger (navigation.js, retour arrière confirmé...) : le salon s'arrête

@@ -288,7 +288,7 @@ export function page_compte(t: Traduire, i: InfosCompte): string {
           </form>`}
           ${i.a_mdp && i.email && i.attente !== "mdp" ? `
           <!-- Mot de passe oublié : en bas du cadre, un lien envoyé à l'adresse du compte -->
-          <div class="bloc-mdp-oublie mt-auto">
+          <div class="bloc-mdp-oublie">
             <h3 class="h6 fw-bold mb-1">${t("compte.mdp_oublie_titre")}</h3>
             <p class="small text-body-secondary mb-2">${t("compte.mdp_oublie_compte")}</p>
             <form method="post" action="/mdp-oublie">
