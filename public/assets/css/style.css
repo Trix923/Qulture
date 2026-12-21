@@ -3457,15 +3457,6 @@ button.code-salon { position: relative; }
 }
 .reseau .logo-fournisseur { width: 1rem; height: 1rem; margin: 0; }
 
-/* Vie perdue : sa place reste, un cœur en pointillés */
-#vies .coeur-vide {
-  height: 1.5em;
-  width: 1.5em;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: var(--q-encre, #111);
-  stroke-width: 1.8;
-  stroke-dasharray: 2.2 2;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
+/* Vie perdue : sa place reste, le même cœur (même taille) en pointillés, sans contour ni relief */
+#vies img.coeur-vide { filter: none; }
+[data-bs-theme=dark] #vies img.coeur-vide { filter: invert(1); }

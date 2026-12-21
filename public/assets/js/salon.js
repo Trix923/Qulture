@@ -752,7 +752,7 @@
         // Vies perdues : leur place reste, un cœur en pointillés
         const perdues = Math.max(0, ((etat && etat.vies_max) || 0) - Math.max(0, vies));
         zone_vies.innerHTML = '<img src="/assets/img/coeur.svg" alt="" style="height: 1.5em;">'.repeat(Math.max(0, vies))
-            + '<svg class="coeur-vide" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.2-4.4-9.4-9A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.4 5.2c-2.2 4.6-9.4 9-9.4 9z"/></svg>'.repeat(perdues);
+            + '<img class="coeur-vide" src="/assets/img/coeur-vide.svg" alt="" style="height: 1.5em;">'.repeat(perdues);
         zone_vies.setAttribute("aria-label", T(vies > 1 ? "jeu.vies_restantes" : "jeu.vie_restante", { n: vies }));
     }
     function annoncer(message) { texte($("annonce"), message); }
@@ -1128,7 +1128,8 @@
             jouer_son("vie-perdue");
             annoncer(T("jeu.mauvaise_reponse"));
         } else {
-            const coeur = zone_vies.querySelector("img:last-of-type");
+            const coeurs = zone_vies.querySelectorAll("img:not(.coeur-vide)");
+            const coeur = coeurs[coeurs.length - 1];
             const position = coeur ? coeur.getBoundingClientRect() : null;
             vies = v.vies;
             afficher_vies();
