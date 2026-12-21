@@ -1805,8 +1805,12 @@ button.en-ligne:focus-visible {
 /* Liste des personnes en ligne */
 .liste-en-ligne {
   min-width: 13rem;
-  max-height: 20rem;
+}
+/* 5 joueurs visibles au plus (hauteur réglée par en-ligne.js), les autres en descendant */
+.joueurs-en-ligne {
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .liste-en-ligne .dropdown-item-text {
   white-space: nowrap;

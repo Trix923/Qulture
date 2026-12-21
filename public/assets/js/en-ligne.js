@@ -102,10 +102,21 @@
                 // Le nombre du bouton suit la liste qu'on vient de recevoir
                 const n = d.joueurs.length + d.visiteurs;
                 if (n > 0) afficher_nombre(n);
+                // Les joueurs dans une zone qui défile : 5 visibles au plus ; les visiteurs restent dessous
+                const zone = document.createElement("div");
+                zone.className = "joueurs-en-ligne";
+                zone.append.apply(zone, lignes);
+                const contenu = [zone];
                 if (d.visiteurs > 0) {
-                    lignes.push(ligne((d.visiteurs > 1 ? liste.dataset.visiteurs : liste.dataset.visiteur).replace("{n}", d.visiteurs), "small text-body-secondary"));
+                    contenu.push(ligne((d.visiteurs > 1 ? liste.dataset.visiteurs : liste.dataset.visiteur).replace("{n}", d.visiteurs), "small text-body-secondary"));
                 }
-                liste.replaceChildren.apply(liste, lignes);
+                liste.replaceChildren.apply(liste, contenu);
+                if (lignes.length > 5) {
+                    requestAnimationFrame(function () {
+                        const cinquieme = lignes[4];
+                        zone.style.maxHeight = (cinquieme.offsetTop - zone.offsetTop + cinquieme.offsetHeight) + "px";
+                    });
+                }
             })
             .catch(function () { liste.replaceChildren(ligne(liste.dataset.erreur, "text-body-secondary")); });
     });
