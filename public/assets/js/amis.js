@@ -332,7 +332,11 @@
     charger().then(function () {
         // Ouverte depuis une invitation ou la pastille d'un ami : sa discussion directement (/amis?avec=ID)
         const avec = Number(racine.dataset.avec);
-        const a = amis.find(function (x) { return x.id === avec; });
+        let a = amis.find(function (x) { return x.id === avec; });
+        // Sinon, sur grand écran : la dernière discussion (sur téléphone, la liste d'abord)
+        if (!a && window.matchMedia("(min-width: 768px)").matches) {
+            a = amis.slice().sort(function (x, y) { return (y.dernier || 0) - (x.dernier || 0); })[0];
+        }
         if (a) ouvrir(a);
     });
     minuteur_liste = setInterval(function () { if (!document.hidden) charger(); }, 10000);

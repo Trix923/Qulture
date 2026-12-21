@@ -3236,8 +3236,10 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 }
 .entete-discussion .avatar { width: 40px; height: 40px; }
 .messages-ami {
-  flex: 1;
+  /* hauteur fixe : les messages défilent dedans (sans min-height: 0, la liste grandissait avec eux) */
+  flex: 1 1 auto;
   height: 22rem;
+  min-height: 0;
   max-height: none;
   padding: 0.5rem 0.25rem;
 }
