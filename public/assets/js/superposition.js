@@ -35,6 +35,12 @@ const QultureSuperposition = (function () {
       });
   }
 
+  // Version des fichiers du site (le ?v=... de la feuille de style)
+  function version(d) {
+    const l = d.querySelector('link[href*="/assets/css/style.css"]');
+    return l ? l.getAttribute("href") : "";
+  }
+
   let numero = 0;
   function ouvrir(href, options) {
     const n = ++numero;
@@ -50,7 +56,9 @@ const QultureSuperposition = (function () {
           if (n !== numero) return;
           const doc = new DOMParser().parseFromString(html, "text/html");
           const contenu = doc.getElementById("contenu");
-          if (!contenu) { location.href = finale.href; return; }
+          // Pas de contenu, ou site mis à jour depuis l'ouverture de cette page (autre version du style et des
+          // scripts) : la page s'ouvre normalement, avec la nouvelle version
+          if (!contenu || version(doc) !== version(document)) { location.href = finale.href; return; }
           corps.replaceChildren.apply(corps, Array.from(contenu.childNodes).map(function (noeud) { return document.adoptNode(noeud); }));
           titre.textContent = doc.title;
           // Page faite d'une seule colonne étroite (FAQ, mentions légales, mot de passe oublié...) : une fenêtre

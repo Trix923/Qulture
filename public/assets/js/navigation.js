@@ -60,6 +60,10 @@ const QultureNavigation = (function () {
         const doc = new DOMParser().parseFromString(res.html, "text/html");
         const contenu = doc.getElementById("contenu");
         if (!contenu || doc.documentElement.lang !== document.documentElement.lang) throw new Error("page");
+        // Site mis à jour depuis l'ouverture de la page (autre version du style et des scripts) : chargement
+        // normal, pour avoir la nouvelle version (sinon la nouvelle page s'afficherait avec l'ancien style)
+        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
+        if (style(doc) !== style(document)) throw new Error("version");
 
         // En-tête : seuls changent le bouton Jouer, le profil (actif ou non), le logo (page actuelle) et le
         // lien de la langue (vers la même page dans l'autre langue)
