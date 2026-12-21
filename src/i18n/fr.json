@@ -543,7 +543,6 @@
   "salon.code_montrer": "Afficher le code",
   "salon.code_cacher": "Flouter le code",
   "salon.code_indice": "Clique pour voir le code",
-  "js.profil.points": "{n} pts",
   "js.profil.chargement_partie": "Chargement de la partie…",
   "js.profil.partie_indisponible": "Cette partie n'a pas pu être chargée.",
   "js.profil.rang": "{rang}e sur {joueurs} joueurs",

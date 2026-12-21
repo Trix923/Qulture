@@ -131,7 +131,7 @@
         const res = document.createElement("div");
         res.className = "recap-resultat " + (o.temps !== null ? "trouve" : "rate");
         res.textContent = o.temps !== null
-            ? T("salon.recap_trouve", { temps: nombre(o.temps) }) + " · " + T("profil.points", { n: o.points })
+            ? T("salon.recap_trouve", { temps: nombre(o.temps) })
             : T("salon.recap_rate");
         col.appendChild(res);
         return col;
