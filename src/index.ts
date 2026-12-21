@@ -117,6 +117,12 @@ app.get("/profil/parties", async (c) => {
 
 // Historique du profil : le déroulé d'une partie (ses œuvres, le temps et les points du joueur sur chacune),
 // déplié sous sa ligne (assets/js/profil.js). Les parties sont visibles comme les profils : par tout joueur connecté.
+// Parties enregistrées avant que les albums et les clubs aient un lien : la recherche de Wikipédia
+const page_recherche = (o: { titre: string; annee: number | null; categorie: string }) => {
+  const q = o.categorie === "album" ? `${o.titre} ${o.annee ?? ""} album` : o.categorie === "club" ? `${o.titre} football club` : null;
+  return q ? `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(q.replace(/\s+/g, " "))}` : null;
+};
+
 app.get("/profil/partie/:id", async (c) => {
   c.header("Cache-Control", "no-store");
   const id = Number(c.req.param("id"));
@@ -128,7 +134,7 @@ app.get("/profil/partie/:id", async (c) => {
     joueurs: d.joueurs,
     oeuvres: d.oeuvres.map((o, i) => ({
       titre: o.titre, annee: o.annee, categorie: t("type." + o.categorie), temps: o.temps, points: o.points,
-      page: o.page && /^https:\/\//.test(o.page) ? o.page : null,
+      page: o.page && /^https:\/\//.test(o.page) ? o.page : page_recherche(o),
       // Vignette relayée par le site (les sites d'images n'acceptent pas toujours d'être affichés ailleurs)
       image: o.image ? `/profil/partie/${id}/vignette/${i + 1}` : null,
     })),
