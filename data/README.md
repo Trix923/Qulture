@@ -9,7 +9,8 @@ The files used by the game, ready to use (nothing to run to play):
 | `jeux.csv.gz` | 1,000 video games, the most "played" on IGDB (players' Played lists, the closest to Backloggd's popular ranking; same covers as Backloggd) | IGDB |
 | `animes.csv.gz` | 1,000 anime series (most popular on MyAnimeList) | MyAnimeList (ranking, posters, summaries, season links), Wikidata and `alias_animes.csv` (nicknames) |
 | `drapeaux.csv.gz` | 197 countries (UN members, Kosovo, Palestine, Taiwan, Vatican); the flags themselves are in `public/_i/drapeaux/` (PNG, served by the site) | npm packages world-countries (names, regions) and flag-icons (flags), samayo/country-json (population) |
-| `clubs.csv.gz` | 396 football clubs of the 25 best European leagues (logos relayed from GitHub at a fixed version) | luukhopman/football-logos |
+| `clubs.csv.gz` | 396 football clubs of the 25 best European leagues (big logos from Wikipedia, small fallback logos from GitHub) | Wikidata, Wikipedia, luukhopman/football-logos |
+| `esport.csv.gz` | esports teams (logos from their Wikipedia article; popularity: article views over 12 months; "genres": their games) | Wikipedia |
 | `albums.csv.gz` | Rolling Stone's 500 greatest albums (2023) | AlexJHayward/500-greatest-albums-json (list, covers), eriksandall/Rolling-Stone-500-Greatest-Albums (years) |
 | `livres.csv.gz` | the 1,000 most rated books on Goodreads, French titles for the best known | zygmuntz/goodbooks-10k |
 
@@ -35,6 +36,7 @@ pip install -r requirements.txt
 | 3 | `ajouter_alias.py` | anime: adds the names fans use (Wikidata + `alias_animes.csv`) |
 | 1 | `preparer_drapeaux.py` | flags: names, regions, population, and the flags converted to PNG (needs `cairosvg`) |
 | 1 | `preparer_clubs.py [clone folder]` | football clubs, from the GitHub API, or from a local clone of luukhopman/football-logos |
+| 1 | `preparer_esport.py` | esports teams (list in the script, logos and views from Wikipedia) |
 | 1 | `preparer_albums.py` / `preparer_livres.py` | albums / books (no key needed) |
 | 4 | `verifier_images.py [--retirer] files...` | checks that every image of these files answers (albums, books and clubs come from other sites); `--retirer` removes the broken ones |
 

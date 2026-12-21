@@ -74,12 +74,12 @@ export const emails = {
   },
   bienvenue: (l: Langue, pseudo: string, site: string): Message => l === "en" ? {
     sujet: `Welcome to Qulture, ${pseudo}!`,
-    paragraphes: [`Hi **${pseudo}**,`, "Welcome to Qulture! A picture appears in big pixels and gets sharper every second: the sooner you recognize it, the more points you score.", "Movies, series, video games, anime, flags, football clubs, albums, books… play alone or with friends in a room."],
+    paragraphes: [`Hi **${pseudo}**,`, "Welcome to Qulture! A picture appears in big pixels and gets sharper every second: the sooner you recognize it, the more points you score.", "Movies, series, video games, anime, flags, football clubs, albums, books, esports teams… play alone or with friends in a room."],
     bouton: { texte: "Start a game", lien: site + "/salon" },
     note: "You get this email because an account was created with this address on Qulture.",
   } : {
     sujet: `Bienvenue sur Qulture, ${pseudo} !`,
-    paragraphes: [`Bonjour **${pseudo}**,`, "Bienvenue sur Qulture ! Une image apparaît en gros pixels et se précise seconde après seconde : plus tu la reconnais vite, plus tu marques de points.", "Films, séries, jeux vidéo, animés, drapeaux, clubs de foot, albums, livres… joue seul ou avec tes amis dans un salon."],
+    paragraphes: [`Bonjour **${pseudo}**,`, "Bienvenue sur Qulture ! Une image apparaît en gros pixels et se précise seconde après seconde : plus tu la reconnais vite, plus tu marques de points.", "Films, séries, jeux vidéo, animés, drapeaux, clubs de foot, albums, livres, équipes esport… joue seul ou avec tes amis dans un salon."],
     bouton: { texte: "Lancer une partie", lien: site + "/salon" },
     note: "Tu reçois cet e-mail car un compte a été créé avec cette adresse sur Qulture.",
   },

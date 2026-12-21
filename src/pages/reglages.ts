@@ -61,7 +61,7 @@ const texte_par_categorie = (t: Traduire, cle: string, types: Categorie[] = CATE
 }).join("");
 
 // Ordre d'ajout des catégories au site (pour le tri "Les plus récentes" : la dernière ajoutée d'abord)
-const ORDRE_AJOUT: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre"];
+const ORDRE_AJOUT: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre", "esport"];
 
 // Titre d'une étape (sans numéro)
 const titre_etape = (texte: string, marge = "mb-3") =>

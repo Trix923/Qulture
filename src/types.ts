@@ -1,7 +1,7 @@
 // Types communs au worker et au script de construction des données.
 
 // Catégories du jeu ; "film" regroupe les films et les séries
-export type Categorie = "film" | "jeu" | "anime" | "drapeau" | "club" | "album" | "livre";
+export type Categorie = "film" | "jeu" | "anime" | "drapeau" | "club" | "album" | "livre" | "esport";
 // Sorte d'œuvre : comme la catégorie, mais distingue les séries des films (nom affiché, "Créée par"...)
 export type Sorte = Categorie | "serie";
 export type Langue = "fr" | "en";

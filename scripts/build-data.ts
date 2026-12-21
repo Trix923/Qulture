@@ -23,11 +23,11 @@ import { mots_de } from "../src/validation/validation.ts";
 import type { Categorie, DetailOeuvre, IndexDonnees, Sorte } from "../src/types.ts";
 
 // Fichiers de données, dans l'ordre des catégories ; un fichier absent est ignoré
-const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz", "drapeaux.csv.gz", "clubs.csv.gz", "albums.csv.gz", "livres.csv.gz"];
-const CATEGORIES: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre"];   // même ordre que src/donnees.ts
+const FICHIERS = ["films.csv.gz", "series.csv.gz", "jeux.csv.gz", "animes.csv.gz", "drapeaux.csv.gz", "clubs.csv.gz", "albums.csv.gz", "livres.csv.gz", "esport.csv.gz"];
+const CATEGORIES: Categorie[] = ["film", "jeu", "anime", "drapeau", "club", "album", "livre", "esport"];   // même ordre que src/donnees.ts
 // Colonne "categorie" des fichiers -> sorte d'œuvre (film_en / film_fr : anciens fichiers de films)
 const SORTES: Record<string, Sorte> = { film: "film", film_en: "film", film_fr: "film", serie: "serie", jeu: "jeu", anime: "anime",
-  drapeau: "drapeau", club: "club", album: "album", livre: "livre" };
+  drapeau: "drapeau", club: "club", album: "album", livre: "livre", esport: "esport" };
 const categorie_de = (sorte: Sorte): Categorie => (sorte === "serie" ? "film" : sorte);
 const TAILLE_LOT = 32;
 

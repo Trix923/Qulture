@@ -7,7 +7,7 @@ import { v } from "./layout";
 // Texte de présentation de chaque catégorie (clés de src/i18n)
 const TEXTES_CATEGORIES: Record<Categorie, string> = {
   film: "accueil.films", jeu: "accueil.jeux", anime: "accueil.animes",
-  drapeau: "accueil.drapeaux", club: "accueil.clubs", album: "accueil.albums", livre: "accueil.livres",
+  drapeau: "accueil.drapeaux", club: "accueil.clubs", album: "accueil.albums", livre: "accueil.livres", esport: "accueil.esport",
 };
 const carte_categorie = (titre: string, texte: string) => `
       <div class="col-md-4">

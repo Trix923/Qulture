@@ -7,7 +7,7 @@
 #   jeux (IGDB)               : TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET (la même application Twitch que la connexion)
 #   films et séries (TMDB)    : TMDB_TOKEN (jeton d'accès en lecture de themoviedb.org), ou TMDB_CLE (clé API)
 #   animés (MyAnimeList)      : MAL_CLIENT_ID
-#   livres, albums, clubs, drapeaux : aucune clé
+#   livres, albums, clubs, drapeaux, esport : aucune clé
 name: Mise à jour des données
 
 on:
@@ -17,7 +17,7 @@ on:
         description: Catégorie à refaire
         type: choice
         default: jeux
-        options: [jeux, films et séries, animés, livres, albums, clubs, drapeaux, "sans clé (livres, albums, clubs, drapeaux)", tout, vérifier des jeux]
+        options: [jeux, films et séries, animés, livres, albums, clubs, drapeaux, esport, "sans clé (livres, albums, clubs, drapeaux, esport)", tout, vérifier des jeux]
       jeux:
         description: "Vérifier des jeux : noms séparés par des ; (ex. Mario Kart 8 Deluxe; Hades)"
         type: string
@@ -107,21 +107,21 @@ jobs:
           python ajouter_alias.py
 
       - name: Livres
-        if: inputs.categorie == 'livres' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
+        if: inputs.categorie == 'livres' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux, esport)'
         working-directory: data
         run: |
           python preparer_livres.py
           python verifier_images.py --retirer livres.csv.gz
 
       - name: Albums
-        if: inputs.categorie == 'albums' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
+        if: inputs.categorie == 'albums' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux, esport)'
         working-directory: data
         run: |
           python preparer_albums.py
           python verifier_images.py --retirer albums.csv.gz
 
       - name: Clubs de foot
-        if: inputs.categorie == 'clubs' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
+        if: inputs.categorie == 'clubs' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux, esport)'
         working-directory: data
         run: |
           git clone --depth 1 https://github.com/luukhopman/football-logos.git "$RUNNER_TEMP/football-logos"
@@ -129,9 +129,14 @@ jobs:
           python verifier_images.py --retirer clubs.csv.gz
 
       - name: Drapeaux
-        if: inputs.categorie == 'drapeaux' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux)'
+        if: inputs.categorie == 'drapeaux' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux, esport)'
         working-directory: data
         run: python preparer_drapeaux.py
+
+      - name: Équipes esport
+        if: inputs.categorie == 'esport' || inputs.categorie == 'tout' || inputs.categorie == 'sans clé (livres, albums, clubs, drapeaux, esport)'
+        working-directory: data
+        run: python preparer_esport.py
 
       - name: Vérification de jeux absents (n'enregistre rien)
         if: inputs.categorie == 'vérifier des jeux'

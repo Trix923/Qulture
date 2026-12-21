@@ -122,9 +122,28 @@ const QultureManche = (function () {
         }
 
         // Image d'origine, sans pixellisation
-        // Fond blanc sous l'image : les logos (clubs de foot) ont un fond transparent, qui serait noir une
-        // fois pixellisé ; avec un fond blanc, l'image pixellisée et l'image nette ont les mêmes couleurs.
-        const FOND = "#ffffff";
+        // Fond sous l'image : les logos (clubs de foot, équipes esport) ont un fond transparent, qui serait noir
+        // une fois pixellisé ; avec un fond plein, l'image pixellisée et l'image nette ont les mêmes couleurs.
+        // Blanc d'habitude ; sombre pour un logo transparent presque tout blanc (sinon il disparaîtrait).
+        let FOND = "#ffffff";
+        function choisir_fond(image) {
+            try {
+                const c = document.createElement("canvas");
+                c.width = c.height = 48;
+                const x = c.getContext("2d", { willReadFrequently: true });
+                x.drawImage(image, 0, 0, 48, 48);
+                const d = x.getImageData(0, 0, 48, 48).data;
+                let transparents = 0, opaques = 0, clarte = 0;
+                for (let i = 0; i < d.length; i += 4) {
+                    if (d[i + 3] < 128) { transparents++; continue; }
+                    opaques++;
+                    clarte += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+                }
+                return transparents > d.length / 40 && opaques > 0 && clarte / opaques > 0.82 ? "#1f1a16" : "#ffffff";
+            } catch (e) {
+                return "#ffffff";
+            }
+        }
         function dessiner_nette() {
             ctx.imageSmoothingEnabled = true;
             ctx.fillStyle = FOND;
@@ -225,6 +244,7 @@ const QultureManche = (function () {
             cols_affiche = 0;
             image_nette = false;
             revelee = false;
+            FOND = choisir_fond(img);
 
             // On lit les pixels de l'image une seule fois, dans un canvas temporaire.
             const tmp = document.createElement("canvas");
