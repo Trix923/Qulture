@@ -33,6 +33,7 @@ export const PSEUDO_MIN = 3;
 export const PSEUDO_MAX = 20;
 export const MDP_MIN = 8;
 export const PARTIES_PAR_PAGE = 10;   // dernières parties du profil : 10 à la fois
+export const DEROULES_GARDES = 200;   // déroulé (œuvres, temps) gardé pour les 200 dernières parties d'un joueur
 export const PHOTO_MAX = 512 * 1024;   // octets (la page réduit la photo à 256 x 256 avant l'envoi)
 
 const SCHEMA = [
@@ -105,6 +106,7 @@ const COLONNES: [string, string, string][] = [
   ["comptes", "photo", "TEXT"],              // clé de la photo de profil
   ["identites", "photo_url", "TEXT"],        // photo du compte Google / Discord / Twitch (dernière connexion)
   ["comptes", "bienvenue", "INTEGER"],       // 1 : l'e-mail de bienvenue est parti
+  ["parties", "deroule", "TEXT"],            // déroulé de la partie (JSON, voir Deroule) ; absent pour les anciennes
 ];
 
 // ---------- Outils ----------
@@ -648,16 +650,32 @@ export class Comptes {
       compte, categorie, trouve ? 1 : 0, temps, points, multi ? 1 : 0, maintenant);
   }
 
-  enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean, maintenant = Date.now()) {
-    this.sql("INSERT INTO parties (compte, score, trouvees, manches, multi, quand) VALUES (?, ?, ?, ?, ?, ?)",
-      compte, score, trouvees, manches, multi ? 1 : 0, maintenant);
+  enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean, deroule: string | null = null, maintenant = Date.now()) {
+    this.sql("INSERT INTO parties (compte, score, trouvees, manches, multi, quand, deroule) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      compte, score, trouvees, manches, multi ? 1 : 0, maintenant, deroule && deroule.length <= 20_000 ? deroule : null);
+    // Seul le déroulé des DEROULES_GARDES dernières parties est gardé (les scores, eux, restent)
+    this.sql(`UPDATE parties SET deroule = NULL WHERE compte = ? AND deroule IS NOT NULL AND rowid NOT IN
+              (SELECT rowid FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ?)`, compte, compte, DEROULES_GARDES);
+  }
+
+  // Déroulé d'une partie (n° de la partie), s'il a été gardé
+  partie(id: number): Deroule | null {
+    const l = this.sql("SELECT deroule FROM parties WHERE rowid = ?", id)[0];
+    if (!l || typeof l.deroule !== "string") return null;
+    try {
+      return JSON.parse(l.deroule) as Deroule;
+    } catch {
+      return null;
+    }
   }
 
   // Parties du compte, de la plus récente à la plus ancienne : PARTIES_PAR_PAGE à partir de la n° "depuis"
   historique(compte: number, depuis = 0): Stats["historique"] {
-    return this.sql("SELECT score, trouvees, manches, multi, quand FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ? OFFSET ?",
+    return this.sql(`SELECT rowid AS id, score, trouvees, manches, multi, quand, deroule IS NOT NULL AS deroule
+                      FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ? OFFSET ?`,
       compte, PARTIES_PAR_PAGE, Math.max(0, Math.floor(depuis)))
-      .map((l) => ({ score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1, quand: Number(l.quand) }));
+      .map((l) => ({ id: Number(l.id), score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1,
+        quand: Number(l.quand), deroule: Number(l.deroule) === 1 }));
   }
 
   stats(compte: number): Stats {
@@ -702,5 +720,12 @@ export interface Stats {
   points: number;                 // total des points de ses manches (score moyen par manche : points / manches)
   temps_moyen: number | null;
   categories: Record<string, { manches: number; trouvees: number; points: number }>;
-  historique: { score: number; trouvees: number; manches: number; multi: boolean; quand: number }[];
+  historique: { id: number; score: number; trouvees: number; manches: number; multi: boolean; quand: number; deroule: boolean }[];
+}
+
+// Déroulé d'une partie (historique du profil) : ses œuvres dans l'ordre, et pour ce joueur son temps et ses points
+export interface Deroule {
+  rang: number;      // sa place (1 : premier)
+  joueurs: number;   // nombre de joueurs de la partie
+  oeuvres: { titre: string; annee: number | null; categorie: string; image: string | null; page: string | null; temps: number | null; points: number }[];
 }

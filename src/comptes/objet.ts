@@ -69,11 +69,12 @@ export class ComptesDO extends DurableObject<Env> {
   enregistrer_manche(compte: number, categorie: string, trouve: boolean, temps: number | null, points: number, multi: boolean) {
     this.c.enregistrer_manche(compte, categorie, trouve, temps, points, multi);
   }
-  enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean) {
-    this.c.enregistrer_partie(compte, score, trouvees, manches, multi);
+  enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean, deroule: string | null = null) {
+    this.c.enregistrer_partie(compte, score, trouvees, manches, multi, deroule);
   }
   stats(compte: number) { return this.c.stats(compte); }
   historique(compte: number, depuis: number) { return this.c.historique(compte, depuis); }
+  partie(id: number) { return this.c.partie(id); }
 
   // Amis (voir amis.ts)
   relation(moi: number, autre: number) { return this.a.relation(moi, autre); }

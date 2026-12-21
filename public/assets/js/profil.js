@@ -63,3 +63,103 @@
         });
     }
 })();
+
+// Historique : un clic sur une partie la déplie sous sa ligne. Ses œuvres apparaissent une à une, dans l'ordre
+// des manches (comme à la fin de la partie), avec le temps et les points du joueur ; un clic sur une œuvre
+// ouvre sa page (MyAnimeList, TMDB, IGDB...).
+(function () {
+    const corps = document.getElementById("lignes-parties");
+    if (!corps || !window.fetch) return;
+
+    function nombre(x) { return String(x).replace(".", T("decimal")); }
+
+    function carte(o, i) {
+        const col = document.createElement("div");
+        col.className = "deroule-oeuvre";
+        col.style.animationDelay = (i * 90) + "ms";
+        const lien = document.createElement(o.page ? "a" : "div");
+        lien.className = "recap-oeuvre";
+        if (o.page) {
+            lien.href = o.page;
+            lien.target = "_blank";
+            lien.rel = "noopener";
+            lien.title = T("salon.voir_oeuvre", { titre: o.titre });
+        }
+        const numero = document.createElement("span");
+        numero.className = "numero-manche";
+        numero.textContent = i + 1;
+        lien.appendChild(numero);
+        if (o.image) {
+            const img = document.createElement("img");
+            img.src = o.image;
+            img.alt = "";
+            img.loading = "lazy";
+            lien.appendChild(img);
+        }
+        const titre = document.createElement("div");
+        titre.className = "recap-titre";
+        titre.textContent = o.titre + (o.annee ? " (" + o.annee + ")" : "");
+        lien.appendChild(titre);
+        const cat = document.createElement("div");
+        cat.className = "small text-body-secondary";
+        cat.textContent = o.categorie;
+        lien.appendChild(cat);
+        col.appendChild(lien);
+        const res = document.createElement("div");
+        res.className = "recap-resultat " + (o.temps !== null ? "trouve" : "rate");
+        res.textContent = o.temps !== null
+            ? T("salon.recap_trouve", { temps: nombre(o.temps) }) + " · " + T("profil.points", { n: o.points })
+            : T("salon.recap_rate");
+        col.appendChild(res);
+        return col;
+    }
+
+    function deplier(ligne) {
+        const ouverte = ligne.getAttribute("aria-expanded") === "true";
+        const suivante = ligne.nextElementSibling;
+        if (ouverte) {
+            ligne.setAttribute("aria-expanded", "false");
+            if (suivante && suivante.classList.contains("detail-partie")) suivante.remove();
+            return;
+        }
+        ligne.setAttribute("aria-expanded", "true");
+        const detail = document.createElement("tr");
+        detail.className = "detail-partie";
+        const cellule = document.createElement("td");
+        cellule.colSpan = 3;
+        const zone = document.createElement("div");
+        zone.className = "deroule-partie";
+        zone.textContent = T("profil.chargement_partie");
+        cellule.appendChild(zone);
+        detail.appendChild(cellule);
+        ligne.after(detail);
+        fetch("/profil/partie/" + ligne.dataset.partie, { credentials: "same-origin", headers: { Accept: "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(function (d) {
+                zone.replaceChildren();
+                if (d.joueurs > 1) {
+                    const rang = document.createElement("p");
+                    rang.className = "fw-bold mb-2 rang-partie";
+                    rang.textContent = T(d.rang === 1 ? "profil.rang_premier" : "profil.rang", { rang: d.rang, joueurs: d.joueurs });
+                    zone.appendChild(rang);
+                }
+                const grille = document.createElement("div");
+                grille.className = "grille-deroule";
+                d.oeuvres.forEach(function (o, i) { grille.appendChild(carte(o, i)); });
+                zone.appendChild(grille);
+            })
+            .catch(function () { zone.textContent = T("profil.partie_indisponible"); });
+    }
+
+    corps.addEventListener("click", function (e) {
+        const ligne = e.target.closest && e.target.closest(".ligne-partie");
+        if (ligne && corps.contains(ligne)) deplier(ligne);
+    });
+    corps.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const ligne = e.target.closest && e.target.closest(".ligne-partie");
+        if (!ligne) return;
+        e.preventDefault();
+        deplier(ligne);
+    });
+})();

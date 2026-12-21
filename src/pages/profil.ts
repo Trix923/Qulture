@@ -23,9 +23,10 @@ export function lignes_parties(langue: Langue, historique: Stats["historique"]):
   const date = new Intl.DateTimeFormat(langue === "en" ? "en-GB" : "fr-FR", {
     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
   });
+  // Une partie dont le déroulé est gardé se déplie d'un clic (ses œuvres, comme à la fin de la partie)
   return historique.map((p) => `
-              <tr>
-                <td>${date.format(new Date(p.quand))}</td>
+              <tr${p.deroule ? ` class="ligne-partie" data-partie="${p.id}" tabindex="0" role="button" aria-expanded="false"` : ""}>
+                <td>${p.deroule ? `<span class="chevron-partie" aria-hidden="true"></span>` : ""}${date.format(new Date(p.quand))}</td>
                 <td>${p.score}</td>
                 <td>${p.trouvees} / ${p.manches}</td>
               </tr>`).join("");
@@ -133,7 +134,8 @@ export function page_profil(t: Traduire, langue: Langue, s: Stats, joueur: Joueu
     </div>
 
     <div class="col-lg-7">
-      <h2 class="h4 fw-bold mb-3">${t("profil.dernieres")}</h2>
+      <h2 class="h4 fw-bold mb-1">${t("profil.dernieres")}</h2>
+      <p class="small text-body-secondary mb-2">${t("profil.deplier")}</p>
       <div class="table-responsive defilement-parties" id="zone-parties" tabindex="0" aria-label="${t("profil.dernieres")}"
            data-depuis="${s.historique.length}" data-total="${s.parties}" data-adresse="${esc(options.adresse_parties ?? "/profil/parties")}">
         <table class="table table-hover align-middle">

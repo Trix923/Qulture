@@ -535,5 +535,11 @@
   "mode.etape_sorte": "Films, séries ou les deux",
   "salon.code_montrer": "Afficher le code",
   "salon.code_cacher": "Flouter le code",
-  "salon.code_indice": "Clique pour voir le code"
+  "salon.code_indice": "Clique pour voir le code",
+  "js.profil.points": "{n} pts",
+  "js.profil.chargement_partie": "Chargement de la partie…",
+  "js.profil.partie_indisponible": "Cette partie n'a pas pu être chargée.",
+  "js.profil.rang": "{rang}e sur {joueurs} joueurs",
+  "js.profil.rang_premier": "1er sur {joueurs} joueurs",
+  "profil.deplier": "Clique sur une partie pour voir ses œuvres"
 }

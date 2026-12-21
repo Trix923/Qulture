@@ -229,15 +229,19 @@ describe("pseudo, statistiques, suppression", () => {
     comptes.enregistrer_manche(a.joueur.id, "film", true, 4, 900, false);
     comptes.enregistrer_manche(a.joueur.id, "film", false, null, 0, false);
     comptes.enregistrer_manche(a.joueur.id, "anime", true, 2, 1000, true);
-    comptes.enregistrer_partie(a.joueur.id, 1900, 2, 3, false, 10);
-    comptes.enregistrer_partie(a.joueur.id, 1000, 1, 1, true, 20);
+    comptes.enregistrer_partie(a.joueur.id, 1900, 2, 3, false, null, 10);
+    comptes.enregistrer_partie(a.joueur.id, 1000, 1, 1, true, JSON.stringify(DEROULE), 20);
     const s = comptes.stats(a.joueur.id);
     expect(s).toMatchObject({ parties: 2, meilleur: 1900, manches: 3, trouvees: 2, temps_moyen: 3,
       categories: { film: { manches: 2, trouvees: 1 }, anime: { manches: 1, trouvees: 1 } } });
     expect(s.historique.map((p) => p.score)).toEqual([1000, 1900]);   // la plus récente d'abord
+    // Déroulé de la partie (historique du profil) : gardé, lisible par son numéro
+    expect(s.historique.map((p) => p.deroule)).toEqual([true, false]);
+    expect(comptes.partie(s.historique[0].id)).toEqual(DEROULE);
+    expect(comptes.partie(s.historique[1].id)).toBeNull();
     expect(comptes.stats(b.joueur.id)).toMatchObject({ parties: 0, manches: 0, temps_moyen: null });
     // Dernières parties : 10 à la fois, de la plus récente à la plus ancienne
-    for (let i = 1; i <= 23; i++) comptes.enregistrer_partie(b.joueur.id, i, 0, 10, false, 100 + i);
+    for (let i = 1; i <= 23; i++) comptes.enregistrer_partie(b.joueur.id, i, 0, 10, false, null, 100 + i);
     expect(comptes.stats(b.joueur.id).historique.map((p) => p.score)).toEqual([23, 22, 21, 20, 19, 18, 17, 16, 15, 14]);
     expect(comptes.historique(b.joueur.id, 10).map((p) => p.score)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4]);
     expect(comptes.historique(b.joueur.id, 20).map((p) => p.score)).toEqual([3, 2, 1]);
@@ -249,6 +253,8 @@ describe("pseudo, statistiques, suppression", () => {
     expect((await comptes.connecter("a@b.fr", "motdepasse1")).ok).toBe(false);
   });
 });
+
+const DEROULE = { rang: 1, joueurs: 2, oeuvres: [{ titre: "Akira", annee: 1988, categorie: "anime", image: null, page: null, temps: 2, points: 1000 }] };
 
 describe("photo de profil", () => {
   const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);

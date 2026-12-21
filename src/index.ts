@@ -21,7 +21,8 @@ import { page_faq } from "./pages/faq";
 import { page_credits } from "./pages/layout";
 import { page_legal } from "./pages/legal";
 import { lignes_parties, page_profil } from "./pages/profil";
-import { choisir_langue } from "./i18n";
+import { choisir_langue, traducteur } from "./i18n";
+import { lire_image } from "./images";
 import { routes_salon } from "./salon/routes";
 import { prechauffer } from "./validation/catalogue";
 
@@ -112,6 +113,39 @@ app.get("/profil/parties", async (c) => {
   if (!Number.isInteger(depuis) || depuis < 0 || depuis > 1_000_000) return c.json({ erreur: "depuis" }, 400);
   const historique = await comptes(c.env).historique(c.get("joueur")!.id, depuis);
   return c.json({ lignes: lignes_parties(choisir_langue(c), historique), n: historique.length });
+});
+
+// Historique du profil : le déroulé d'une partie (ses œuvres, le temps et les points du joueur sur chacune),
+// déplié sous sa ligne (assets/js/profil.js). Les parties sont visibles comme les profils : par tout joueur connecté.
+app.get("/profil/partie/:id", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const id = Number(c.req.param("id"));
+  const d = Number.isInteger(id) && id > 0 ? await comptes(c.env).partie(id) : null;
+  if (!d) return c.json({ erreur: "introuvable" }, 404);
+  const t = traducteur(choisir_langue(c));
+  return c.json({
+    rang: d.rang,
+    joueurs: d.joueurs,
+    oeuvres: d.oeuvres.map((o, i) => ({
+      titre: o.titre, annee: o.annee, categorie: t("type." + o.categorie), temps: o.temps, points: o.points,
+      page: o.page && /^https:\/\//.test(o.page) ? o.page : null,
+      // Vignette relayée par le site (les sites d'images n'acceptent pas toujours d'être affichés ailleurs)
+      image: o.image ? `/profil/partie/${id}/vignette/${i + 1}` : null,
+    })),
+  });
+});
+
+app.get("/profil/partie/:id/vignette/:n", async (c) => {
+  const id = Number(c.req.param("id")), n = Number(c.req.param("n"));
+  const d = Number.isInteger(id) && id > 0 && Number.isInteger(n) && n > 0 ? await comptes(c.env).partie(id) : null;
+  const adresse = d?.oeuvres[n - 1]?.image;
+  if (!adresse) return c.notFound();
+  const image = await lire_image(c.env, adresse, (p) => c.executionCtx.waitUntil(p));
+  if (!image) return c.body(null, 502);
+  // Toujours la même image à cette adresse : le navigateur peut la garder
+  return new Response(image.body, {
+    headers: { "Content-Type": image.headers.get("Content-Type") ?? "image/jpeg", "Cache-Control": "private, max-age=604800" },
+  });
 });
 
 // Profil d'un autre joueur (/joueur/Pseudo) : ses statistiques, ouvertes par-dessus la page (superposition.js)

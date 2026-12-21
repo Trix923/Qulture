@@ -25,8 +25,7 @@ const QultureSons = (function () {
     "fin-timer":     { fichier: "end-timer.mp3",      volume: 0.50 },
     "parfait":       { fichier: "success_1000.mp3",   volume: 0.40 },  // 1000 points (5 dB plus faible que valid-answer)
     "autre-trouve":  { fichier: "autre-trouve.mp3",   volume: 0.35 },  // un autre joueur a trouvé (bien audible par-dessus la musique)
-    "bip":           { fichier: "bip.mp3",            volume: 0.07 },  // compte à rebours : 3, 2, 1...
-    "bip-final":     { fichier: "bip-final.mp3",      volume: 0.07 },  // ... partez ! (plus long, plus aigu)
+    "bip":           { fichier: "bip.mp3",            volume: 0.07 },  // compte à rebours : 3, 2, 1 (puis "debut")
     "message":       { fichier: "message.mp3",        volume: 0.06 }   // nouveau message dans la discussion
   };
 

@@ -535,5 +535,11 @@
   "mode.etape_sorte": "Movies, TV series or both",
   "salon.code_montrer": "Show the code",
   "salon.code_cacher": "Blur the code",
-  "salon.code_indice": "Click to see the code"
+  "salon.code_indice": "Click to see the code",
+  "js.profil.points": "{n} pts",
+  "js.profil.chargement_partie": "Loading the game…",
+  "js.profil.partie_indisponible": "This game couldn't be loaded.",
+  "js.profil.rang": "#{rang} of {joueurs} players",
+  "js.profil.rang_premier": "1st of {joueurs} players",
+  "profil.deplier": "Click a game to see its works"
 }

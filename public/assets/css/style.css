@@ -3364,3 +3364,50 @@ button.code-salon { position: relative; }
   pointer-events: none;
 }
 .code-salon:not(.floute) .code-indice { display: none; }
+
+/* ---------- Profil : une partie de l'historique, dépliée sous sa ligne ---------- */
+.ligne-partie { cursor: pointer; }
+.ligne-partie:focus-visible { outline: 3px solid var(--q-encre); outline-offset: -3px; }
+.chevron-partie {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.55em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(-45deg);
+  transition: transform 0.2s ease;
+}
+.ligne-partie[aria-expanded="true"] .chevron-partie { transform: translateY(-0.25em) rotate(45deg); }
+.ligne-partie[aria-expanded="true"] > td { font-weight: 700; }
+.detail-partie > td { padding: 0.5rem 0.25rem 1rem !important; }
+.deroule-partie { animation: deroule-ouvre 0.25s ease-out; }
+.grille-deroule {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+}
+/* Les œuvres apparaissent une à une, dans l'ordre des manches */
+.deroule-oeuvre { opacity: 0; animation: deroule-carte 0.35s ease-out forwards; }
+.deroule-oeuvre .recap-oeuvre { position: relative; display: block; text-decoration: none; color: inherit; }
+.deroule-oeuvre .recap-resultat { white-space: normal; text-align: center; }
+.numero-manche {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  z-index: 1;
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border: 2px solid #111;
+  border-radius: 999px;
+  background-color: var(--q-orange);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+}
+@keyframes deroule-ouvre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes deroule-carte { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .deroule-oeuvre, .deroule-partie { animation: none; opacity: 1; }
+}

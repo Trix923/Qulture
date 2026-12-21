@@ -356,12 +356,28 @@ export class SalonDO extends DurableObject<Env> {
     }
     if (etat.phase === "fin" && !etat.partie_notee) {
       etat.partie_notee = true;
-      for (const j of etat.joueurs) {
-        const jouees = etat.manches.filter((m, k) => a_joue(j.id, m) || (j.connecte && a_participe(j, k + 1)));
-        if (!Number.isFinite(compte(j.jeton)) || jouees.length === 0) continue;
-        const trouvees = etat.manches.filter((m) => m.essais[j.id]?.trouve).length;
-        this.ctx.waitUntil(stub.enregistrer_partie(compte(j.jeton), j.score, trouvees, etat.manches.length, true));
-      }
+      const joueurs = etat.joueurs.filter((j) => Number.isFinite(compte(j.jeton))
+        && etat.manches.some((m, k) => a_joue(j.id, m) || (j.connecte && a_participe(j, k + 1))));
+      const manches = etat.manches.map((m) => ({ id: m.id, essais: m.essais }));
+      const scores = etat.joueurs.map((j) => j.score);
+      // Le déroulé de la partie (pour l'historique du profil) : les œuvres, et pour chacun son temps et ses points
+      this.ctx.waitUntil(details(this.env, manches.map((m) => m.id)).then((fiches) => Promise.all(joueurs.map((j) => {
+        const deroule = {
+          rang: 1 + scores.filter((s) => s > j.score).length,
+          joueurs: scores.length,
+          oeuvres: manches.map((m) => {
+            const o = fiches.get(m.id);
+            const e = m.essais[j.id];
+            return {
+              titre: o?.titre ?? "?", annee: o?.annee ?? null, categorie: CATEGORIES[INDEX.categorie[m.id - 1]],
+              image: o ? miniature(o.image) : null, page: o?.page ?? null,
+              temps: e?.trouve ? e.temps : null, points: e?.points ?? 0,
+            };
+          }),
+        };
+        const trouvees = manches.filter((m) => m.essais[j.id]?.trouve).length;
+        return stub.enregistrer_partie(compte(j.jeton), j.score, trouvees, manches.length, scores.length > 1, JSON.stringify(deroule));
+      }))).catch(() => {}));
     }
   }
 

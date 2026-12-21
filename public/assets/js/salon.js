@@ -901,8 +901,8 @@
         if (!$("compte-rebours").classList.contains("d-none")) {
             $("compte-rebours").classList.add("d-none");
             if (!mon_tour_fini) {
-                // ... et le long bip aigu du départ (seulement si le compte à rebours a été entendu)
-                if (dernier_bip !== null && t < 1) jouer_son("bip-final");
+                // ... et le son du début de manche (seulement si le compte à rebours a été entendu)
+                if (dernier_bip !== null && t < 1) jouer_son("debut");
                 musique(true);
                 ouvrir_saisie(true);
             } else {
