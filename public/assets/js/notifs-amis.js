@@ -6,7 +6,7 @@ const QultureNotifsAmis = (function () {
     if (!zone || !window.fetch) return { maj: function () {} };
     let compte = 0;              // messages pas lus + demandes reçues
     let precedent = null;        // ce nombre au dernier passage (un son quand il augmente)
-    function son() { if (typeof QultureSons !== "undefined") QultureSons.jouer("message"); }
+    function son() { if (typeof QultureSons !== "undefined") QultureSons.jouer("notif"); }
     const montrees = {};         // invitations déjà affichées (par numéro)
 
     // L'en-tête du compte est remplacé à chaque changement de page (navigation.js) : on le recherche à chaque fois
@@ -63,7 +63,7 @@ const QultureNotifsAmis = (function () {
         toast.appendChild(corps);
         zone.appendChild(toast);
         // (bien audible, comme quand un autre joueur trouve : une invitation ne doit pas passer inaperçue)
-        if (typeof QultureSons !== "undefined") QultureSons.jouer("autre-trouve");
+        son();   // le même son pour toutes les notifications
         if (window.bootstrap) {
             toast.addEventListener("hidden.bs.toast", function () { toast.remove(); });
             bootstrap.Toast.getOrCreateInstance(toast, { autohide: false }).show();
