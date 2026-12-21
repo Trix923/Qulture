@@ -16,9 +16,13 @@ const MAX_VUS = 5000;
 interface Vu {
   quand: number;
   joueur: Joueur | null;   // null : visiteur pas connecté
+  actif?: number;          // dernière fois que la personne a touché à la page (souris, clavier, écran)
 }
 
-export interface StatutAmi { etat: "en_ligne" | "en_partie"; salon?: string }
+// Absent (point jaune) : la page est ouverte mais personne n'y a touché depuis 15 min
+export const ABSENT_APRES = 15 * 60_000;   // ms
+
+export interface StatutAmi { etat: "en_ligne" | "en_partie" | "absent"; salon?: string }
 
 export interface ListeEnLigne {
   joueurs: { pseudo: string; photo: string | null }[];   // joueurs connectés (une fois chacun), par pseudo
@@ -131,25 +135,33 @@ export class PresenceDO extends DurableObject<Env> {
     for (const [id, vu] of this.vus) if (maintenant - vu.quand > PRESENCE_DUREE) this.vus.delete(id);
   }
 
-  // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois)
-  signaler(id: string, joueur: Joueur | null, maintenant = Date.now()): number {
+  // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois).
+  // inactif : depuis combien de ms personne n'a touché à la page (pour le statut « absent »)
+  signaler(id: string, joueur: Joueur | null, maintenant = Date.now(), inactif = 0): number {
     this.oublier(maintenant);
     // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
-    if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur });
+    if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur, actif: maintenant - inactif });
     this.enregistrer(maintenant);
     const { joueurs, visiteurs } = this.en_ligne(maintenant);
     return joueurs.size + visiteurs;
   }
 
-  // Où en sont ces joueurs (les amis d'un joueur) : dans un salon (avec son code), en ligne, ou absents
+  // Où en sont ces joueurs (les amis d'un joueur, un profil) : dans un salon (avec son code), en ligne, absent
+  // (page ouverte mais personne n'y a touché depuis 15 min, sur aucun de ses appareils), ou rien (hors ligne)
   statuts(ids: number[], maintenant = Date.now()): Record<number, StatutAmi> {
     this.oublier(maintenant);
     const res: Record<number, StatutAmi> = {};
     const voulus = new Set(ids);
-    for (const vu of this.vus.values()) if (vu.joueur && voulus.has(vu.joueur.id)) res[vu.joueur.id] = { etat: "en_ligne" };
+    const actifs = new Map<number, number>();   // joueur -> dernière activité, tous appareils confondus
+    for (const vu of this.vus.values()) {
+      if (!vu.joueur || !voulus.has(vu.joueur.id)) continue;
+      actifs.set(vu.joueur.id, Math.max(actifs.get(vu.joueur.id) ?? 0, vu.actif ?? vu.quand));
+    }
+    for (const [joueur, actif] of actifs) res[joueur] = { etat: maintenant - actif > ABSENT_APRES ? "absent" : "en_ligne" };
     for (const [code, s] of this.salons) {
       if (maintenant - s.maj > SALON_OUBLI) continue;
-      for (const j of s.joueurs) if (voulus.has(j.id)) res[j.id] = { etat: "en_partie", salon: code };
+      // Dans un salon : sauf si sa page dit qu'il n'y touche plus depuis 15 min
+      for (const j of s.joueurs) if (voulus.has(j.id) && res[j.id]?.etat !== "absent") res[j.id] = { etat: "en_partie", salon: code };
     }
     return res;
   }

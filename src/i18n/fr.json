@@ -557,5 +557,6 @@
   "profil.reseaux": "Comptes associés",
   "profil.reseau_lie": "Compte {service} associé",
   "js.amis.retirer_titre": "Retirer {pseudo} de tes amis ?",
-  "js.amis.retirer_texte": "Votre discussion sera effacée. Tu pourras lui renvoyer une demande plus tard."
+  "js.amis.retirer_texte": "Votre discussion sera effacée. Tu pourras lui renvoyer une demande plus tard.",
+  "js.amis.absent": "Absent"
 }

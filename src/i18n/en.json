@@ -557,5 +557,6 @@
   "profil.reseaux": "Linked accounts",
   "profil.reseau_lie": "{service} account linked",
   "js.amis.retirer_titre": "Remove {pseudo} from your friends?",
-  "js.amis.retirer_texte": "Your chat will be deleted. You can send them a request again later."
+  "js.amis.retirer_texte": "Your chat will be deleted. You can send them a request again later.",
+  "js.amis.absent": "Away"
 }

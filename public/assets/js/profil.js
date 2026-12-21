@@ -1,3 +1,23 @@
+// Point de statut sur le profil d'un autre joueur : remis à jour toutes les 30 s (vert, jaune absent, gris)
+(function () {
+    const point = document.getElementById("statut-profil");
+    if (!point || !window.fetch) return;
+    const minuteur = setInterval(function () {
+        if (!point.isConnected) { clearInterval(minuteur); return; }   // profil fermé
+        if (document.hidden) return;
+        fetch(point.dataset.adresse, { credentials: "same-origin", cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d || !/^(en_ligne|en_partie|absent|hors_ligne)$/.test(d.statut)) return;
+                point.className = "point-statut point-profil " + (d.statut === "en_partie" ? "en_ligne" : d.statut);
+                const texte = T("amis." + d.statut);
+                point.title = texte;
+                point.setAttribute("aria-label", texte);
+            })
+            .catch(function () { /* hors ligne : on réessaiera */ });
+    }, 30000);
+})();
+
 // Profil d'un autre joueur : bouton "Ajouter en ami" (ou "Accepter sa demande") -> demande envoyée.
 (function () {
     const bouton = document.querySelector(".bouton-ami[data-pseudo]");

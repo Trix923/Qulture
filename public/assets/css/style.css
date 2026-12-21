@@ -3209,6 +3209,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { text-decoration: underline; t
 }
 .point-statut.en_ligne { background-color: #2fbf5b; }
 .point-statut.en_partie { background-color: var(--q-orange); }
+.point-statut.absent { background-color: #f5c518; }
+/* Sur la photo d'un profil (80 px) : un point plus gros */
+.point-statut.point-profil { width: 22px; height: 22px; border-width: 3px; right: 1px; bottom: 1px; }
 .statut-ami .point-statut { position: static; display: inline-block; vertical-align: -1px; }
 .statut-ami { color: inherit; opacity: 0.8; line-height: 1.2; }
 .min-w-0 { min-width: 0; }

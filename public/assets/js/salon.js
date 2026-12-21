@@ -321,7 +321,7 @@
             if (!d || !d.amis) { liste_inviter.replaceChildren(message("amis.erreur_reseau")); return; }
             if (!d.amis.length) { liste_inviter.replaceChildren(message("amis.inviter_aucun")); return; }
             // En ligne d'abord
-            const rang = function (a) { return a.statut === "en_ligne" ? 0 : a.statut === "en_partie" ? 1 : 2; };
+            const rang = function (a) { return a.statut === "en_ligne" ? 0 : a.statut === "en_partie" ? 1 : a.statut === "absent" ? 2 : 3; };
             const amis = d.amis.slice().sort(function (x, y) { return rang(x) - rang(y); });
             liste_inviter.replaceChildren.apply(liste_inviter, amis.map(function (a) {
                 const ligne = document.createElement("div");
@@ -340,7 +340,7 @@
                 const statut = document.createElement("div");
                 statut.className = "small statut-ami";
                 const ici = a.statut === "en_partie" && a.salon === CODE;
-                statut.textContent = ici ? T("amis.deja_la") : T(a.statut === "en_partie" ? "amis.en_partie" : a.statut === "en_ligne" ? "amis.en_ligne" : "amis.hors_ligne");
+                statut.textContent = ici ? T("amis.deja_la") : T(a.statut === "en_partie" ? "amis.en_partie" : a.statut === "en_ligne" ? "amis.en_ligne" : a.statut === "absent" ? "amis.absent" : "amis.hors_ligne");
                 nom.append(pseudo, statut);
                 const b = document.createElement("button");
                 b.type = "button";

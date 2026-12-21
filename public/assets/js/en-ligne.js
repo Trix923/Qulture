@@ -38,8 +38,28 @@
         texte.replaceChildren(avant, nombre, apres);
     }
 
+    // Dernière fois que la personne a touché au site (souris, clavier, écran), partagée entre ses onglets :
+    // ses amis la voient « absente » (point jaune) au bout de 15 min sans rien toucher
+    const ABSENT = 15 * 60000;
+    let derniere = Date.now();
+    function lire_activite() {
+        try { return Math.max(derniere, Number(localStorage.getItem("activite")) || 0); } catch (e) { return derniere; }
+    }
+    function activite() {
+        const maintenant = Date.now();
+        if (maintenant - derniere < 5000) return;
+        const avant = lire_activite();
+        derniere = maintenant;
+        try { localStorage.setItem("activite", String(maintenant)); } catch (e) {}
+        if (maintenant - avant > ABSENT - 60000) signaler();   // de retour : plus « absent » tout de suite
+    }
+    ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"].forEach(function (type) {
+        window.addEventListener(type, activite, { capture: true, passive: true });
+    });
+
     function signaler() {
-        fetch("/en-ligne?id=" + id, { method: "POST", credentials: "same-origin" })
+        const inactif = Math.max(0, Math.round((Date.now() - lire_activite()) / 1000));
+        fetch("/en-ligne?id=" + id + "&inactif=" + inactif, { method: "POST", credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
@@ -52,7 +72,12 @@
     signaler();
     setInterval(signaler, 45000);
     // De retour sur l'onglet : le nombre est remis à jour tout de suite
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) signaler(); });
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) return;
+        derniere = Date.now();
+        try { localStorage.setItem("activite", String(derniere)); } catch (e) {}
+        signaler();
+    });
 
     // ---------- Liste des pseudos (au clic) ----------
     function ligne(contenu, classe) {

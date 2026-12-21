@@ -81,7 +81,10 @@ app.post("/en-ligne", async (c) => {
   const id = c.req.query("id") ?? "";
   if (!/^[a-z0-9]{16,40}$/.test(id)) return c.json({ erreur: "id" }, 400);
   c.header("Cache-Control", "no-store");
-  return c.json({ n: await presence(c).signaler(id, c.get("joueur") ?? null) });
+  // inactif : secondes depuis la dernière fois que la personne a touché au site (statut « absent » de ses amis)
+  const inactif = Number(c.req.query("inactif") ?? 0);
+  const ms = Number.isFinite(inactif) ? Math.min(Math.max(Math.round(inactif), 0), 86_400) * 1000 : 0;
+  return c.json({ n: await presence(c).signaler(id, c.get("joueur") ?? null, Date.now(), ms) });
 });
 app.get("/en-ligne/liste", async (c) => {
   c.header("Cache-Control", "no-store");
@@ -162,10 +165,21 @@ app.get("/joueur/:pseudo", async (c) => {
   const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
   if (!autre) return c.notFound();
   if (c.get("joueur")?.id === autre.id) return c.redirect("/profil");
-  const [stats, relation] = await Promise.all([comptes(c.env).stats(autre.id), comptes(c.env).relation(c.get("joueur")!.id, autre.id)]);
+  const [stats, relation, statuts] = await Promise.all([comptes(c.env).stats(autre.id),
+    comptes(c.env).relation(c.get("joueur")!.id, autre.id), presence(c).statuts([autre.id])]);
   return afficher(c, null, "titre.profil", (t, langue) => page_profil(t, langue, stats, autre, autre.cree, {
     public: true, adresse_parties: `/joueur/${encodeURIComponent(autre.pseudo)}/parties`, relation,
+    statut: statuts[autre.id]?.etat ?? "hors_ligne",
   }), ["appel.js", "profil.js"]);
+});
+// Statut d'un joueur (point sur son profil, remis à jour par profil.js)
+app.get("/joueur/:pseudo/statut", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (!c.get("joueur")) return c.json({ erreur: "connexion" }, 401);
+  const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
+  if (!autre) return c.json({ erreur: "joueur" }, 404);
+  const statuts = await presence(c).statuts([autre.id]);
+  return c.json({ statut: statuts[autre.id]?.etat ?? "hors_ligne" });
 });
 app.get("/joueur/:pseudo/parties", async (c) => {
   c.header("Cache-Control", "no-store");

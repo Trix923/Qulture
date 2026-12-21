@@ -64,7 +64,8 @@
         return b;
     }
     function texte_statut(a) {
-        return a.statut === "en_partie" ? T("amis.en_partie") : a.statut === "en_ligne" ? T("amis.en_ligne") : T("amis.hors_ligne");
+        return a.statut === "en_partie" ? T("amis.en_partie") : a.statut === "en_ligne" ? T("amis.en_ligne")
+            : a.statut === "absent" ? T("amis.absent") : T("amis.hors_ligne");
     }
     function point_statut(a) {
         const p = document.createElement("span");
