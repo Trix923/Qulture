@@ -407,7 +407,7 @@
     // ---------- État reçu -> écran ----------
     function afficher_etat() {
         // Nouvelle partie (salle d'attente, ou "Rejouer" depuis l'écran de fin) : son record sera relu
-        if (etat.phase === "attente" || (phase_precedente === "fin" && etat.phase !== "fin")) { record_demande = false; record_avant = null; }
+        if (etat.phase === "attente" || (phase_precedente === "fin" && etat.phase !== "fin")) { record_demande = false; record_avant = null; record_fete = false; }
         phase_precedente = etat.phase;
         ajouter_messages(etat.chat || []);
         if (etat.phase !== "fin") fin_affichee = false;
@@ -783,7 +783,7 @@
     }
 
     // Seul : ton meilleur score AVANT cette partie (lu à son début), pour l'écran de fin
-    let record_avant = null, record_demande = false, phase_precedente = null;
+    let record_avant = null, record_demande = false, phase_precedente = null, record_fete = false;
     function lire_record() {
         if (record_demande || etat.joueurs.length > 1) return;
         record_demande = true;
@@ -1224,6 +1224,12 @@
             if (record_avant !== null) {
                 const nouveau = score > record_avant && score > 0;
                 record.classList.toggle("nouveau-record", nouveau);
+                // Record battu : le son du 1000 points et les confettis (une fois par partie)
+                if (nouveau && !record_fete) {
+                    record_fete = true;
+                    jouer_son("parfait");
+                    if (typeof lancer_confettis === "function") lancer_confettis();
+                }
                 texte(record, nouveau ? T("salon.nouveau_record") : T("salon.record", { score: Math.max(record_avant, score) }));
             }
         } else {

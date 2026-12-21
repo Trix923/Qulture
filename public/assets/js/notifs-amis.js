@@ -62,7 +62,8 @@ const QultureNotifsAmis = (function () {
         corps.append(titre, actions);
         toast.appendChild(corps);
         zone.appendChild(toast);
-        son();
+        // (bien audible, comme quand un autre joueur trouve : une invitation ne doit pas passer inaperçue)
+        if (typeof QultureSons !== "undefined") QultureSons.jouer("autre-trouve");
         if (window.bootstrap) {
             toast.addEventListener("hidden.bs.toast", function () { toast.remove(); });
             bootstrap.Toast.getOrCreateInstance(toast, { autohide: false }).show();
