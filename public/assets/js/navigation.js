@@ -45,6 +45,21 @@ const QultureNavigation = (function () {
 
   let enCours = 0;   // numéro de la dernière navigation demandée (un clic rapide annule la précédente)
 
+  // Fenêtre (modale) de la page quittée encore ouverte (ex. : "Quitter le salon ?" confirmé par le retour
+  // arrière) : son fond gris et le blocage du défilement partent avec elle
+  function fermer_modales() {
+    const contenu = document.getElementById("contenu");
+    if (!contenu || !contenu.querySelector(".modal.show")) return;
+    contenu.querySelectorAll(".modal.show").forEach(function (m) {
+      const f = window.bootstrap && bootstrap.Modal.getInstance(m);
+      if (f) f.dispose();
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(function (b) { b.remove(); });
+    document.body.classList.remove("modal-open");
+    document.body.style.removeProperty("overflow");
+    document.body.style.removeProperty("padding-right");
+  }
+
   function aller(href, ajouter) {
     const numero = ++enCours;
     const url = new URL(href, location.href);
@@ -83,6 +98,9 @@ const QultureNavigation = (function () {
         if (menu && menu.classList.contains("show") && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(menu).hide();
 
         document.title = doc.title;
+        // (la page quittée peut avoir quelque chose à arrêter : un salon ferme sa connexion)
+        document.dispatchEvent(new CustomEvent("qulture:quitte-page"));
+        fermer_modales();
         document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
         if (ajouter) history.pushState({ douce: true }, "", sansMessage(res.finale.href));
         if (res.finale.hash) {
@@ -111,6 +129,12 @@ const QultureNavigation = (function () {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const lien = e.target.closest && e.target.closest("a[href]");
     if (!lien || lien.target === "_blank" || lien.hasAttribute("download") || lien.classList.contains("lien-langue")) return;
+    const url = new URL(lien.href, location.href);
+    if (url.origin === location.origin && SALLE.test(url.pathname) && peut_entrer()) {
+      e.preventDefault();
+      entrer(url.href);
+      return;
+    }
     if (!accepte(lien.href)) return;
     e.preventDefault();
     aller(lien.href, true);
@@ -134,6 +158,85 @@ const QultureNavigation = (function () {
     });
   }
 
+  // ---------- Entrer dans un salon sans recharger (la musique continue) ----------
+  // Créer un salon, rejoindre une partie publique ou un salon (code, lien, invitation) depuis une page simple :
+  // la page du salon est téléchargée, son contenu remplace celui de la page, puis ses scripts sont chargés
+  // normalement. Une seule fois par page : leurs noms globaux (QultureManche...) ne peuvent pas être déclarés
+  // deux fois ; la fois suivante, chargement normal.
+  const SALLE = /^\/salon\/[A-Z]{4}\/?$/;
+  function peut_entrer() {
+    return possible && musiqueEnCours() && douce(new URL(location.href)) && typeof QultureManche === "undefined";
+  }
+  function charger_script(src) {
+    return new Promise(function (ok, erreur) {
+      const s = document.createElement("script");
+      s.nonce = nonce;
+      s.src = src;
+      s.onload = ok;
+      s.onerror = erreur;
+      document.body.appendChild(s);
+    });
+  }
+  function entrer(href, options) {
+    const numero = ++enCours;
+    return fetch(href, Object.assign({ credentials: "same-origin", headers: { Accept: "text/html" } }, options || {}))
+      .then(function (r) {
+        const finale = new URL(r.url || href, location.href);
+        // Pas arrivé dans un salon (salon introuvable, erreur...) : la page d'arrivée, normalement
+        if (!r.ok || !SALLE.test(finale.pathname) || !(r.headers.get("Content-Type") || "").includes("text/html")) {
+          location.href = finale.href;
+          return null;
+        }
+        return r.text().then(function (html) { return { html: html, finale: finale }; });
+      })
+      .then(function (res) {
+        if (!res || numero !== enCours) return;
+        const doc = new DOMParser().parseFromString(res.html, "text/html");
+        const contenu = doc.getElementById("contenu");
+        const style = function (d) { const l = d.querySelector('link[href*="/assets/css/style.css"]'); return l ? l.getAttribute("href") : ""; };
+        if (!contenu || style(doc) !== style(document) || typeof QultureManche !== "undefined") { location.href = res.finale.href; return; }
+        [".entete-jouer", ".entete-compte"].forEach(function (sel) {
+          const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
+          if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
+        });
+        const langue = document.querySelector(".lien-langue"), langue2 = doc.querySelector(".lien-langue");
+        if (langue && langue2) langue.setAttribute("href", langue2.getAttribute("href"));
+        const menu = document.getElementById("menu-entete");
+        if (menu && menu.classList.contains("show") && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+        document.title = doc.title;
+        fermer_modales();
+        document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
+        history.pushState({ douce: true }, "", res.finale.pathname + res.finale.search);
+        window.scrollTo(0, 0);
+        if (typeof QultureSons !== "undefined" && QultureSons.precharger) QultureSons.precharger();   // sons du jeu
+        const scripts = Array.from(doc.querySelectorAll("body script[src]"))
+          .map(function (sc) { return sc.getAttribute("src"); })
+          .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
+        return scripts.reduce(function (suite, src) { return suite.then(function () { return charger_script(src); }); }, Promise.resolve());
+      })
+      .catch(function () { if (numero === enCours) location.href = href; });
+  }
+
+  // Formulaires de la page Jouer (créer un salon, partie publique, rejoindre avec un code) : avant sons.js,
+  // qui sinon les enverrait lui-même (après le son du clic) en rechargeant la page
+  document.addEventListener("submit", function (e) {
+    const f = e.target;
+    if (e.defaultPrevented || !/^(form-creer|form-public|form-rejoindre)$/.test(f.id) || !peut_entrer()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (typeof QultureSons !== "undefined") QultureSons.jouer("clic");
+    const methode = (f.getAttribute("method") || "get").toLowerCase();
+    let donnees;
+    try { donnees = new FormData(f, e.submitter); } catch (x) { donnees = new FormData(f); }
+    if (methode === "post") {
+      entrer(f.action, { method: "POST", body: donnees });
+    } else {
+      const url = new URL(f.action, location.href);
+      donnees.forEach(function (v, k) { url.searchParams.set(k, v); });
+      entrer(url.href);
+    }
+  }, true);
+
   // Quitter un salon (page qui n'est pas "simple") vers une page simple, la playlist du site jouant : sans recharger
   function peut_quitter(href) {
     return possible && musiqueEnCours() && douce(new URL(href, location.href));
@@ -142,6 +245,8 @@ const QultureNavigation = (function () {
   // sons.js : suivre(lien) renvoie true si la page s'ouvre sans recharger
   return {
     suivre: function (href) {
+      const url = new URL(href, location.href);
+      if (url.origin === location.origin && SALLE.test(url.pathname) && peut_entrer()) { entrer(url.href); return true; }
       if (!accepte(href)) return false;
       aller(href, true);
       return true;

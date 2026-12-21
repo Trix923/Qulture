@@ -3429,3 +3429,17 @@ button.code-salon { position: relative; }
 .mode-partie.mode-prive { background-color: #f2c14e; }
 .mode-partie.mode-public { background-color: var(--q-orange); }
 .ligne-partie .date-partie { padding-left: 1.05em; }   /* sous le nom, après la flèche */
+
+/* Historique : score coloré, du rouge au vert ; le score parfait en arc-en-ciel */
+.score-partie { font-weight: 800; color: hsl(var(--teinte, 0) 75% 36%); }
+[data-bs-theme=dark] .score-partie { color: hsl(var(--teinte, 0) 70% 62%); }
+.score-partie.score-parfait {
+  background: linear-gradient(90deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: arc-en-ciel 3s linear infinite;
+}
+@keyframes arc-en-ciel { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .score-partie.score-parfait { animation: none; } }

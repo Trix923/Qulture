@@ -18,6 +18,14 @@ const carte_stat = (libelle: string, valeur: string, detail = "") => `
         </div>
       </div>`;
 
+// Score coloré : du rouge (0) au vert (toutes les manches à 1000 points) ; le score parfait, en arc-en-ciel
+const score_colore = (score: number, manches: number) => {
+  const max = manches * 1000;
+  if (max > 0 && score >= max) return `<span class="score-partie score-parfait">${score}</span>`;
+  const teinte = max > 0 ? Math.round(120 * Math.max(0, Math.min(1, score / max))) : 0;
+  return `<span class="score-partie" style="--teinte: ${teinte}">${score}</span>`;
+};
+
 // Lignes du tableau des dernières parties (aussi envoyées par /profil/parties, 10 de plus à la fois)
 export function lignes_parties(langue: Langue, historique: Stats["historique"]): string {
   const t = traducteur(langue);
@@ -31,7 +39,7 @@ export function lignes_parties(langue: Langue, historique: Stats["historique"]):
                   ? `<span class="nom-partie">${p.categories.map((c) => t("type." + c)).join(" · ")}</span><span class="date-partie">${
                     p.mode ? `<span class="mode-partie mode-${p.mode}">${t("profil.mode_" + p.mode, { n: p.joueurs })}</span>` : ""}${date.format(new Date(p.quand))}</span>`
                   : date.format(new Date(p.quand))}</td>
-                <td>${p.score}</td>
+                <td>${score_colore(p.score, p.manches)}</td>
               </tr>`).join("");
 }
 

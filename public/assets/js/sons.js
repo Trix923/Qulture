@@ -221,6 +221,14 @@ const QultureSons = (function () {
     if (position) audio.currentTime = position;
     const v = { audio: audio, morceau: morceau, entree: maintenantS(), duree_entree: duree_entree, sortie: null, duree_sortie: FONDU };
     audio.volume = 0;
+    // Musique d'attente du salon : sans fin (en boucle, même si l'onglet en arrière-plan ralentit le fondu)
+    if (morceau === MUSIQUE_SALON) audio.loop = true;
+    // Morceau de la playlist fini sans fondu (onglet en arrière-plan : les minuteurs y sont ralentis) : le suivant
+    audio.addEventListener("ended", function () {
+      if (v.sortie !== null || modeAmbiance !== "site" || voix[voix.length - 1] !== v) return;
+      sortirVoix(v, 0.05);
+      nouvelleVoix(morceauSuivant(), 0, FONDU_ENTREE);
+    });
     voix.push(v);
     if (sonActive()) lancer(v);
     afficherMorceau(sonActive() ? morceau : null);   // son coupé : la musique est en pause, pas de titre
@@ -487,5 +495,13 @@ const QultureSons = (function () {
     return modeAmbiance === "site" && sonActive() && voix.some(function (v) { return v.sortie === null && !v.audio.paused; });
   }
 
-  return { jouer: jouer, musique: musique, ambiance: ambiance, ambianceDuSite: ambianceDuSite };
+  // Page d'un salon ouverte sans recharger (navigation.js) : les sons et musiques du jeu se chargent maintenant
+  function precharger() {
+    Object.keys(audios).concat(Object.keys(pistes)).forEach(function (nom) {
+      const a = audios[nom] || pistes[nom];
+      if (a.preload !== "auto") { a.preload = "auto"; a.load(); }
+    });
+  }
+
+  return { jouer: jouer, musique: musique, ambiance: ambiance, ambianceDuSite: ambianceDuSite, precharger: precharger };
 })();

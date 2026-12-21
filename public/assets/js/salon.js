@@ -658,6 +658,9 @@
         if (ws) { try { ws.close(); } catch (err) { /* déjà fermée */ } }
     }
 
+    // Autre page ouverte sans recharger (navigation.js, retour arrière confirmé...) : le salon s'arrête
+    document.addEventListener("qulture:quitte-page", function () { if (!arret) fermer_salon(); });
+
     // Rafraîchir (F5) ou changer de langue : pas de fenêtre "Quitter le site ?" (on revient dans le même salon)
 
     // Retour / avant du navigateur : une "garde" (même adresse) est posée au-dessus du salon. Reculer revient
