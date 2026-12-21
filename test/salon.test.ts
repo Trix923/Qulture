@@ -457,14 +457,31 @@ describe("salon public (joueurs au hasard)", () => {
 });
 
 describe("salon privé : arriver pendant une partie", () => {
-  it("il regarde la partie, et joue la suivante (entre vraiment à l'écran de fin)", () => {
+  it("il regarde la manche en cours, et joue dès la suivante", () => {
     const etat = salon_avec(2);
     lancer(etat, jeton(1), 0);
     const debut = manche_actuelle(etat)!.debut;
     expect(arriver(etat, jeton(3), "Joueur 3", debut).ok).toBe(true);
-    expect(vue(etat, jeton(3)).attend_fin).toBe(true);
-    expect(repondre(etat, jeton(3), titre(manche_actuelle(etat)!.id), 1, debut + 1000).ok).toBe(false);
-    retour_attente(etat, jeton(1));   // l'hôte ramène tout le monde dans la salle d'attente
+    expect(vue(etat, jeton(3)).spectateur).toBe(true);
     expect(vue(etat, jeton(3)).attend_fin).toBe(false);
+    expect(repondre(etat, jeton(3), titre(manche_actuelle(etat)!.id), 1, debut + 1000).ok).toBe(false);
+    // Fin de la manche (les deux autres trouvent), puis manche suivante : il joue
+    for (const n of [1, 2]) repondre(etat, jeton(n), titre(manche_actuelle(etat)!.id), 1, debut + 1000);
+    expect(etat.phase).toBe("resultat");
+    avancer(etat, etat.echeance!);
+    expect(etat.phase).toBe("manche");
+    const suite = manche_actuelle(etat)!;
+    expect(vue(etat, jeton(3)).spectateur).toBe(false);
+    expect(repondre(etat, jeton(3), titre(suite.id), 1, suite.debut + 1000).ok).toBe(true);
+  });
+  it("arrivé pendant la réponse d'une manche : il joue la suivante", () => {
+    const etat = salon_avec(2);
+    lancer(etat, jeton(1), 0);
+    const debut = manche_actuelle(etat)!.debut;
+    for (const n of [1, 2]) repondre(etat, jeton(n), titre(manche_actuelle(etat)!.id), 1, debut + 1000);
+    expect(etat.phase).toBe("resultat");
+    arriver(etat, jeton(3), "Joueur 3", debut + 2000);
+    avancer(etat, etat.echeance!);
+    expect(vue(etat, jeton(3)).spectateur).toBe(false);
   });
 });

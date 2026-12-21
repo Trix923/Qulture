@@ -223,10 +223,9 @@ export function arriver(etat: EtatSalon, jeton: string, pseudo_brut: string, mai
       return { ok: false, erreur: "plein" };
     }
     joueur = { jeton, id: nouvel_id(), pseudo: "", score: 0, connecte: true, parti: null };
-    // Salon public en pleine manche : il la regarde, et joue à partir de la suivante.
-    // Salon privé pendant une partie : il la regarde, et entre vraiment à l'écran de fin (récapitulatif)
-    if (etat.publique && etat.phase === "manche") joueur.arrive_manche = etat.manches.length;
-    if (!etat.publique && (etat.phase === "manche" || etat.phase === "resultat")) joueur.attend_fin = true;
+    // Arrivé en pleine manche (salon public ou privé) : il la regarde, et joue à partir de la suivante
+    // (pendant la réponse d'une manche : il joue dès la suivante)
+    if (etat.phase === "manche") joueur.arrive_manche = etat.manches.length;
     etat.joueurs.push(joueur);
   }
   joueur.connecte = true;
