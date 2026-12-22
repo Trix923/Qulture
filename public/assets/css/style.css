@@ -917,7 +917,6 @@ html[lang=en] .langue-icones {
 :root,
 [data-bs-theme=light] {
   --q-encre: #111;          /* contour des boutons en thème clair */
-  --q-ombre-texte: 1px 1px 0 color-mix(in srgb, var(--q-encre) 80%, transparent);   /* petite ombre des petits titres et du menu */
 }
 [data-bs-theme=dark] {
   --q-encre: #f8f1e6;       /* en thème sombre : blanc cassé chaud (entre blanc pur et crème) */

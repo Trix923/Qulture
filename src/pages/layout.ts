@@ -65,9 +65,6 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
   params.set("lang", autre);
   const lien_langue = url.pathname + "?" + params.toString();
   const aide_langue = autre === "en" ? "Switch to English" : "Passer en français";
-  // Dans un <script>, "</" ne doit pas apparaître tel quel dans le JSON
-  const textes = JSON.stringify(textes_js(langue)).replaceAll("</", "<\\/");
-
   return `<!doctype html>
 <html lang="${langue}">
 <head>
@@ -108,7 +105,7 @@ export function cadre({ t, langue, titre, page, url, scripts = [], nonce, joueur
     //   T("jeu.bien_joue")  ->  "Bien joué !"
     //   T("jeu.trouve_en", { temps: "4,2" })  ->  "Trouvé en 4,2 s."   ({temps} est remplacé)
     const QULTURE_LANGUE = "${langue}";
-    const QULTURE_TEXTES = ${textes};
+    const QULTURE_TEXTES = ${textes_js(langue)};
     function T(cle, valeurs) {
       let texte = QULTURE_TEXTES[cle] || cle;
       for (const nom in (valeurs || {})) {

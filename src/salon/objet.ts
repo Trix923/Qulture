@@ -28,6 +28,7 @@ import { lire_image } from "../images";
 import { traducteur } from "../i18n";
 import { autres_titres, miniature, nom_categorie, nom_createurs, resume_oeuvre, source_oeuvre, texte_autres_titres } from "../pages/oeuvre";
 import { CATEGORIES, INDEX } from "../donnees";
+import type { ResultatManche } from "../comptes/logique";
 import type { DetailOeuvre, Langue } from "../types";
 import {
   type EtatSalon, a_participe, abandonne, admettre, arriver, avancer, changer_reglages, creer_salon, ecrire, exclure, lancer, nommer_hote, verrouiller, manche_actuelle, mettre_a_jour,
@@ -75,12 +76,17 @@ export class SalonDO extends DurableObject<Env> {
     return true;
   }
 
-  // Salon public : son nombre de joueurs et sa phase, pour la recherche de partie (src/presence.ts)
+  // Salon public : son nombre de joueurs et sa phase, pour la recherche de partie (src/presence.ts) ; envoyés
+  // seulement quand ils changent (pas à chaque réponse d'un joueur)
+  private public_signale = "";
   private signaler_public(ferme = false) {
     const etat = this.etat;
     if (!etat?.publique) return;
-    const stub = this.env.PRESENCE.get(this.env.PRESENCE.idFromName("presence"));
     const joueurs = etat.joueurs.filter((j) => j.connecte).length;
+    const cle = `${joueurs} ${etat.phase} ${etat.manches.length} ${ferme}`;
+    if (cle === this.public_signale) return;
+    this.public_signale = cle;
+    const stub = this.env.PRESENCE.get(this.env.PRESENCE.idFromName("presence"));
     this.ctx.waitUntil(stub.signaler_public(etat.code, joueurs, etat.phase, ferme).catch(() => {}));
   }
 
@@ -346,12 +352,14 @@ export class SalonDO extends DurableObject<Env> {
     while (etat.notees < etat.manches.length) {
       const m = etat.manches[etat.notees];
       const categorie = CATEGORIES[INDEX.categorie[m.id - 1]];
+      const resultats: ResultatManche[] = [];
       for (const j of etat.joueurs) {
         // Compte pour ceux qui étaient là (connectés, ou qui ont répondu)
         if (!Number.isFinite(compte(j.jeton)) || !((j.connecte && a_participe(j, etat.notees + 1)) || a_joue(j.id, m))) continue;
         const e = m.essais[j.id];
-        this.ctx.waitUntil(stub.enregistrer_manche(compte(j.jeton), categorie, Boolean(e?.trouve), e?.trouve ? e.temps : null, e?.points ?? 0, true));
+        resultats.push({ compte: compte(j.jeton), trouve: Boolean(e?.trouve), temps: e?.trouve ? e.temps : null, points: e?.points ?? 0 });
       }
+      if (resultats.length > 0) this.ctx.waitUntil(stub.enregistrer_manches(categorie, resultats, true));
       etat.notees++;
     }
     if (etat.phase === "fin" && !etat.partie_notee) {
@@ -402,7 +410,9 @@ export class SalonDO extends DurableObject<Env> {
     const ids = v.oeuvre !== null ? [v.oeuvre, ...v.oeuvres] : v.oeuvres;
     const oeuvres = ids.length > 0 ? await details(this.env, ids) : new Map<number, DetailOeuvre>();
     const textes = new Map<Langue, { oeuvre?: object; oeuvres?: object[] }>();
-    for (const langue of ["fr", "en"] as Langue[]) {
+    // (seulement dans les langues des joueurs connectés)
+    const langues = new Set(this.ctx.getWebSockets().flatMap((ws) => (ws.deserializeAttachment() as Attache | null)?.langue ?? []));
+    for (const langue of langues) {
       const t = traducteur(langue);
       const o = v.oeuvre !== null ? oeuvres.get(v.oeuvre) : undefined;
       textes.set(langue, {

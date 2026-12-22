@@ -75,7 +75,7 @@ export type StatutProfil = "en_ligne" | "en_partie" | "absent" | "hors_ligne";
 const point_profil = (t: Traduire, joueur: Joueur, statut: StatutProfil) => {
   const texte = t(`js.amis.${statut}`);
   return `<span class="point-statut point-profil ${statut === "en_partie" ? "en_ligne" : statut}" id="statut-profil" role="img"
-      data-adresse="/joueur/${encodeURIComponent(joueur.pseudo)}/statut" title="${esc(texte)}" aria-label="${esc(texte)}"></span>`;
+      data-adresse="/joueur/${joueur.id}/statut" title="${esc(texte)}" aria-label="${esc(texte)}"></span>`;
 };
 
 const entete = (t: Traduire, langue: Langue, joueur: Joueur, cree: number | null, relation?: Relation, reseaux: Fournisseur[] = [],

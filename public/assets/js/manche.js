@@ -57,16 +57,17 @@ const QultureManche = (function () {
         function image_integrale(data) {
             const L = W + 1;
             const S = new Uint32Array(L * (H + 1) * 3);   // la ligne y = 0 et la colonne x = 0 restent à 0
+            const ligne = L * 3;
+            let p = 0;   // pixel (x, y) dans les données RGBA
             for (let y = 0; y < H; y++) {
+                let r = 0, g = 0, b = 0;            // somme des pixels de la ligne y, de 0 à x compris
+                let ici = (y + 1) * ligne + 3;      // coin (x+1, y+1) ; celui du dessus, (x+1, y), est à ici - ligne
                 for (let x = 0; x < W; x++) {
-                    const p = (y * W + x) * 4;                  // pixel (x, y) dans les données RGBA
-                    const ici = ((y + 1) * L + (x + 1)) * 3;    // coin (x+1, y+1)
-                    const haut = (y * L + (x + 1)) * 3;         // coin (x+1, y)
-                    const gauche = ((y + 1) * L + x) * 3;       // coin (x, y+1)
-                    const diag = (y * L + x) * 3;               // coin (x, y)
-                    for (let k = 0; k < 3; k++) {
-                        S[ici + k] = data[p + k] + S[haut + k] + S[gauche + k] - S[diag + k];
-                    }
+                    S[ici] = S[ici - ligne] + (r += data[p]);
+                    S[ici + 1] = S[ici - ligne + 1] + (g += data[p + 1]);
+                    S[ici + 2] = S[ici - ligne + 2] + (b += data[p + 2]);
+                    ici += 3;
+                    p += 4;
                 }
             }
             return S;

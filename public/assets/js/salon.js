@@ -79,13 +79,19 @@
     }
     // De retour sur l'onglet : le navigateur a pu être mis en pause (performance.now() aussi, sur certains
     // téléphones) : on redemande l'heure du serveur, qui remplacera l'estimation d'avant
-    document.addEventListener("visibilitychange", function () {
+    // (sur_document : écouteurs posés sur le document, retirés en quittant le salon, voir fermer_salon)
+    const ecouteurs = new AbortController();
+    function sur_document(type, action, capture) {
+        document.addEventListener(type, action, { capture: Boolean(capture), signal: ecouteurs.signal });
+    }
+    sur_document("visibilitychange", function () {
         if (document.hidden || !ws || ws.readyState !== WebSocket.OPEN) return;
         heure_a_refaire = true;
         envoyer({ type: "heure" });
     });
 
     function connecter() {
+        if (arret) return;   // salon quitté pendant l'attente d'une nouvelle connexion
         const protocole = location.protocol === "https:" ? "wss://" : "ws://";
         const params = new URLSearchParams({ lang: QULTURE_LANGUE });
         ws = new WebSocket(protocole + location.host + "/salon/" + CODE + "/ws?" + params.toString());
@@ -630,7 +636,7 @@
         });
     }
     // (phase de capture : avant le son du clic et la navigation sans rechargement, qui changeraient de page)
-    document.addEventListener("click", function (e) {
+    sur_document("click", function (e) {
         if (!etat || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         const lien = e.target.closest && e.target.closest("a[href]");
         if (!lien || lien === confirmer_quitter || lien.target === "_blank" || lien.hasAttribute("download")) return;
@@ -642,7 +648,7 @@
         jouer_son("clic");
         demander_confirmation(url.href);
     }, true);
-    document.addEventListener("submit", function (e) {
+    sur_document("submit", function (e) {
         const f = e.target;
         if (!etat || !f.closest(".navbar") || f.dataset.confirme === "1") return;
         e.preventDefault();
@@ -650,13 +656,17 @@
         demander_confirmation("/salon", f);
     }, true);
 
-    // On quitte le salon sans recharger la page : connexion fermée (sans se reconnecter), minuteurs arrêtés
+    // On quitte le salon sans recharger la page : connexion fermée (sans se reconnecter), minuteurs arrêtés,
+    // écouteurs du document retirés (sinon le salon quitté resterait en mémoire)
     function fermer_salon() {
         arret = true;
         arreter_manche();
         saisie_ouverte = false;
         etat = null;
         minuteurs.forEach(clearInterval);
+        clearTimeout(minuteur_suivante);
+        clearTimeout(minuteur_reglages);
+        ecouteurs.abort();
         if (ws) { try { ws.close(); } catch (err) { /* déjà fermée */ } }
         // Plus de musique du salon (attente d'une partie publique, musique de la manche) : la playlist du site
         musique(false);
@@ -664,7 +674,7 @@
     }
 
     // Autre page ouverte sans recharger (navigation.js, retour arrière confirmé...) : le salon s'arrête
-    document.addEventListener("qulture:quitte-page", function () { if (!arret) fermer_salon(); });
+    sur_document("qulture:quitte-page", function () { if (!arret) fermer_salon(); });
 
     // Rafraîchir (F5) ou changer de langue : pas de fenêtre "Quitter le site ?" (on revient dans le même salon)
 
@@ -673,17 +683,14 @@
     if (history.pushState) {
         history.replaceState({ salon: CODE }, "", location.href);
         history.pushState({ salon: CODE, garde: true }, "", location.href);
+        // (salon quitté puis bouton "avant" : voir navigation.js)
         window.addEventListener("popstate", function (e) {
-            if (!document.body.contains(racine)) {
-                // Salon quitté puis bouton "avant" : on revient sur un salon, la page est rechargée
-                if (e.state && e.state.salon && !document.getElementById("salon")) location.reload();
-                return;
-            }
+            if (!document.body.contains(racine)) return;
             if (depart_confirme || (e.state && e.state.garde)) return;
             history.pushState({ salon: CODE, garde: true }, "", location.href);
             if (!etat) return;
             if (demander_confirmation("/salon")) retour_demande = true;
-        });
+        }, { signal: ecouteurs.signal });
     }
 
     // Code du salon flouté par défaut : un clic l'affiche (ou le floute à nouveau)
@@ -773,7 +780,7 @@
         if (ouverte && !ecrit_ailleurs) input.focus({ preventScroll: true });
     }
     let derniere_frappe_ailleurs = 0;
-    document.addEventListener("keydown", function (e) {
+    sur_document("keydown", function (e) {
         const cible = e.target;
         if (cible !== input && cible.matches && cible.matches("input[type=text], textarea")) {
             derniere_frappe_ailleurs = Date.now();
@@ -1216,6 +1223,7 @@
 
     // ---------- Fin de partie ----------
     let fin_affichee = false;
+    let recap_affiche = "";   // œuvres déjà à l'écran : pas refaites (ni leurs images rechargées) à chaque arrivée ou départ
     function afficher_fin() {
         arreter_manche();
         montrer("ecran-fin");
@@ -1260,7 +1268,8 @@
         const titre_oeuvres = TITRES_OEUVRES[new URLSearchParams(etat.filtres).get("type")];
         if (titre_oeuvres) texte($("titre-oeuvres"), titre_oeuvres);
         const grille = $("recap-oeuvres");
-        grille.replaceChildren.apply(grille, recap.map(function (o, i) {
+        const cle_recap = JSON.stringify([recap, etat.mes_temps, etat.spectateur]);
+        if (cle_recap !== recap_affiche) grille.replaceChildren.apply(grille, recap.map(function (o, i) {
             const col = document.createElement("div");
             col.className = "col";
             // Un clic ouvre la page de l'œuvre (MyAnimeList, TMDB, IGDB...) dans un nouvel onglet
@@ -1295,6 +1304,7 @@
             }
             return col;
         }));
+        recap_affiche = cle_recap;
         if (!fin_affichee) {
             fin_affichee = true;
             manche_affichee = 0;

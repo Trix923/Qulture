@@ -38,6 +38,9 @@ jobs:
       - name: Types
         run: npm run typecheck
 
+      - name: CSS et JavaScript allégés (deux fois moins à télécharger)
+        run: npx tsx scripts/alleger.ts
+
       - name: Déploiement sur Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:

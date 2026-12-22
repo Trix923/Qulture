@@ -56,6 +56,18 @@ const QultureNavigation = (function () {
     ancien.after(nouveau);
   }
 
+  // Scripts propres à la page téléchargée d, dans l'ordre
+  function scripts_page(d) {
+    return Array.from(d.querySelectorAll("body script[src]"))
+      .map(function (s) { return s.getAttribute("src"); })
+      .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
+  }
+  function executer_scripts(d) {
+    return scripts_page(d).reduce(function (suite, src) {
+      return suite.then(function () { return executer(src); });
+    }, Promise.resolve());
+  }
+
   let enCours = 0;   // numéro de la dernière navigation demandée (un clic rapide annule la précédente)
 
   // Fenêtre (modale) de la page quittée encore ouverte (ex. : "Quitter le salon ?" confirmé par le retour
@@ -71,6 +83,20 @@ const QultureNavigation = (function () {
     document.body.classList.remove("modal-open");
     document.body.style.removeProperty("overflow");
     document.body.style.removeProperty("padding-right");
+  }
+
+  // Remplace un morceau de la page. Bootstrap garde en mémoire les menus et fenêtres qu'il a ouverts tant qu'on ne
+  // l'en libère pas : sans ça, chaque page quittée resterait entière en mémoire.
+  function remplacer(ancien, nouveau) {
+    if (window.bootstrap) {
+      ancien.querySelectorAll(".modal, .collapse, .toast, [data-bs-toggle]").forEach(function (e) {
+        ["Modal", "Collapse", "Toast", "Dropdown"].forEach(function (type) {
+          const instance = bootstrap[type] && bootstrap[type].getInstance(e);
+          if (instance) instance.dispose();
+        });
+      });
+    }
+    ancien.replaceWith(document.adoptNode(nouveau));
   }
 
   // options : requête autre qu'une simple lecture (se déconnecter : POST) ; secours : où aller si ça échoue
@@ -99,7 +125,7 @@ const QultureNavigation = (function () {
         // lien de la langue (vers la même page dans l'autre langue)
         [".entete-jouer", ".entete-compte"].forEach(function (sel) {
           const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
-          if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
+          if (ancien && nouveau) remplacer(ancien, nouveau);
         });
         const logo = document.querySelector(".navbar-brand"), logo2 = doc.querySelector(".navbar-brand");
         if (logo && logo2) {
@@ -116,7 +142,7 @@ const QultureNavigation = (function () {
         // (la page quittée peut avoir quelque chose à arrêter : un salon ferme sa connexion)
         document.dispatchEvent(new CustomEvent("qulture:quitte-page"));
         fermer_modales();
-        document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
+        remplacer(document.getElementById("contenu"), contenu);
         if (ajouter) history.pushState({ douce: true }, "", sansMessage(res.finale.href));
         if (res.finale.hash) {
           const cible = document.getElementById(decodeURIComponent(res.finale.hash.slice(1)));
@@ -125,13 +151,7 @@ const QultureNavigation = (function () {
           window.scrollTo(0, 0);
         }
 
-        // Scripts propres à la nouvelle page, dans l'ordre
-        const scripts = Array.from(doc.querySelectorAll("body script[src]"))
-          .map(function (s) { return s.getAttribute("src"); })
-          .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
-        return scripts.reduce(function (suite, src) {
-          return suite.then(function () { return executer(src); });
-        }, Promise.resolve());
+        return executer_scripts(doc);
       })
       .catch(function () {
         // Quelque chose a échoué : chargement normal de la page
@@ -184,6 +204,8 @@ const QultureNavigation = (function () {
   if (possible) {
     history.replaceState({ douce: true }, "", sansMessage(location.href));
     window.addEventListener("popstate", function (e) {
+      // Salon quitté puis bouton "avant" : on revient sur un salon, la page est rechargée
+      if (e.state && e.state.salon && !document.getElementById("salon")) { location.reload(); return; }
       if (!e.state || !e.state.douce) return;
       if (douce(new URL(location.href))) aller(location.href, false);
       else location.reload();
@@ -220,7 +242,7 @@ const QultureNavigation = (function () {
         nouveau_style(doc);
         [".entete-jouer", ".entete-compte"].forEach(function (sel) {
           const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
-          if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
+          if (ancien && nouveau) remplacer(ancien, nouveau);
         });
         const langue = document.querySelector(".lien-langue"), langue2 = doc.querySelector(".lien-langue");
         if (langue && langue2) langue.setAttribute("href", langue2.getAttribute("href"));
@@ -228,14 +250,11 @@ const QultureNavigation = (function () {
         if (menu && menu.classList.contains("show") && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(menu).hide();
         document.title = doc.title;
         fermer_modales();
-        document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
+        remplacer(document.getElementById("contenu"), contenu);
         history.pushState({ douce: true }, "", res.finale.pathname + res.finale.search);
         window.scrollTo(0, 0);
         if (typeof QultureSons !== "undefined" && QultureSons.precharger) QultureSons.precharger();   // sons du jeu
-        const scripts = Array.from(doc.querySelectorAll("body script[src]"))
-          .map(function (sc) { return sc.getAttribute("src"); })
-          .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
-        return Promise.all(scripts.map(function (src) {
+        return Promise.all(scripts_page(doc).map(function (src) {
           return fetch(src, { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error(); return r.text(); });
         })).then(function (codes) {
           const sc = document.createElement("script");
@@ -316,18 +335,15 @@ const QultureNavigation = (function () {
         // Le bouton Jouer et le compte : remplacés (leurs textes et menus)
         [".entete-jouer", ".entete-compte"].forEach(function (sel) {
           const ancien = document.querySelector(sel), nouveau = doc.querySelector(sel);
-          if (ancien && nouveau) ancien.replaceWith(document.adoptNode(nouveau));
+          if (ancien && nouveau) remplacer(ancien, nouveau);
         });
         const y = window.scrollY;
         document.dispatchEvent(new CustomEvent("qulture:quitte-page"));
         fermer_modales();
-        document.getElementById("contenu").replaceWith(document.adoptNode(contenu));
+        remplacer(document.getElementById("contenu"), contenu);
         history.replaceState({ douce: true }, "", sansMessage(res.finale.href));
         window.scrollTo({ top: y, behavior: "instant" });
-        const scripts = Array.from(doc.querySelectorAll("body script[src]"))
-          .map(function (sc) { return sc.getAttribute("src"); })
-          .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
-        return scripts.reduce(function (suite, src) { return suite.then(function () { return executer(src); }); }, Promise.resolve());
+        return executer_scripts(doc);
       })
       .catch(function () { if (numero === enCours) location.href = href; });
   }
@@ -347,6 +363,10 @@ const QultureNavigation = (function () {
       return true;
     },
     peut_quitter: peut_quitter,
+    // (aussi pour superposition.js, qui affiche des pages téléchargées de la même façon)
+    executer_scripts: executer_scripts,
+    nouveau_style: nouveau_style,
+    remplacer: remplacer,
     langue: function (href) {
       if (!peut_changer_langue()) return false;
       changer_langue(href);

@@ -121,6 +121,29 @@ describe("adresse e-mail, inscription, popularité", () => {
   });
 });
 
+describe("résultats d'une manche, meilleur score", () => {
+  it("enregistre tous les joueurs d'une manche d'un coup", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    const b = await comptes.inscrire("b@b.fr", "Bob", "motdepasse1");
+    if (!a.ok || !b.ok) throw new Error();
+    comptes.enregistrer_manches("jeu", [
+      { compte: a.joueur.id, trouve: true, temps: 4, points: 800 },
+      { compte: b.joueur.id, trouve: false, temps: null, points: 0 },
+    ], true);
+    expect(comptes.stats(a.joueur.id)).toMatchObject({ manches: 1, trouvees: 1, points: 800, temps_moyen: 4 });
+    expect(comptes.stats(b.joueur.id)).toMatchObject({ manches: 1, trouvees: 0, points: 0, temps_moyen: null });
+  });
+  it("meilleur score : 0 sans partie, sinon le même que dans le profil", async () => {
+    const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");
+    if (!a.ok) throw new Error();
+    expect(comptes.meilleur(a.joueur.id)).toBe(0);
+    comptes.enregistrer_partie(a.joueur.id, 1200, 2, 5, false);
+    comptes.enregistrer_partie(a.joueur.id, 900, 1, 5, false);
+    expect(comptes.meilleur(a.joueur.id)).toBe(1200);
+    expect(comptes.stats(a.joueur.id).meilleur).toBe(1200);
+  });
+});
+
 describe("e-mails : bienvenue, déconnexion de tout le monde", () => {
   it("bienvenue une seule fois ; tout le monde déconnecté une seule fois", async () => {
     const a = await comptes.inscrire("a@b.fr", "Léa", "motdepasse1");

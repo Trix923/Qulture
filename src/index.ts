@@ -84,13 +84,15 @@ app.post("/en-ligne", async (c) => {
   // inactif : secondes depuis la dernière fois que la personne a touché au site (statut « absent » de ses amis)
   const inactif = Number(c.req.query("inactif") ?? 0);
   const ms = Number.isFinite(inactif) ? Math.min(Math.max(Math.round(inactif), 0), 86_400) * 1000 : 0;
-  // Joueur connecté : ses notifications d'amis viennent avec (une seule requête toutes les 5 s, voir notifs-amis.js)
   const joueur = c.get("joueur") ?? null;
-  const [n, notifs] = await Promise.all([
-    presence(c).signaler(id, joueur, Date.now(), ms, c.req.query("cache") === "1"),
-    joueur ? comptes(c.env).notifications_amis(joueur.id).catch(() => null) : null,
-  ]);
-  return c.json(notifs ? { n, notifs } : { n });
+  const { n, nouvelles } = await presence(c).signaler(id, joueur, Date.now(), ms, c.req.query("cache") === "1");
+  if (!joueur) return c.json({ n });
+  // Joueur connecté : ses notifications d'amis viennent avec (voir notifs-amis.js), mais seulement s'il y a du
+  // nouveau depuis la version v que la page connaît : la base des comptes n'est pas interrogée toutes les 5 s
+  const v = `${joueur.id}-${nouvelles}`;
+  if (c.req.query("v") === v) return c.json({ n, v });
+  const notifs = await comptes(c.env).notifications_amis(joueur.id).catch(() => null);
+  return c.json(notifs ? { n, v, notifs } : { n, v: "" });   // (base injoignable : redemandé au prochain signal)
 });
 app.get("/en-ligne/liste", async (c) => {
   c.header("Cache-Control", "no-store");
@@ -105,15 +107,15 @@ app.get("/legal", (c) => afficher(c, null, "titre.legal", (_t, langue) => page_l
 // Profil : les statistiques du compte (enregistrées par le serveur)
 app.get("/profil", async (c) => {
   const joueur = c.get("joueur")!;
-  const [stats, cree, infos] = await Promise.all([comptes(c.env).stats(joueur.id), comptes(c.env).inscription(joueur.id), comptes(c.env).infos(joueur.id)]);
-  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, cree, { reseaux: infos?.fournisseurs ?? [] }),
+  const [stats, infos] = await Promise.all([comptes(c.env).stats(joueur.id), comptes(c.env).infos(joueur.id)]);
+  return afficher(c, "profil", "titre.profil", (t, langue) => page_profil(t, langue, stats, joueur, infos?.cree ?? null, { reseaux: infos?.fournisseurs ?? [] }),
     ["appel.js", "profil.js"]);
 });
 
 // Meilleur score (écran de fin d'une partie en solo : "Ton record", "Nouveau record !")
 app.get("/profil/record", async (c) => {
   c.header("Cache-Control", "no-store");
-  return c.json({ meilleur: (await comptes(c.env).stats(c.get("joueur")!.id)).meilleur });
+  return c.json({ meilleur: await comptes(c.env).meilleur(c.get("joueur")!.id) });
 });
 
 // Profil : 10 parties de plus (bouton sous le tableau des dernières parties)
@@ -134,11 +136,12 @@ const page_recherche = (o: { titre: string; annee: number | null; categorie: str
 };
 
 app.get("/profil/partie/:id", async (c) => {
-  c.header("Cache-Control", "no-store");
   const id = Number(c.req.param("id"));
   const d = Number.isInteger(id) && id > 0 ? await comptes(c.env).partie(id) : null;
-  if (!d) return c.json({ erreur: "introuvable" }, 404);
+  if (!d) return c.json({ erreur: "introuvable" }, 404, { "Cache-Control": "no-store" });
   const t = traducteur(choisir_langue(c));
+  // Une partie finie ne change plus : le navigateur garde son déroulé une heure (la langue est dans l'adresse)
+  c.header("Cache-Control", "private, max-age=3600");
   return c.json({
     rang: d.rang,
     joueurs: d.joueurs,
@@ -178,14 +181,13 @@ app.get("/joueur/:pseudo", async (c) => {
     statut: statuts[autre.id]?.etat ?? "hors_ligne",
   }), ["appel.js", "profil.js"]);
 });
-// Statut d'un joueur (point sur son profil, remis à jour par profil.js)
-app.get("/joueur/:pseudo/statut", async (c) => {
+// Statut d'un joueur (point sur son profil, remis à jour par profil.js) : par son numéro, pour ne pas chercher
+// son pseudo dans la base des comptes à chaque fois
+app.get("/joueur/:id{[0-9]+}/statut", async (c) => {
   c.header("Cache-Control", "no-store");
-  if (!c.get("joueur")) return c.json({ erreur: "connexion" }, 401);
-  const autre = await comptes(c.env).par_pseudo(c.req.param("pseudo").slice(0, 40));
-  if (!autre) return c.json({ erreur: "joueur" }, 404);
-  const statuts = await presence(c).statuts([autre.id]);
-  return c.json({ statut: statuts[autre.id]?.etat ?? "hors_ligne" });
+  const id = Number(c.req.param("id"));
+  const statuts = await presence(c).statuts([id]);
+  return c.json({ statut: statuts[id]?.etat ?? "hors_ligne" });
 });
 app.get("/joueur/:pseudo/parties", async (c) => {
   c.header("Cache-Control", "no-store");

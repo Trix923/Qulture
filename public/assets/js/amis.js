@@ -1,5 +1,5 @@
 // Fenêtre "Amis" (src/pages/amis.ts), ouverte par-dessus la page (superposition.js) ou seule (/amis).
-// Liste d'amis remise à jour toutes les 10 s (qui est en ligne, dans un salon, messages pas lus), discussion
+// Liste d'amis remise à jour toutes les 5 s (qui est en ligne, dans un salon, messages pas lus), discussion
 // ouverte toutes les 3 s. Tout s'arrête quand la fenêtre est fermée (la page n'est plus dans le document).
 (function () {
     const racine = document.getElementById("page-amis");

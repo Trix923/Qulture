@@ -48,8 +48,13 @@ export function traducteur(langue: Langue): Traduire {
   };
 }
 
-// Textes dont le JavaScript a besoin (clés "js.xxx"), sans le "js."
-export function textes_js(langue: Langue): Record<string, string> {
+// Textes dont le JavaScript a besoin (clés "js.xxx"), sans le "js.", en JSON prêt à écrire dans un <script>
+// ("</" ne doit pas y apparaître tel quel). Préparés une seule fois par langue : ils sont dans toutes les pages.
+const prepares: Partial<Record<Langue, string>> = {};
+export const textes_js = (langue: Langue): string =>
+  (prepares[langue] ??= JSON.stringify(choisir_textes_js(langue)).replaceAll("</", "<\\/"));
+
+function choisir_textes_js(langue: Langue): Record<string, string> {
   const js: Record<string, string> = {};
   for (const [cle, texte] of Object.entries({ ...TEXTES.fr, ...TEXTES[langue] })) {
     if (cle.startsWith("js.")) js[cle.slice(3)] = texte;

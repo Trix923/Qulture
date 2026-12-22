@@ -650,6 +650,11 @@ export class Comptes {
       compte, categorie, trouve ? 1 : 0, temps, points, multi ? 1 : 0, maintenant);
   }
 
+  // Une manche finie : le résultat de tous ses joueurs d'un coup (un seul appel par manche, voir salon/objet.ts)
+  enregistrer_manches(categorie: string, resultats: ResultatManche[], multi: boolean, maintenant = Date.now()) {
+    for (const r of resultats) this.enregistrer_manche(r.compte, categorie, r.trouve, r.temps, r.points, multi, maintenant);
+  }
+
   enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean, deroule: string | null = null, maintenant = Date.now()) {
     this.sql("INSERT INTO parties (compte, score, trouvees, manches, multi, quand, deroule) VALUES (?, ?, ?, ?, ?, ?, ?)",
       compte, score, trouvees, manches, multi ? 1 : 0, maintenant, deroule && deroule.length <= 20_000 ? deroule : null);
@@ -675,7 +680,6 @@ export class Comptes {
                       FROM parties WHERE compte = ? ORDER BY quand DESC, rowid DESC LIMIT ? OFFSET ?`,
       compte, PARTIES_PAR_PAGE, Math.max(0, Math.floor(depuis)))
       .map((l) => {
-        // Catégories de la partie (celles de ses œuvres, dans l'ordre), quand son déroulé est gardé
         // Catégories de la partie (celles de ses œuvres, dans l'ordre) et sa sorte (seul, salon privé à plusieurs,
         // partie publique), quand son déroulé est gardé
         let categories: string[] = [];
@@ -694,6 +698,11 @@ export class Comptes {
         return { id: Number(l.id), score: Number(l.score), trouvees: Number(l.trouvees), manches: Number(l.manches), multi: l.multi === 1,
           quand: Number(l.quand), deroule: typeof l.deroule === "string", categories, mode, joueurs };
       });
+  }
+
+  // Meilleur score du compte (écran de fin d'une partie en solo)
+  meilleur(compte: number): number {
+    return this.un<{ m: number | null }>("SELECT MAX(score) AS m FROM parties WHERE compte = ?", compte)?.m ?? 0;
   }
 
   stats(compte: number): Stats {
@@ -723,6 +732,13 @@ export class Comptes {
       historique,
     };
   }
+}
+
+export interface ResultatManche {
+  compte: number;
+  trouve: boolean;
+  temps: number | null;
+  points: number;
 }
 
 export interface InfosCompte {

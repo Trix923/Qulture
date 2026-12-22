@@ -113,3 +113,15 @@ describe("discussion entre amis", () => {
     expect(amis.notifications(bob).non_lus).toBe(0);
   });
 });
+
+describe("messages lus", () => {
+  it("dit combien de messages viennent d'être lus (une seule fois, et pas ceux qu'on a envoyés)", () => {
+    amis.demander(lea, "bob");
+    amis.repondre(bob, lea, true);
+    amis.envoyer(lea, bob, "salut");
+    amis.envoyer(lea, bob, "ça va ?");
+    expect(amis.messages(lea, bob)).toMatchObject({ ok: true, lus: 0 });
+    expect(amis.messages(bob, lea)).toMatchObject({ ok: true, lus: 2 });
+    expect(amis.messages(bob, lea)).toMatchObject({ ok: true, lus: 0 });
+  });
+});

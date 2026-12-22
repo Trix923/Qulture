@@ -44,7 +44,7 @@ src/               the server (TypeScript, Hono framework)
   pages/           HTML of each page
   i18n/            texts in French and English
 data/              the works (.csv.gz) and the Python scripts that built them (rebuilt by the "Mise à jour des données" GitHub workflow)
-scripts/           build-data.ts: turns data/ into what the server uses
+scripts/           build-data.ts: turns data/ into what the server uses; alleger.ts: minifies the CSS and JavaScript (deployment only)
 test/              tests (answer checking, game rules, accounts)
 ```
 
@@ -94,7 +94,7 @@ Other commands:
 ## Put it online (free)
 
 The site is deployed by GitHub Actions (`.github/workflows/deploy.yml`) at every push on `main`: tests first,
-then deployment to Cloudflare. It needs three secrets in the GitHub repository
+then the CSS and JavaScript are minified (in the workflow only: the code here stays readable) and deployed to Cloudflare. It needs three secrets in the GitHub repository
 (Settings > Secrets and variables > Actions > New repository secret):
 
 | Secret | Where to find it |

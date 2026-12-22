@@ -65,6 +65,13 @@ export class PresenceDO extends DurableObject<Env> {
   private salons = new Map<string, { joueurs: JoueurSalon[]; maj: number }>();   // code -> joueurs connectés
   private copie = 0;   // heure de la dernière copie enregistrée
 
+  // Nouvelles d'amis (message, demande, invitation...) : un numéro par joueur, qui augmente à chaque nouvelle.
+  // La page renvoie le dernier numéro qu'elle connaît ; tant qu'il n'a pas changé, inutile d'interroger la base
+  // des comptes toutes les 5 s (voir /en-ligne dans index.ts). Seulement en mémoire : si l'objet redémarre, les
+  // numéros repartent de l'heure actuelle, et chaque page redemande ses nouvelles une fois.
+  private nouvelles = new Map<number, number>();
+  private nouvelles_base = Date.now();
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
@@ -139,15 +146,24 @@ export class PresenceDO extends DurableObject<Env> {
     for (const [id, vu] of this.vus) if (expire(vu, maintenant)) this.vus.delete(id);
   }
 
-  // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois).
+  // Il y a du nouveau pour ces joueurs (appelé APRÈS l'écriture dans la base des comptes)
+  noter_nouvelles(joueurs: number[], maintenant = Date.now()) {
+    for (const j of joueurs) this.nouvelles.set(j, Math.max(this.version_nouvelles(j) + 1, maintenant));
+  }
+  private version_nouvelles(joueur: number): number {
+    return this.nouvelles.get(joueur) ?? this.nouvelles_base;
+  }
+
+  // Signale un navigateur et renvoie le nombre de personnes en ligne (un joueur sur deux appareils : une fois),
+  // avec la version des nouvelles d'amis de ce joueur.
   // inactif : depuis combien de ms personne n'a touché à la page (pour le statut « absent »)
-  signaler(id: string, joueur: Joueur | null, maintenant = Date.now(), inactif = 0, cache = false): number {
+  signaler(id: string, joueur: Joueur | null, maintenant = Date.now(), inactif = 0, cache = false): { n: number; nouvelles: number } {
     this.oublier(maintenant);
     // Garde-fou : quelqu'un qui enverrait des milliers d'identifiants inventés ne remplit pas la mémoire
     if (this.vus.size < MAX_VUS || this.vus.has(id)) this.vus.set(id, { quand: maintenant, joueur, actif: maintenant - inactif, ...(cache ? { cache } : {}) });
     this.enregistrer(maintenant);
     const { joueurs, visiteurs } = this.en_ligne(maintenant);
-    return joueurs.size + visiteurs;
+    return { n: joueurs.size + visiteurs, nouvelles: joueur ? this.version_nouvelles(joueur.id) : 0 };
   }
 
   // Où en sont ces joueurs (les amis d'un joueur, un profil) : dans un salon (avec son code), en ligne, absent

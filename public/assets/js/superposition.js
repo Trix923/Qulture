@@ -7,11 +7,9 @@
 
 const QultureSuperposition = (function () {
   const SECONDAIRES = /^\/(?:profil|compte|amis|faq|legal|credits|mdp-oublie|joueur\/[^/]+)\/?$/;
-  const COMMUNS = ["bootstrap.bundle.min.js", "theme.js", "menu.js", "sons.js", "langue.js", "en-ligne.js", "navigation.js", "superposition.js", "notifs-amis.js"];
   const modale = document.getElementById("superposition");
   const corps = document.getElementById("superposition-corps");   // le corps de la fenêtre (c'est lui qui défile)
   const titre = document.getElementById("titre-superposition");
-  const nonce = (document.querySelector("script[nonce]") || {}).nonce || "";
   if (!modale || !corps || !window.fetch || !window.DOMParser || !window.bootstrap) {
     return { ouvrir: function (href) { location.href = href; } };
   }
@@ -20,36 +18,6 @@ const QultureSuperposition = (function () {
   // Page secondaire, et pas celle qu'on a déjà sous les yeux (sinon : navigation normale)
   function secondaire(url) {
     return url.origin === location.origin && SECONDAIRES.test(url.pathname) && url.pathname !== location.pathname;
-  }
-
-  // Script d'une page, dans un bloc { } (ses "const" ne gênent pas ceux d'une ouverture précédente)
-  function executer(src) {
-    return fetch(src, { credentials: "same-origin" })
-      .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
-      .then(function (code) {
-        const s = document.createElement("script");
-        s.nonce = nonce;
-        s.textContent = "{\n" + code + "\n}";
-        document.body.appendChild(s);
-        s.remove();
-      });
-  }
-
-  // Version des fichiers du site (le ?v=... de la feuille de style)
-  function version(d) {
-    const l = d.querySelector('link[href*="/assets/css/style.css"]');
-    return l ? l.getAttribute("href") : "";
-  }
-
-  function nouveau_style(d) {
-    const ancien = document.querySelector('link[href*="/assets/css/style.css"]');
-    const lien = d.querySelector('link[href*="/assets/css/style.css"]');
-    if (!ancien || !lien) return;
-    const nouveau = document.createElement("link");
-    nouveau.rel = "stylesheet";
-    nouveau.href = lien.getAttribute("href");
-    nouveau.onload = function () { ancien.remove(); };   // l'ancienne reste jusque-là : pas de page sans style
-    ancien.after(nouveau);
   }
 
   let numero = 0;
@@ -67,10 +35,10 @@ const QultureSuperposition = (function () {
           if (n !== numero) return;
           const doc = new DOMParser().parseFromString(html, "text/html");
           const contenu = doc.getElementById("contenu");
-                  if (!contenu) { location.href = finale.href; return; }
+          if (!contenu) { location.href = finale.href; return; }
           // Site mis à jour depuis l'ouverture de la page : la nouvelle feuille de style remplace l'ancienne
           // (la fenêtre s'ouvre quand même par-dessus la page, avec le bon style)
-          if (version(doc) !== version(document)) nouveau_style(doc);
+          QultureNavigation.nouveau_style(doc);
           corps.replaceChildren.apply(corps, Array.from(contenu.childNodes).map(function (noeud) { return document.adoptNode(noeud); }));
           titre.textContent = doc.title;
           // Page faite d'une seule colonne étroite (FAQ, mentions légales, mot de passe oublié...) : une fenêtre
@@ -87,15 +55,12 @@ const QultureSuperposition = (function () {
             compte2.querySelectorAll(".active, .show").forEach(function (e) { e.classList.remove("active", "show"); });
             compte2.querySelectorAll("[aria-current]").forEach(function (e) { e.removeAttribute("aria-current"); });
             compte2.querySelectorAll("[aria-expanded]").forEach(function (e) { e.setAttribute("aria-expanded", "false"); });
-            compte.replaceWith(document.adoptNode(compte2));
+            QultureNavigation.remplacer(compte, compte2);
           }
           fenetre.show();
           corps.scrollTop = 0;
           modale.querySelector(".modal-body").scrollTop = 0;
-          const scripts = Array.from(doc.querySelectorAll("body script[src]"))
-            .map(function (s) { return s.getAttribute("src"); })
-            .filter(function (src) { return COMMUNS.indexOf(src.split("?")[0].split("/").pop()) === -1; });
-          return scripts.reduce(function (suite, src) { return suite.then(function () { return executer(src); }); }, Promise.resolve());
+          return QultureNavigation.executer_scripts(doc);
         });
       })
       .catch(function () { if (n === numero) location.href = href; });

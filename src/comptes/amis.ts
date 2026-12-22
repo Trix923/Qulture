@@ -157,16 +157,18 @@ export class Amis {
   }
 
   // Discussion avec un ami : les messages après "apres" (0 : les derniers) ; ceux qu'il m'a envoyés sont lus
-  messages(moi: number, autre: number, apres = 0): Resultat<{ messages: MessageAmi[] }> {
+  // (lus : combien viennent de l'être ; la pastille de mes autres onglets doit alors changer)
+  messages(moi: number, autre: number, apres = 0): Resultat<{ messages: MessageAmi[]; lus: number }> {
     if (this.relation(moi, autre) !== "ami") return { ok: false, erreur: "pas_ami" };
     const lignes = this.sql(
       `SELECT id, de, texte, salon, quand FROM messages_amis
        WHERE ((de = ? AND a = ?) OR (de = ? AND a = ?)) AND id > ? ORDER BY id DESC LIMIT ?`,
       moi, autre, autre, moi, apres, MESSAGES_PAR_PAGE);
     // (les invitations restent "pas vues" : la fenêtre "Rejoindre" s'affiche quand même, jusqu'à ce qu'on y réponde)
-    this.sql("UPDATE messages_amis SET lu = 1 WHERE de = ? AND a = ? AND lu = 0 AND salon IS NULL", autre, moi);
+    const lus = this.sql("UPDATE messages_amis SET lu = 1 WHERE de = ? AND a = ? AND lu = 0 AND salon IS NULL RETURNING id", autre, moi).length;
     return {
       ok: true,
+      lus,
       messages: lignes.reverse().map((l) => ({
         id: Number(l.id), moi: Number(l.de) === moi, texte: String(l.texte), salon: (l.salon as string | null) ?? null, quand: Number(l.quand),
       })),

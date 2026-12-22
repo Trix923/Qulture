@@ -108,7 +108,7 @@
     const deroules = {};
     function deroule(id) {
         if (!deroules[id]) {
-            deroules[id] = fetch("/profil/partie/" + id, { credentials: "same-origin", headers: { Accept: "application/json" } })
+            deroules[id] = fetch("/profil/partie/" + id + "?l=" + document.documentElement.lang, { credentials: "same-origin", headers: { Accept: "application/json" } })
                 .then(function (r) { return r.ok ? r.json() : Promise.reject(); });
             deroules[id].catch(function () { delete deroules[id]; });
         }
@@ -118,7 +118,10 @@
         corps.querySelectorAll(".ligne-partie[data-partie]").forEach(function (l) { deroule(l.dataset.partie); });
     }
     precharger_deroules();
-    document.addEventListener("qulture:parties", precharger_deroules);
+    document.addEventListener("qulture:parties", function suite() {
+        if (corps.isConnected) precharger_deroules();
+        else document.removeEventListener("qulture:parties", suite);   // profil fermé
+    });
 
     function carte(o, i) {
         const col = document.createElement("div");

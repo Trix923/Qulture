@@ -1,5 +1,5 @@
-// Nombre de personnes sur le site, dans le menu : le navigateur se signale toutes les 5 s (20 s en arrière-plan) (avec un identifiant
-// au hasard, gardé dans le navigateur pour qu'un même navigateur avec plusieurs onglets ne compte qu'une fois)
+// Nombre de personnes sur le site, dans le menu : le navigateur se signale toutes les 5 s, 20 s en arrière-plan (avec un
+// identifiant au hasard, gardé dans le navigateur pour qu'un même navigateur avec plusieurs onglets ne compte qu'une fois)
 // et affiche le nombre que renvoie le serveur (src/presence.ts). Un clic dessus ouvre la liste des pseudos
 // (pour les joueurs connectés).
 (function () {
@@ -57,15 +57,21 @@
         window.addEventListener(type, activite, { capture: true, passive: true });
     });
 
+    // Nouvelles d'amis : version connue par cette page (donnée par le serveur, qui n'envoie les notifications que
+    // si elle a changé). Oubliée un signal sur 24 (2 min) : tout est alors redemandé, par sécurité
+    let version = "", signaux = 0;
     function signaler() {
+        if (++signaux % 24 === 0) version = "";
         const inactif = Math.max(0, Math.round((Date.now() - lire_activite()) / 1000));
-        fetch("/en-ligne?id=" + id + "&inactif=" + inactif + (document.hidden ? "&cache=1" : ""), { method: "POST", credentials: "same-origin" })
+        fetch("/en-ligne?id=" + id + "&inactif=" + inactif + (document.hidden ? "&cache=1" : "")
+            + (version ? "&v=" + version : ""), { method: "POST", credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (d) {
                 if (!d || typeof d.n !== "number") return;
-                // Joueur connecté : ses notifications d'amis arrivent avec (notifs-amis.js les affiche)
-                // (rien : pas connecté, ou plus connecté)
-                document.dispatchEvent(new CustomEvent("qulture:notifs", { detail: d.notifs || null }));
+                // Joueur connecté : ses notifications d'amis arrivent avec, s'il y a du nouveau (notifs-amis.js les
+                // affiche) ; pas de version : pas connecté, ou plus connecté
+                version = d.v || "";
+                if (d.notifs || d.v === undefined) document.dispatchEvent(new CustomEvent("qulture:notifs", { detail: d.notifs || null }));
                 afficher_nombre(d.n);
                 zone.classList.remove("d-none");
                 try { localStorage.setItem("en-ligne", JSON.stringify({ n: d.n, quand: Date.now() })); } catch (e) {}

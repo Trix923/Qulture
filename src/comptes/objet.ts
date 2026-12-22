@@ -5,7 +5,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env";
 import { Amis } from "./amis";
-import { Comptes, type Fournisseur, type Valeur } from "./logique";
+import { Comptes, type Fournisseur, type ResultatManche, type Valeur } from "./logique";
 
 export class ComptesDO extends DurableObject<Env> {
   private c: Comptes;
@@ -66,12 +66,11 @@ export class ComptesDO extends DurableObject<Env> {
   session(jeton: string) { return this.c.session(jeton); }
   fermer_session(jeton: string) { return this.c.fermer_session(jeton); }
   fermer_toutes_sessions(compte: number) { this.c.fermer_toutes_sessions(compte); }
-  enregistrer_manche(compte: number, categorie: string, trouve: boolean, temps: number | null, points: number, multi: boolean) {
-    this.c.enregistrer_manche(compte, categorie, trouve, temps, points, multi);
-  }
+  enregistrer_manches(categorie: string, resultats: ResultatManche[], multi: boolean) { this.c.enregistrer_manches(categorie, resultats, multi); }
   enregistrer_partie(compte: number, score: number, trouvees: number, manches: number, multi: boolean, deroule: string | null = null) {
     this.c.enregistrer_partie(compte, score, trouvees, manches, multi, deroule);
   }
+  meilleur(compte: number) { return this.c.meilleur(compte); }
   stats(compte: number) { return this.c.stats(compte); }
   historique(compte: number, depuis: number) { return this.c.historique(compte, depuis); }
   partie(id: number) { return this.c.partie(id); }
