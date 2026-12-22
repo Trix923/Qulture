@@ -18,6 +18,10 @@ jobs:
   deployer:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Affiche les mises en ligne dans « Deployments », sur la page du dépôt, avec le lien du site
+    environment:
+      name: production
+      url: https://qulture.poper.workers.dev
     steps:
       - uses: actions/checkout@v4
 
