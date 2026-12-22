@@ -1,4 +1,11 @@
-# Qulture
+<h1>
+  <a href="https://qulture.poper.workers.dev">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/logo-sombre.png">
+      <img src="docs/logo-clair.png" alt="Qulture" width="300">
+    </picture>
+  </a>
+</h1>
 
 A web quiz where an image (movie poster, game cover, flag, logo, album, book...) slowly depixelates, and you guess the title as fast as you can.
 
