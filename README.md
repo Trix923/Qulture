@@ -1,17 +1,19 @@
 # Qulture
 
-A web quiz where movie, TV series, video game and anime covers slowly depixelate, and you guess the title as fast as you can.
+A web quiz where an image (movie poster, game cover, flag, logo, album, book...) slowly depixelates, and you guess the title as fast as you can.
+
+**Play:** https://qulture.poper.workers.dev (beta)
 
 - Movies and TV series (TMDB), video games, anime (MyAnimeList), flags, football club crests, albums, books and esports team logos: the most popular of each, by level
 - By default 10 rounds per game, 30 seconds and 3 lives per round, up to 1,000 points per round; the host can choose 5 to 20 rounds, 20 to 45 seconds and 1 to unlimited lives
-- Every game is played in a room: alone, or share its link or 4-letter code and up to 10 players guess the same images live, with a chat, wrong answers shown to everyone, and a host who can kick, hand over the host role or lock the room; someone who joins during a game watches it and plays the next one
+- Every game is played in a room: alone, or share its link or 4-letter code and up to 10 players guess the same images live, with a chat, wrong answers shown to everyone, and a host who can kick, hand over the host role or lock the room; someone who joins during a game watches the current round and plays from the next one
 - Public games: random players, a random category each game, starting on their own 20 seconds after the 2nd player arrives (late arrivals play from the next round)
 - Filters: popularity, period, genres, and console families for video games
 - Player accounts (email and password with email confirmation codes, or Google / Discord / Twitch, X ready) with a profile picture (uploaded, or taken from the service): stats follow the player on every device, public profiles for other players
 - Typos, partial titles, alternative titles and acronyms are accepted ("gta 5", "fma brotherhood", "tf2")
 - French and English, light and dark themes, works on phones (can be added to the home screen)
-- Friends: add a player by username, from their profile or from a room; a Friends window (profile menu) shows who is online or in a room, with a private chat; invite friends to your room (they get a "Join" pop-up)
-- Profile stats: average score per round (out of 1,000), overall and per category, average time to find, past games
+- Friends: add a player by username, from their profile or from a room; a Friends window (profile menu) shows who is online, in a room, away (15 minutes without activity) or offline, with a private chat; invite friends to your room (they get a "Join" pop-up)
+- Profile stats: average score per round (out of 1,000), overall and per category, average time to find, ranking among all players, past games with the works of each one
 - Number of people online in the menu (click it to see who), legal notice and privacy page
 
 Started as a school project at Polytech Paris-Saclay.
@@ -47,10 +49,10 @@ test/              tests (answer checking, game rules, accounts)
 - **Accounts** are needed to play. They live in one Durable Object with its SQLite database: passwords hashed
   with PBKDF2 (100,000 iterations), sessions stored as SHA-256 hashes of a random token kept in an HttpOnly
   cookie, login blocked for 15 minutes after 10 wrong passwords, forms only accepted from the site itself.
-  Google / Discord / Twitch only give the account id and name (not the email). No email is sent yet, so a
-  forgotten password can't be reset.
+  Google / Discord / Twitch only give the account id and name (not the email). A forgotten
+  password is reset with a link sent by email (if emails are set up, see below).
 - **Strict security headers**: a Content Security Policy only lets the site's own scripts run (inline scripts need a
-  per-page nonce), and images only come from the site and the three data sources.
+  per-page nonce), and images are only loaded from the site itself (the server relays those of the data sources).
 - **Player stats** (Profile page) are recorded by the server on the account.
 - **Friends** (requests, private chats, room invitations) are stored in the same accounts database; the pages
   ask for news every few seconds (no extra connection), and the presence object tells who is online or in a room.
@@ -122,7 +124,8 @@ The site is then at `https://qulture.<your-subdomain>.workers.dev`.
 
 To deploy by hand instead: `npx wrangler login`, then `npm run deploy`, and once `npx wrangler secret put SECRET`.
 
-Free plan limits: 100,000 requests per day for the server (a full game uses about 60), static files unlimited;
+Free plan limits: 100,000 requests per day for the server, static files unlimited (an open tab
+sends a presence signal every 5 seconds, so about 720 requests per hour, and every 20 seconds in the background);
 Durable Objects (rooms and accounts): 100,000 requests per day, a WebSocket message counting as 1/20 of a request.
 
 ## Credits
